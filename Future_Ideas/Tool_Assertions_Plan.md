@@ -28,7 +28,7 @@ not tuned on.
 |---|---|---|---|
 | `ocr` | Clean screens/documents: 97.3% of lines verbatim. Real images: 76% of lines (label ceiling ~80%). Empty on text-free images (87% on phase 11). Kept spans are >= 0.75 confidence | That a missing line isn't there (small or blurred text is dropped); handwriting (none); blurred text (62% of key phrases vs 84-96% frontier); TextVQA photos 68.5% | `caption(region=...)` on a small area; native vision for blur or handwriting |
 | `caption` | `Visible text` line = `ocr`'s reading (reliable); prose names 73.2% of key facts; names an absent object 12.4% (COCO) | That the prose quotes text; `Image type` is a fact (it matches the labelled kind about 7 in 10) | `ocr` for text; `query_image` or `detect_objects` for one detail |
-| `query_image` | Fresh round 31, by kind: yes/no 94.9%, colour 86.9%, absent object 84.6%, "no text" 82.3%, position 84.2% (n 19), count 78.9% (n 38), reading text 77.4%, **object name 58.3%**. **"There is none" answers right 192 of 201 (95.5%).** A short text answer whose words all appear in `ocr`'s reading: right 78-86% on all five sets; when none appear: 41-43% | An object's name on its own word (58%); text it read without OCR support; that a thing is present because it answered about it (it answers a false premise 16.5% of the time on round 31) | `ocr` for text; `classify_image` when the options can be listed; `detect_objects` to corroborate an object; `check_consistency`; native vision for object names that matter |
+| `query_image` | Fresh round 31, by kind: yes/no 94.9%, colour 86.9%, absent object 84.6%, "no text" 82.3%, position 84.2% (n 19), count 78.9% (n 38), reading text 77.4% (78.3% under grader v2), **object name 76.5% under grader v2** (58.3% strict v1: the old grader missed synonyms and spellings; step S). **"There is none" answers right 192 of 201 (95.5%).** A short text answer whose words all appear in `ocr`'s reading: right 78-86% on all five sets; when none appear: 41-43% | An object's name on its own word (76.5%, about 1 in 4 wrong); text it read without OCR support; that a thing is present because it answered about it (it answers a false premise 16.5% of the time on round 31) | `ocr` for text; `classify_image` when the options can be listed; `detect_objects` to corroborate an object; `check_consistency`; native vision for object names that matter |
 | `classify_image` | Probability >= 0.5: right 197 of 198 (gate Z2, famous images; everyday photos 79.9% overall) | That any label fits: it always picks one | Add a catch-all label ("something else") |
 | `detect_objects` | First box lands on a real instance 71-73%; absent object boxed 9% (generalist) | That a box proves presence; later boxes are instances; recall on app/web (40%) and game UI (56%) | `query_image` presence; native vision for UI elements |
 | `count_objects` | Fresh round 26 photo counts, exact by true count: 1: 97.7%, 2: 64.5%, 3: 43.5%, 4-5: 38.1%. `crowd_range` holds the truth 86% on crowds of 4-30. Flat images 68.4% exact | **Presence**: on verified-absent objects it returns non-zero 69% of the time, so a count of 1 says nothing about whether the thing is there. Any exact count above 2 | `query_image` presence ("absent object" 84.6%) first; report `crowd_range` for crowds; native vision for exact counts above 2 |
@@ -73,6 +73,13 @@ arm and the frontier.
 v1 rejects, mechanical or by an alternative, shipped and Sonnet alike): 77 cards (VisionBench
 `vqa_accept_check_serve.py`, port 8789), and only g flips count (`vqa_rescore_v2.py score`). So v2 can only fall back
 toward v1. Gemini's file: labels 8304e8e, 433 of 433, 1,428 names; v1 reproduces (frontier 198 / 218, round 31 79.0%).
+
+**Result (2026-11-05, VisionBench 71a6f6f).** The user kept 71 of 77 flips (Gemini's names 47 g / 3 b / 2 u, 94% of
+decided, over the floor; mechanical 24 g / 1 u). Every b was a matched word inside a wrong answer or a denial. Shipped
+tool, v1 -> v2: round 31 79.0 -> 82.0 (object 58.3 -> 76.5), r30 81.5 -> 83.6 (object 70.7 -> 85.9), r29 84.1 -> 85.5
+(object 78.5 -> 89.2), r23 86.3 -> 87.1, p11 85.0 -> 85.5; text +0.5 to +1.6. Frontier 240: 203 vs Sonnet 219, gap 6.7
+points (was 8.3). Object naming is a real weakness, about 1 in 4 wrong on fresh questions, but not the 4 in 10 v1 showed.
+Step S is done; section 1 quotes v2 for object and text.
 
 ### A. Descriptions and manifest (no output changes, no gate)
 
