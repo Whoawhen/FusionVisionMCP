@@ -69,6 +69,11 @@ Rules fixed before the alternatives exist: an alternative is accepted only if th
 spot-check passed (the same 90% floor as round 31's premise cards); the normalisation is the same function for every
 arm and the frontier.
 
+**Tightened 2026-11-05, before scoring:** instead of a sample, the user decides every flip (an answer v2 accepts and
+v1 rejects, mechanical or by an alternative, shipped and Sonnet alike): 77 cards (VisionBench
+`vqa_accept_check_serve.py`, port 8789), and only g flips count (`vqa_rescore_v2.py score`). So v2 can only fall back
+toward v1. Gemini's file: labels 8304e8e, 433 of 433, 1,428 names; v1 reproduces (frontier 198 / 218, round 31 79.0%).
+
 ### A. Descriptions and manifest (no output changes, no gate)
 
 1. **`manifest.json` and `server.json` are out of date and overclaim.** The server description lists Florence-2,
@@ -107,6 +112,12 @@ caller can act on without re-reading the description:
 These change no answer, so they need no VisionBench gate, but each figure quoted in an output must come from a
 named, reproducible computation (a script in VisionBench) so it can be refreshed when a tool changes.
 
+**Fresh confirmation (added 2026-11-05).** The "none" 95.5%, `ocr_match` and per-kind figures were all found on sets
+already looked at (round 31 included), so quoting them as reliabilities would be fitting the test. Round 32 (VisionBench
+`worker_handoff/ROUND32_PLAN.md`, Gemini sourcing then questions, as round 31) is the fresh set: the figures quoted in
+outputs are round 32's, and a signal that does not hold its direction there (all > none for `ocr_match`, "none" above
+90%) is not shipped. The exact checks are written here before round 32 is answered by any tool.
+
 ### C. Strengthening the weak tools where they can still give insight
 
 Each item is a measurement, not a new answer path, and each gets its rule fixed before it is measured.
@@ -124,7 +135,11 @@ Each item is a measurement, not a new answer path, and each gets its rule fixed 
    on the blur rounds (25/25b) against sharp controls; rule: the flag must catch most real-blur images while firing on
    few sharp ones (thresholds fixed before the run).
 4. **`count_objects` presence.** Stop implying presence: when the caller needs it, the description routes to
-   `query_image`'s presence answer (absent object 84.6%) or `detect_objects`; no new code.
+   `query_image`'s presence answer (absent object 84.6%) or `detect_objects`; no new code. **Test set:** VisionBench
+   `worker_handoff/ABSENT_PLAN.md` (2026-11-05): on round 31's 230 images, Gemini names 2 checked-absent objects (one
+   that fits the setting, one that resembles something visible) and 1 checked-present object with its count; the
+   user spot-checks a sample. It gives fresh rates for "non-zero count on an absent object", `detect_objects`' "not
+   here" and the presence answer, all on the same objects.
 
 ### D. Retirements (the user's decision)
 
