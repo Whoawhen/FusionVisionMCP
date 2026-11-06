@@ -168,7 +168,9 @@ Each item is a measurement, not a new answer path, and each gets its rule fixed 
    `worker_handoff/ABSENT_PLAN.md` (2026-11-05): on round 31's 230 images, Gemini names 2 checked-absent objects (one
    that fits the setting, one that resembles something visible) and 1 checked-present object with its count; the
    user spot-checks a sample. It gives fresh rates for "non-zero count on an absent object", `detect_objects`' "not
-   here" and the presence answer, all on the same objects.
+   here" and the presence answer, all on the same objects. **Checked 2026-11-05:** the look-alikes failed the user's
+   check (13 of 18 really absent) and are dropped; the scene-fitting objects passed (19 of 20, then 18 of 18 decided
+   on a fresh sample). Answer key: 229 absent objects and 230 present ones (VisionBench `absent_check_serve.py`).
 
 ### D. Retirements (the user's decision)
 
