@@ -91,25 +91,30 @@ def register(mcp: MCPServer) -> None:
     ) -> list[Any]:
         """Ask a free-form question about an image (visual question answering).
 
+        The answer is a small model's opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%,
+        false-premise questions 82%, object names 81%, counts 77%, reading text 74%; an answer that says there is
+        none was right 93% of the time. Don't use it to check whether something is there: asked "is there a X?"
+        about objects that weren't, it said yes 42% of the time. With `structured_analysis=true`, a defect flag
+        means "look here": it caught 45% of defective images and left 84% of clean ones alone, so no flag is
+        not "no defects".
+
         Answers come back as free text, often a sentence rather than a single
         word, and the model paraphrases. To read text in the image -- signage,
         logos, watermarks, stylized or cursive lettering included -- use `ocr`,
         which transcribes verbatim and returns an empty result when there is
         no text, rather than asking this tool what the text says.
 
-        Answered by LFM2.5-VL-3B (Liquid AI) on ONNX Runtime since 2026-10-24, the model behind
-        `caption`'s default, replacing Moondream2: on 892 fresh questions it answered 78.5% right
-        against Moondream2's 66.5%, ahead or level on every kind (text, colour, object, count, yes/no),
-        in a median 4.9 s against 9.8 s. A question that mentions text (written, says, label, ...), or
+        Answered by LFM2.5-VL-3B (Liquid AI) on ONNX Runtime, the model behind `caption`'s default,
+        in a median of about 5 s (`--vqa-model moondream` uses Moondream2 instead). The figures above are
+        79.3% overall, on a fresh set of photos, art, screenshots, documents, charts, game UI and AI images.
+        A question that mentions text (written, says, label, ...), or
         a What/Which/Who/Where question asking for a name, number, price, date, sign, logo, menu item
         and so on (not a colour), gets the `ocr` engine's reading of the image as context, told to keep
         its exact spelling and to say "none" when the text or item is not there (a lone character or
         short CJK noise counts as no text; a long page keeps its first 160 words plus windows around
-        the question's key words). Since 2026-11-02 that
-        wider routing answers 80.2% of 917 fresh questions against 76.8% before. Other
-        What/Which/Who/Where questions first get a presence check (`presence_check`, default on):
-        on 780 fresh questions 81.2% right vs 76.0%, false-premise questions 72% -> 94% right, though
-        it occasionally says a real object is not there. An answer is not a measurement:
+        the question's key words). Other What/Which/Who/Where questions first get a presence check
+        (`presence_check`, default on), which makes false-premise questions far more often right, though it
+        occasionally says a real object is not there. An answer is not a measurement:
         for "how many" use `count_objects`, for touching/inside `spatial_relations`.
 
         Set `check_consistency=true` for a reliability flag: the tool also
@@ -117,8 +122,7 @@ def register(mcp: MCPServer) -> None:
         `{answer, control_answer, consistent, confidence}`. `confidence` is `"low"`
         when the two answers disagree, judged by the question's kind (see the
         parameter). Small VLMs answer open-ended judgment questions ("describe
-        anything wrong in this image") with a flat default -- Moondream2, the
-        answerer before 2026-10-24, said "None" on images that all had real visible
+        anything wrong in this image") with a flat default -- Moondream2 said "None" on images that all had real visible
         defects -- so "none" given twice to such a question is `"low"` too. A `low`
         result means you should not trust the answer without independent
         confirmation; a `"normal"` one is not a confirmation. When the answer is
@@ -231,6 +235,9 @@ def register(mcp: MCPServer) -> None:
         ],
     ) -> list[dict[str, Any]]:
         """Pick which of your labels an image shows, with a probability for each (CLIP zero-shot).
+
+        At probability 0.5 or more it was right 197 of 198 times, and 80% on everyday photos overall. It always
+        returns one of your labels, so add a catch-all like "something else" when none may fit.
 
         Use it whenever you can list the possible answers: which species, which landmark, which art
         style, photo or screenshot or chart. On 200 fresh species, landmark and art-style images it

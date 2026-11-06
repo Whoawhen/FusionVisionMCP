@@ -118,18 +118,6 @@ def resolve_memory_mode(memory_mode: str) -> float:
     help="Specifies the Grounding DINO model used for the count_objects tool.",
 )
 @click.option(
-    "--reasoner-provider",
-    default="none",
-    show_default=True,
-    help="Provider mode for the VisionReasoner backend ('none' or 'ollama').",
-)
-@click.option(
-    "--reasoner-model",
-    default="llama3",
-    show_default=True,
-    help="Model ID to request from the VisionReasoner backend (e.g. 'llama3' for ollama).",
-)
-@click.option(
     "--ocr-languages",
     multiple=True,
     default=("en",),
@@ -233,8 +221,6 @@ def main(
     sam2_model: str,
     aesthetic_model: str,
     grounding_dino_model: str,
-    reasoner_provider: Literal["none", "ollama"],
-    reasoner_model: str,
     ocr_languages: tuple[str, ...],
     memory_mode: str,
     idle_timeout: float | None,
@@ -260,8 +246,6 @@ def main(
         sam2_model_id=sam2_model,
         aesthetic_model_id=aesthetic_model,
         grounding_dino_model_id=grounding_dino_model,
-        reasoner_provider=reasoner_provider,
-        reasoner_model=reasoner_model,
         ocr_languages=ocr_languages,
         idle_timeout=idle_minutes * 60,
         device=device,

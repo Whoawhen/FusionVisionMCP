@@ -16,7 +16,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import partial
-from typing import TYPE_CHECKING, Final, Literal, cast
+from typing import TYPE_CHECKING, Final, cast
 
 from mcp.server.mcpserver import MCPServer
 
@@ -55,7 +55,6 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.lfm_onnx import LfmOnnxCaptioner
     from fusion_vision_mcp.moondream import Moondream
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
-    from fusion_vision_mcp.reasoner import VisionReasoner
     from fusion_vision_mcp.sam2 import Sam2
     from fusion_vision_mcp.sam3 import Sam3Detector
 
@@ -82,8 +81,6 @@ async def app_lifespan(
     sam2_model_id: str = DEFAULT_SAM2_MODEL,
     aesthetic_model_id: str = DEFAULT_AESTHETIC_MODEL,
     grounding_dino_model_id: str = DEFAULT_GROUNDING_DINO_MODEL,
-    reasoner_provider: Literal["none", "ollama"] = "none",
-    reasoner_model: str = "llama3",
     ocr_languages: tuple[str, ...] = ("en",),
     idle_timeout: float = 0,
     device: str | None = None,
@@ -176,11 +173,6 @@ async def app_lifespan(
 
         return ImageQuality()
 
-    def _make_reasoner() -> "VisionReasoner":
-        from fusion_vision_mcp.reasoner import VisionReasoner
-
-        return VisionReasoner(provider=reasoner_provider, model=reasoner_model)
-
     memory = MemoryManager(budget_gb=memory_budget_gb, reserve_gb=memory_reserve_gb)
 
     def _lazy(factory: Callable[[], object], name: str) -> IdleProxy:
@@ -231,10 +223,6 @@ async def app_lifespan(
     if importlib.util.find_spec("onnxruntime") is not None:
         iqa = _lazy(_make_image_quality, "ImageQuality")
 
-    reasoner = None
-    if reasoner_provider != "none":
-        reasoner = _lazy(_make_reasoner, "VisionReasoner")
-
     # Only query_image(structured_analysis=true) loads it, and only when an image has a hand or face.
     defect_embedder = cast(CropEmbedder, _lazy(_make_dinov2, "DINOv2"))
 
@@ -262,7 +250,6 @@ async def app_lifespan(
             ocr_specialist,
             ocr_engine,
             iqa,
-            reasoner,
             defect_embedder,
             locator,
             deep_captioner,
@@ -282,8 +269,6 @@ def server(
     sam2_model_id: str = DEFAULT_SAM2_MODEL,
     aesthetic_model_id: str = DEFAULT_AESTHETIC_MODEL,
     grounding_dino_model_id: str = DEFAULT_GROUNDING_DINO_MODEL,
-    reasoner_provider: Literal["none", "ollama"] = "none",
-    reasoner_model: str = "llama3",
     ocr_languages: tuple[str, ...] = ("en",),
     idle_timeout: float = 0,
     device: str | None = None,
@@ -303,8 +288,6 @@ def server(
             sam2_model_id=sam2_model_id,
             aesthetic_model_id=aesthetic_model_id,
             grounding_dino_model_id=grounding_dino_model_id,
-            reasoner_provider=reasoner_provider,
-            reasoner_model=reasoner_model,
             ocr_languages=ocr_languages,
             idle_timeout=idle_timeout,
             device=device,

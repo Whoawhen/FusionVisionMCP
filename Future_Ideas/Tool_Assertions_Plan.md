@@ -94,6 +94,17 @@ Step S is done; section 1 quotes v2 for object and text.
    don't rely on it), linking the scoreboard.
 4. **The user's global `CLAUDE.md` routing section** and the Cline rule are updated to match.
 
+**Done 2026-11-06 (with D), after the user read the drafts.** Each tool docstring and manifest entry opens with
+what it can and cannot assert, with round 32's figures for `query_image` and C4's for presence; dated "since ...,
+replacing ..." sentences were cut from `caption`, `detect_objects` and `query_image` (the record stays in
+`docs/history.md`). Corrections
+the new figures forced: `detect_objects` no longer says "confirm presence with `caption` or `query_image`"
+(`query_image`'s yes/no was the worst presence check, 41.9% false yes), and `count_objects` names which kind of
+absent object its 69.1% and 29.7% come from. `manifest.json` and `server.json` rewritten (PP-OCRv6, LFM2.5-VL, SAM
+3 named; the EasyOCR / Moondream2 / default-consensus claims gone). README has a three-tier "What this server is,
+and isn't" section. The global `CLAUDE.md` and both Cline rules (`computer-vision-tool-preference.md`,
+`image-analysis.md`, which still routed stylized text to `query_image`) match.
+
 ### B. Reliability travels with the output (metadata only; answers unchanged)
 
 The description is read once; the output is read every time. Each opinion-type output gains a small block the
@@ -195,7 +206,9 @@ Each item is a measurement, not a new answer path, and each gets its rule fixed 
 ### D. Retirements (the user's decision)
 
 - `score_aesthetics(artistic_judgment)`, the Ollama reasoner: interpretation is the calling model's job, and it does
-  it better. **Retire: approved by the user 2026-11-05.**
+  it better. **Retire: approved by the user 2026-11-05. Done 2026-11-06:** `reasoner.py`, `--reasoner-provider`,
+  `--reasoner-model`, `AppContext.reasoner` and their tests removed; VisionBench `run_battery.py` no longer passes
+  them.
 - ~~`measure_framing`'s prose note~~: **kept** (user, 2026-11-05). It stays below `low_score_threshold` and is
   described as a weak opinion (about -7 against frontier critiques).
 

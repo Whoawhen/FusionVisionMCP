@@ -47,6 +47,10 @@ def register(mcp: MCPServer) -> None:
     ) -> list[dict[str, Any]] | dict[str, Any]:
         """Locate a named object in an image, as scored bounding boxes and center points.
 
+        Boxes come best first. The first box lands on a real instance 71-73% of the time, and the rest are
+        candidates. A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the
+        scene, and found 84% of present ones.
+
         Returns `bboxes` ([x1, y1, x2, y2] each), `points` (the center of each box),
         `labels` and `scores`, all index-aligned -- so use this whether you want
         regions or coordinates; the centers come free with the boxes. `detector`
@@ -56,12 +60,13 @@ def register(mcp: MCPServer) -> None:
         can say "not here", including for a plausible neighbour: asked for an
         object that a labeller named as plausible but absent (a fork in a kitchen,
         a smartphone on a screenshot), it boxed something on 9% of 166 held-out
-        generalist images, where the previous detector (Grounding DINO) boxed
-        something on 66%; for an absent COCO category, on none of 80 scenes. It
+        generalist images, where Grounding DINO boxed something on 66%; for an
+        absent COCO category, on none of 80 scenes. On 229 checked-absent objects
+        that fit their scene (a fresh set), it boxed something on 21.0%. It
         found 89% of labelled objects in COCO scenes and 66% across generalist
         images, screenshots and documents included. Boxes come highest score first,
         and the first box is the one to trust: it landed on a labelled instance 71-73%
-        of the time on sprint R's photos. The rest are candidates, not finds, whatever
+        of the time on held-out photos. The rest are candidates, not finds, whatever
         their score: in crowded scenes it returns dozens (a pile of apples came back as
         163 boxes for 8 labelled), many of them parts, duplicates or a second guess at
         one object, so pooled over all boxes only about a quarter land on a labelled
@@ -70,15 +75,17 @@ def register(mcp: MCPServer) -> None:
         at 0.35, and `detector` says which ran.
 
         Flat images (clip art, logos, vector charts, plain UI screenshots: few
-        distinct colours) use SAM 3 too, since 2026-10-14. On 88 fresh flat images
-        it boxed an absent object on 11% where Florence-2's grounding head, used
-        there before, boxed something on 100%, and it found 54% of labelled objects
+        distinct colours) use SAM 3 too. On 88 fresh flat images it boxed an
+        absent object on 11% where Florence-2's grounding head boxed something
+        on 100%, and it found 54% of labelled objects
         against 41%. It can return many boxes on a busy screenshot (over 20 for
         about 1 query in 13), so read `scores`. If SAM 3 cannot load, flat images
         fall back to Florence-2, which has no `scores` and echoes the query as its
         label (asked for "elephant" on a drawing of a dog, it boxes the dog).
-        On every path, a box does not confirm the object is
-        present: confirm presence with `caption` or `query_image`.
+        On every path, a box does not confirm the object is present, and no
+        tool here settles presence: asking `query_image` "is there a X?" said yes
+        to 41.9% of those 229 absent objects, and `count_objects` counted 29.7%.
+        When presence matters, look yourself.
 
         If `return_annotated` is true, the return value becomes a dictionary containing
         the regular results plus an `annotated_image_path` key.
@@ -120,6 +127,9 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool()
     def dense_region_caption(ctx: Context[AppContext], src: ImagePath) -> list[dict[str, Any]]:
         """Caption every salient region of an image at once, with bounding boxes.
+
+        Finds about 74% of labelled regions on its own, with loose boxes. Its labels are a hint, not
+        identifications: use `detect_objects` for a named object.
 
         Use this to inventory an image without knowing in advance what is in it --
         it returns `bboxes` and `labels` for each region it finds, discovering the
@@ -243,6 +253,11 @@ def register(mcp: MCPServer) -> None:
     ) -> list[dict[str, Any]]:
         """Count how many instances of a named object an image contains.
 
+        By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report
+        `crowd_range` (it held the truth 86% of the time). A count of 0 is the best local sign that something is
+        absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that
+        resemble something visible, and 95% of present ones.
+
         Use this, not `detect_objects`, whenever the question is "how many".
         `detect_objects` returns candidate boxes for locating things; this tool uses
         a score floor tuned for exact counts on real photos (0.425) and adds the
@@ -292,9 +307,14 @@ def register(mcp: MCPServer) -> None:
         both counts 1 or more and says it is there (`"presence_rescue"`; that box's
         score is under the threshold). `detector_count` is always the detector's own
         number, which `possibly_more` and `crowd_range` describe; `count_check`
-        carries the model's replies. Objects that are absent are still counted as
-        present far too often (69.1% of fresh hard negatives), so a count of 1 is not
-        proof the object is there.
+        carries the model's replies. Absent objects are still counted as present
+        too often, so a count of 1 is not proof the object is there: on 229
+        checked-absent objects that fit their scene it returned 1 or more 29.7% of
+        the time (it found 94.8% of 230 present ones), and on absent objects chosen
+        to resemble something visible, 69.1%. That is still the lowest false
+        "present" of the three tools measured on the same objects (`detect_objects`
+        21.0% but finding only 84.3%; `query_image` asked "is there a X?" 41.9%), so
+        for presence read `count` 0 vs 1+, and look yourself when it matters.
 
         On flat images (Florence-2's count; `lfm_check` too) the check is one-sided:
         any count of 1 or more becomes 0 when LFM2.5-VL says the object is not there
@@ -458,6 +478,9 @@ def register(mcp: MCPServer) -> None:
         ],
     ) -> dict[str, Any]:
         """Measure how named objects in an image sit relative to one another.
+
+        Contact, gap and containment between named objects, from their masks: contact was right 92% of the time
+        and containment 84%. It takes the best match per name, so give two objects of one kind distinct names.
 
         Locates each object, segments it, and reports measurements that are hard
         to judge by eye: whether two things actually touch, how many pixels apart

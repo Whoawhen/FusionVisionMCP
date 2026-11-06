@@ -804,7 +804,7 @@ like lighting, composition and clarity - not whether the subject matter is corre
 prompt. A technically accurate but flatly-lit, cluttered photo can score low; a blurry but
 beautifully lit one can score comparatively higher.
 
-*New in v0.8.0*: This tool now surfaces `photographic_aesthetic` and uses domain routing to determine if that score is meaningful (`photographic_aesthetic_applicable`). If the optional `[iqa]` extra is installed, it also executes a MUSIQ model for `technical_quality`. If a reasoner is configured (`--reasoner-provider ollama`), it synthesizes an `artistic_judgment`.
+*New in v0.8.0*: This tool now surfaces `photographic_aesthetic` and uses domain routing to determine if that score is meaningful (`photographic_aesthetic_applicable`). If the optional `[iqa]` extra is installed, it also executes a MUSIQ model for `technical_quality`. (An Ollama-backed `artistic_judgment` was retired on 2026-11-06: interpreting the score is the calling model's job.)
 
 Note that `score_aesthetics` is the only tool besides `measure_framing` that loads the CLIP
 backbone (~1.7GB), and it loads it on first use — a server that is only ever asked for captions or

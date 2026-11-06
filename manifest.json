@@ -4,7 +4,7 @@
   "name": "fusion-vision-mcp",
   "display_name": "FusionVisionMCP",
   "version": "0.8.2",
-  "description": "An MCP server fusing Florence-2, Moondream2, SAM2, Grounding DINO, EasyOCR, IQA and CLIP for image captioning, OCR, object detection/grounding, instance counting, visual question answering, spatial measurement and aesthetic scoring",
+  "description": "Local vision tools for a calling model: OCR, captioning, object detection and counting, visual questions, spatial measurement and aesthetic scoring, on CPU (PP-OCRv6, LFM2.5-VL-3B, Florence-2, Moondream2, SAM 3, SAM2, Grounding DINO, CLIP). Each tool says what it can be relied on for, with measured figures.",
   "author": {
     "name": "Whoawhen",
     "email": "warrens951@gmail.com",
@@ -46,31 +46,31 @@
   "tools": [
     {
       "name": "ocr",
-      "description": "Transcribe text from an image or PDF, backed by EasyOCR. Handles printed, stylized, cursive and low-contrast text alike, so there is no second tool to route to. Set detail=true to also get the bounding box and confidence score for each text span. Multi-column pages are split by geometry and read in reading order. An image with no text returns an empty result, which is the correct answer, not a failure."
+      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence."
     },
     {
       "name": "caption",
-      "description": "Describe what an image shows, as one detailed prose caption of the whole scene. Set verify_text=true to also run OCR and return verbatim text spans, a corrections list of the close misses, and a caption_corrected copy with the verbatim OCR text substituted in."
+      "description": "Describe what an image shows in prose (73% of key facts named on held-out images), ending with `Visible text: \"...\"`, the ocr engine's verbatim reading, which you can rely on. The prose itself does not transcribe text, about 1 in 8 of the objects it names isn't there, and the `Image type` line is a best guess (right about 7 times in 10). deep=true for a fuller description; region=[x1,y1,x2,y2] for one part at full resolution."
     },
     {
       "name": "detect_objects",
-      "description": "Locate a named object in an image, returning bounding boxes, center points and labels."
+      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates. A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones."
     },
     {
       "name": "dense_region_caption",
-      "description": "Caption every salient region of an image at once, with bounding boxes, without naming objects first."
+      "description": "Caption every salient region of an image with boxes, without naming objects first. Finds about 74% of labelled regions, with loose boxes; its labels are a hint, not identifications."
     },
     {
       "name": "query_image",
-      "description": "Ask a free-form question about an image (visual question answering), backed by Moondream2. Set check_consistency=true to re-ask a rephrased control question and flag the answer 'low' confidence when the two agree on a flat default ('None'/'Yes') or contradict each other; on a low-confidence answer it also routes to the measurement that answers the question (spatial_relations/count_objects/ocr) as cross_check when one applies."
+      "description": "Ask a free-form question about an image. The answer is a small model's (LFM2.5-VL-3B) opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%, false-premise questions 82%, object names 81%, counts 77%, reading text 74%; a \"there is none\" answer was right 93%. Don't use it to check whether something is there: asked \"is there a X?\" about objects that weren't, it said yes 42% of the time. check_consistency=true adds a control question and a low-confidence flag."
     },
     {
       "name": "classify_image",
-      "description": "Pick which of the caller's labels an image shows (species, landmark, art style, kind of image), with a probability for each, by CLIP zero-shot. Chooses only among the labels given."
+      "description": "Pick which of your labels an image shows, with a probability for each (CLIP zero-shot). At probability 0.5 or more it was right 197 of 198 times, and 80% on everyday photos overall. It always returns one of your labels, so add a catch-all like \"something else\" when none may fit."
     },
     {
       "name": "count_objects",
-      "description": "Count how many instances of a named object an image contains, backed by Grounding DINO. Use this, not detect_objects, whenever the question is \"how many\". Adds a consensus second-opinion count and a separability flag by default; on a collapse, adds an actionable outline estimate (and an optional vqa_estimate)."
+      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones."
     },
     {
       "name": "batch_analyze_images",
@@ -78,15 +78,15 @@
     },
     {
       "name": "spatial_relations",
-      "description": "Measure contact, gaps, containment depth and shape between named objects using SAM2 masks."
+      "description": "Measure contact, gap, containment and shape between named objects from SAM2 masks: contact was right 92% of the time and containment 84%. It takes the best match per name, so give two objects of one kind distinct names."
     },
     {
       "name": "score_aesthetics",
-      "description": "Rate how aesthetically pleasing an image looks on a 1-10 scale, using the CLIP/LAION predictor. Set style_context=true to also classify the medium (photograph, oil painting, ...) so the photography-biased score is read in context. Set compare_with to a reference image for a calibrated like-with-like comparison (delta + preferred) instead of a single bias-affected absolute score."
+      "description": "A photography-trained 1-10 aesthetic score (CLIP/LAION) for ranking edits or shots of one subject (it agrees with people's ratings at rho about 0.5). It is not a verdict; on non-photographic media read it with style_context=true. compare_with gives a like-with-like comparison."
     },
     {
       "name": "measure_framing",
-      "description": "Find an image's main subject and measure its framing: where it sits, how much of the frame it fills, rule-of-thirds offsets and the aesthetic score; for low-scoring shots, a short note on what looks off. Set style_context=true to also classify the medium so the photography-biased score is read in context. Set compare_with to critique two images and report which is preferred."
+      "description": "Measure where an image's main subject sits and how much of the frame it fills: the subject box matched a labeller's 84% of the time, the same fifth of the frame 80-90% and the same size class 76-82%. It measures, it does not judge: the short note on low scorers is a weak opinion."
     },
     {
       "name": "process",
@@ -109,7 +109,10 @@
     "ocr",
     "vqa",
     "aesthetics",
-    "vision"
+    "vision",
+    "lfm2.5-vl",
+    "sam3",
+    "pp-ocr"
   ],
   "license": "MIT",
   "repository": {

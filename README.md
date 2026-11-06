@@ -7,7 +7,7 @@
 
 🚧 **Work in progress** — see [README_DETAILED.md](README_DETAILED.md) for current limits and measured results before relying on this for anything important.
 
-An MCP server that fuses local, CPU-capable vision models — Florence-2, Moondream2, LFM2.5-VL, SAM2, Grounding DINO, PP-OCRv6, EasyOCR, IQA, and CLIP/LAION — behind twelve tools: OCR, captioning, object detection/grounding, instance counting, visual question answering, multiple-choice classification, spatial measurement (touch/gap/containment), and aesthetic scoring (including technical quality and artistic judgment via Ollama), plus a `server_status` report on what it holds in memory.
+An MCP server that fuses local, CPU-capable vision models — Florence-2, Moondream2, LFM2.5-VL, SAM 3, SAM2, Grounding DINO, PP-OCRv6, EasyOCR, IQA, and CLIP/LAION — behind twelve tools: OCR, captioning, object detection/grounding, instance counting, visual question answering, multiple-choice classification, spatial measurement (touch/gap/containment), and aesthetic scoring (including technical quality), plus a `server_status` report on what it holds in memory.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="FusionVisionMCP-Dark.jpg">
@@ -19,7 +19,26 @@ An MCP server that fuses local, CPU-capable vision models — Florence-2, Moondr
 
 > **Quick Navigation**
 >
-> [Why FusionVisionMCP?](#why-fusionvisionmcp) | [Tools](#tools) | [Installation](#installation) | [Memory Modes](#memory-modes) | [Architecture](#architecture)
+> [What it is, and isn't](#what-this-server-is-and-isnt) | [Why FusionVisionMCP?](#why-fusionvisionmcp) | [Tools](#tools) | [Installation](#installation) | [Memory Modes](#memory-modes) | [Architecture](#architecture)
+
+---
+
+## What this server is, and isn't
+
+FusionVisionMCP is a set of perception tools for a model that makes the decisions; it does not replace that model.
+Every output is either a measurement or a small model's opinion with its measured figure, and each tool's
+description opens with what it can be relied on for.
+
+- **Rely on it:** `ocr`'s text (and `caption`'s `Visible text` line), `spatial_relations`' contact and containment,
+  `classify_image` at probability 0.5 or more, `count_objects` for 1-2 objects, `measure_framing`'s placement and
+  size.
+- **Evidence to weigh:** `query_image` answers (74-92% right by kind of question), caption prose, `detect_objects`'
+  first box, counts of 3 or more (use `crowd_range` for crowds), `score_aesthetics` rankings.
+- **Don't rely on it:** whether something is present at all, from any tool (21-42% false "present" on absent
+  objects); a missing `ocr` line on blurred or small text; handwriting; "no defects" from the defect probe; absolute
+  aesthetic verdicts.
+
+Measured against frontier models: [frontier_capability_gaps.md](Future_Ideas/frontier_capability_gaps.md).
 
 ---
 

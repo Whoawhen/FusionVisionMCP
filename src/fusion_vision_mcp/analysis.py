@@ -414,7 +414,7 @@ def _spatial_measurement(app: AppContext, image: Image, names: list[str]) -> dic
 
 def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], style: dict[str, Any] | None) -> None:
     """
-    Conceptually splits technical_quality, photographic_aesthetic, and artistic_judgment.
+    Conceptually splits technical_quality and photographic_aesthetic.
     Modifies the `result` dictionary in-place.
     """
     result["photographic_aesthetic"] = result["score"]
@@ -434,30 +434,6 @@ def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], st
             # indistinguishable from "IQA not configured", which hides a broken backend.
             logger.warning("Technical IQA scoring failed", exc_info=True)
             result["technical_quality_error"] = str(exc)
-
-    if app.reasoner is not None:
-        try:
-            observations = [
-                {"source": "aesthetic_scorer", "description": f"Photographic aesthetic score: {result['score']}"}
-            ]
-            measurements: dict[str, Any] = {"photographic_aesthetic": result["score"]}
-            if "technical_quality" in result:
-                observations.append(
-                    {"source": "technical_iqa", "description": f"Technical quality: {result['technical_quality']}"}
-                )
-                measurements["technical_quality"] = result["technical_quality"]
-
-            r_out = app.reasoner.analyze(
-                question="Provide an artistic judgment of this image's aesthetics based on the measurements.",
-                observations=observations,
-                measurements=measurements,
-            )
-            if r_out:
-                result["artistic_judgment"] = r_out.as_dict()
-        except Exception as exc:
-            # Same rationale as the IQA branch above: surface the failure.
-            logger.warning("Artistic judgment via the reasoner failed", exc_info=True)
-            result["artistic_judgment_error"] = str(exc)
 
 
 #: Below this absolute delta, two scores are a tie (noise, not a preference).

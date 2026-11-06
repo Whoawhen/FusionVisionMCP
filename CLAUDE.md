@@ -306,8 +306,10 @@ inverted on real photos, and validate every new metric against a negative contro
 - **Opt-in flags surface unreliability rather than hiding it** (`verify_text`, `check_consistency`, `consensus`,
   `style_context`). A flag meant to catch a known failure must be tested against that exact failure: two shipped
   wrong once because their tests only checked the value's shape.
-- **The reasoner** (`reasoner.py`, Ollama, `artistic_judgment`) may interpret but never override a measurement: its
-  fabricated measurements are discarded and the deterministic ones re-attached.
+- **The reasoner is retired** (2026-11-06, Tool_Assertions_Plan step D): `reasoner.py`, `--reasoner-provider` and
+  `score_aesthetics`' `artistic_judgment` are gone. Interpreting a measurement is the calling model's job.
+- **Every tool description opens with what it can and cannot assert**, with a figure (step A, 2026-11-06). A change
+  that moves a measured figure updates that opening, `manifest.json` and the README's "What this server is" tiers.
 - **Domain routing is a pixel test, not CLIP** (SigLIP2 called photos clip art). `adaptive_threshold` is opt-in; its
   known failure is in the archived risk analysis.
 - Technical IQA is MUSIQ via ONNX behind the `[iqa]` extra.

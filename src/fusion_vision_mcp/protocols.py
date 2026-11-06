@@ -209,7 +209,6 @@ class AppContext:
     ocr_specialist: SpecialistOCR
     ocr_engine: SpecialistOCR
     iqa: Any | None = None
-    reasoner: Any | None = None
     # The defect probe's backbone (DINOv2), lazy like the rest; None only in tests and callers
     # that build an AppContext by hand, which then can only run a CLIP-backed probe.
     defect_embedder: CropEmbedder | None = None

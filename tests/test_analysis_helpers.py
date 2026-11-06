@@ -131,7 +131,6 @@ class _StubAesthetic:
 
 class _CompareApp:
     iqa = None
-    reasoner = None
 
     def __init__(self, aesthetic: _StubAesthetic) -> None:
         self.aesthetic = aesthetic
@@ -317,9 +316,8 @@ class TestRegionLabelConsensus:
 
 
 class _EnrichApp:
-    def __init__(self, iqa=None, reasoner=None) -> None:
+    def __init__(self, iqa=None) -> None:
         self.iqa = iqa
-        self.reasoner = reasoner
 
 
 class _RaisingIqa:
@@ -351,16 +349,6 @@ class TestEnrichAesthetics:
         _enrich_aesthetics(_EnrichApp(), _IMAGE, art, {"style": "illustration"})
         assert photo["photographic_aesthetic_applicable"] is True
         assert art["photographic_aesthetic_applicable"] is False
-
-    def test_a_failing_reasoner_is_reported_not_raised(self) -> None:
-        class _RaisingReasoner:
-            def analyze(self, **kwargs):
-                raise RuntimeError("ollama unreachable")
-
-        result = {"score": 5.0}
-        _enrich_aesthetics(_EnrichApp(reasoner=_RaisingReasoner()), _IMAGE, result, None)
-        assert "ollama unreachable" in result["artistic_judgment_error"]
-        assert "artistic_judgment" not in result
 
 
 class TestDispatchRequiredArguments:

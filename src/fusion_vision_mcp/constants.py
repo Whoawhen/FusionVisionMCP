@@ -402,8 +402,7 @@ MASK_DECODE_RESOLUTION: Final[int] = 256
 #: model, one representative call on a 2,000 px image), by a rule fixed before running: max(peak
 #: commit, peak working set) above the post-import baseline, x 1.1, rounded up to 0.1 GB. Peaks,
 #: not after-load sizes: SAM 3 holds 3.2 GB once loaded but peaks at 6.5 GB inside a call.
-#: VisionReasoner is not measured (Ollama runs out of process). A size measured on load in the
-#: running process can raise a figure there, never lower it.
+#: A size measured on load in the running process can raise a figure there, never lower it.
 MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Florence-2": 2.9,
     "Moondream": 5.0,
@@ -417,7 +416,6 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "EasyOCR": 1.7,
     "PP-OCRv6": 0.5,
     "ImageQuality": 0.2,
-    "VisionReasoner": 0.1,
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
