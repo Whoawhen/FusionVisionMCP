@@ -125,6 +125,28 @@ already looked at (round 31 included), so quoting them as reliabilities would be
 outputs are round 32's, and a signal that does not hold its direction there (all > none for `ocr_match`, "none" above
 90%) is not shipped. The exact checks are written here before round 32 is answered by any tool.
 
+**Round 32 checks (fixed 2026-11-05 by Opus 5.5; round 32 built, questions written and committed, no tool run yet).**
+Set: labels `benchmarks/mixed_round32/` (229 images; slice a Gemini 3.8 Flash, slice b Sonnet 5.5), minus any question
+the user marks b on the spot-check page (`round32_check_serve.py`); if fewer than 90% of the premise cards judged g or
+b are g, stop and report. Grading: grader v2. Its `accept` lists for round 32's object questions are written first,
+blind, by Gemini 3.8 Flash under `ACCEPT_PLAN.md`'s rules, and every flip is decided by the user, as in step S.
+Answers: the shipped `query_image` (NE, presence check on, defaults), one call per question, seed as Gate V9.
+
+1. **Kind classifier.** On all six sets, the classifier's kind against the labelled type. False-premise questions
+   (`no_text`, `no_object`) are left out of this check: their wording looks like an ordinary question, and the tool
+   cannot know the premise is false. A kind's figure is quoted only if the classifier's precision for it is at least
+   90% on round 32; otherwise those questions report `kind: "other"` with the pooled figure.
+2. **Per-kind figure.** The quoted `kind_reliability` is round 32's rate for that kind, with n. Kinds with n < 30 on
+   round 32 quote round 31 + 32 pooled and say so.
+3. **"There is none."** The note ships if round 32's "none" answers are right at least 90% (n >= 50); the quoted figure
+   is round 32's.
+4. **`ocr_match`.** On routed text questions, ships if "all" is right at least 15 points more often than "none" on
+   round 32 (each bucket n >= 20); the quoted figures are round 32's. Fails: not shipped.
+5. **Nothing else is read off round 32** before these are scored: no prompt, regex or threshold changes on its answers.
+   It then becomes a seen set like the others.
+
+The run (~1,000 questions, about 2 hours on CPU) waits for a time the user is away.
+
 ### C. Strengthening the weak tools where they can still give insight
 
 Each item is a measurement, not a new answer path, and each gets its rule fixed before it is measured.
