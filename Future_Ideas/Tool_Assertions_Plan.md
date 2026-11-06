@@ -170,6 +170,10 @@ Answers: the shipped `query_image` (NE, presence check on, defaults), one call p
   answers), whose words are naturally not in the reading. Leaving those out still gives only 64.9% (37 of 57), a 12.9
   point gap, so no redefinition rescues it on this set, and any redefinition would need a fresh set anyway.
 
+**Step B decisions (2026-11-06, before anything in B was scored).** `query_image` always returns a dict per image
+(the user's choice). `kind_reliability` is round 32's rate by the classifier's kind (what a caller sees), not by
+labelled type (Opus 5.5). Handoff for Sonnet 5.5: [Tool_Assertions_B_handoff.md](Tool_Assertions_B_handoff.md).
+
 **C4 result (2026-11-06, VisionBench `absent_c4.py`, 1,377 calls, 0 errors).** On the 229 absent and 230 present
 objects, says present when absent / when present: `count_objects` 29.7% / 94.8% (exact on 162 of 215 present counts),
 `detect_objects` 21.0% / 84.3%, `query_image`'s yes/no presence question 41.9% / 98.3%. The fixed rule (lowest false
