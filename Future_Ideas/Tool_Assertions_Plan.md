@@ -145,7 +145,27 @@ Answers: the shipped `query_image` (NE, presence check on, defaults), one call p
 5. **Nothing else is read off round 32** before these are scored: no prompt, regex or threshold changes on its answers.
    It then becomes a seen set like the others.
 
-The run (~1,000 questions, about 2 hours on CPU) waits for a time the user is away.
+**Round 32 result (2026-11-06, VisionBench `vqa_round32.py score` -> `results/vqa_round32.json`).** 916 questions,
+0 errors; 25 flips, the user marked 22 g, 2 b, 1 u. Overall v1 76.9%, v2 79.3%.
+
+- Check 1: waits for the classifier (step B), written without reading round 32.
+- Check 2, per labelled type (v2, n): yes/no 92.2% (77), colour 81.5% (124), no_object 82.1% (117), no_text 82.1%
+  (112), object 80.6% (124; v1 64.5), count 76.5% (34), text 73.8% (320), position 50.0% (8, so pooled with round 31).
+- Check 3 **passes**: "none" answers right 93.0% (186 of 200). The note ships with 93.0%, not 95.5%.
+- Check 4 **fails**: on routed questions "all" 77.8% (257) vs "none" 76.2% (130), a 1.6-point gap against 15.
+  `ocr_match` is not shipped. On labelled text questions it still separates (all 83.0% of 235, none 45.2% of 31), but
+  the tool cannot know a question's labelled type, and the check was fixed on routed questions. Why it collapses there,
+  read after scoring: 62 of the 130 routed "none" answers are "there is none" replies (55 of them right no_text
+  answers), whose words are naturally not in the reading. Leaving those out still gives only 64.9% (37 of 57), a 12.9
+  point gap, so no redefinition rescues it on this set, and any redefinition would need a fresh set anyway.
+
+**C4 result (2026-11-06, VisionBench `absent_c4.py`, 1,377 calls, 0 errors).** On the 229 absent and 230 present
+objects, says present when absent / when present: `count_objects` 29.7% / 94.8% (exact on 162 of 215 present counts),
+`detect_objects` 21.0% / 84.3%, `query_image`'s yes/no presence question 41.9% / 98.3%. The fixed rule (lowest false
+presence with recall >= 85%) routes to **`count_objects`** itself; `detect_objects` misses the floor by 0.7 points.
+These absent objects fit the setting but do not resemble anything visible (the look-alikes were dropped), which is why
+the figures are far below the 69% quoted for hard negatives; a description quoting them must say which kind of absent
+object they come from.
 
 ### C. Strengthening the weak tools where they can still give insight
 
