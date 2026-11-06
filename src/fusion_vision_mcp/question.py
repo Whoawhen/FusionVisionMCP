@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+from .constants import VQA_TEXT_QUESTION
+
 #: Question categories with a measurable fallback tool.
 SPATIAL = "spatial"  # -> spatial_relations (contact/gap/containment)
 COUNT = "count"  # -> count_objects
@@ -316,4 +318,79 @@ def names_for(category: str, question: str) -> list[str] | None:
     return None
 
 
-__all__ = ["COUNT", "OCR", "SIZE", "SPATIAL", "classify", "names_for"]
+#: The kinds `question_kind` returns. `query_image` reports one per answer so a caller can read the matching
+#: reliability (`constants.QUERY_KIND_RELIABILITY`).
+YES_NO = "yes_no"
+COLOUR = "colour"
+POSITION = "position"
+TEXT = "text"
+OBJECT = "object"
+OTHER = "other"
+
+_AUX_START = re.compile(
+    r"^\s*(?:is|are|was|were|do|does|did|can|could|has|have|had|will|would|should|may|might)\b", re.IGNORECASE
+)
+_COUNT_Q = re.compile(r"\bhow\s+many\b|\bnumber\s+of\b|\bcount\s+the\b|\btotal\s+number\b", re.IGNORECASE)
+_COLOUR_Q = re.compile(r"\bcolou?rs?\b|\bcoloured\b|\bcolored\b|\bshades?\b|\bhues?\b", re.IGNORECASE)
+_POSITION_Q = re.compile(
+    r"^\s*where\b|\bleft\s+or\s+right\b|\bright\s+or\s+left\b|\btop\s+or\s+(?:the\s+)?bottom\b|"
+    r"\bbottom\s+or\s+(?:the\s+)?top\b|\bwhich\s+(?:side|corner|part|half|quadrant|edge|direction|way)\b|"
+    r"\bon\s+which\s+(?:side|corner|part|half|edge)\b|"
+    r"\bin\s+which\s+(?:corner|part|half|quadrant|direction|area|region)\b|"
+    r"\bfacing\b|\blocated\b|\bposition(?:ed)?\b",
+    re.IGNORECASE,
+)
+# An either/or question is a position question when its options are places.
+_WHERE = re.compile(r"^\s*where\b", re.IGNORECASE)
+_PLACE_OR = re.compile(
+    r"\b(?:left|right|top|bottom|upper|lower|front|back|behind|foreground|background|centre|center|middle|side|"
+    r"above|below|near|far|inside|outside|up|down|upward|downward|horizontal|vertical)\b",
+    re.IGNORECASE,
+)
+_OPEN_START = re.compile(r"^\s*(?:what|which|who|whom|whose)\b", re.IGNORECASE)
+_OR = re.compile(r"\bor\b", re.IGNORECASE)
+_TEXT_RE: re.Pattern[str] = re.compile(VQA_TEXT_QUESTION, re.IGNORECASE)
+
+
+def question_kind(question: str) -> str:
+    """What kind of answer a question asks for: yes_no, colour, count, position, text, object or other.
+
+    Deterministic and model-free. Written and tuned on the five seen VQA sets only (VisionBench `vqa_kinds_seen.py`);
+    its precision per kind on fresh round 32 is `vqa_round32.py kinds`. A `text` kind is the question the tool would
+    route to OCR (`VQA_TEXT_QUESTION`), so a caller reading `text` knows an OCR reading went into the prompt.
+    """
+    q = question.strip()
+    if _COUNT_Q.search(q):
+        return COUNT
+    if _AUX_START.match(q):
+        if _OR.search(q):
+            return POSITION if _PLACE_OR.search(q) else OTHER
+        return YES_NO
+    if _COLOUR_Q.search(q):
+        return COLOUR
+    if _WHERE.match(q):
+        return POSITION
+    if _TEXT_RE.search(q):
+        return TEXT
+    if _POSITION_Q.search(q):
+        return POSITION
+    if _OPEN_START.match(q):
+        return OBJECT
+    return OTHER
+
+
+__all__ = [
+    "COLOUR",
+    "COUNT",
+    "OBJECT",
+    "OCR",
+    "OTHER",
+    "POSITION",
+    "SIZE",
+    "SPATIAL",
+    "TEXT",
+    "YES_NO",
+    "classify",
+    "names_for",
+    "question_kind",
+]

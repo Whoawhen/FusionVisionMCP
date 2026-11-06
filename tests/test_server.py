@@ -832,18 +832,21 @@ async def test_query_image_check_consistency_returns_agreement_fields(
 
 
 @pytest.mark.anyio
-async def test_query_image_check_consistency_false_keeps_string_shape(
+async def test_query_image_default_returns_answer_and_reliability(
     mcp_client_session: ClientSession,
 ) -> None:
-    """`check_consistency=false` (default) keeps the original list[str] return shape."""
+    """Without `check_consistency` each image still gets a dict: the answer plus `kind` and `kind_reliability`."""
     res = await mcp_client_session.call_tool(
         "query_image",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": "What is in this image?"},
+        arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": "What colour is the flower?"},
     )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
+    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
-    assert len(text) > 0
+    assert len(results) == 1
+    assert results[0]["answer"]
+    assert results[0]["kind"] == "colour"
+    assert results[0]["kind_reliability"] == {"pct": 81.9, "n": 171, "basis": "round 32"}
 
 
 @pytest.mark.anyio
@@ -882,6 +885,12 @@ async def test_query_image_structured_analysis_returns_anomalies(
     assert {"answer", "observations", "anomalies"} <= set(r.keys())
     assert isinstance(r["observations"], list)
     assert isinstance(r["anomalies"], list)
+    # Step B: never a verdict; the status and the probe's two operating figures travel with the result.
+    assert r["defect_status"] == (
+        "flagged for a look" if r["anomalies"] else "not flagged (misses about half of defective images)"
+    )
+    assert r["defect_probe_figures"]["caught_pct"] == 44.8
+    assert r["defect_probe_figures"]["clean_left_alone_pct"] == 84.1
 
 
 @pytest.mark.anyio

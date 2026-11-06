@@ -11,8 +11,11 @@ from fusion_vision_mcp.analysis import (
     _dispatch,
     _vqa_consistency,
     _vqa_cross_check,
+    answer_reliability,
     classify_pages,
     clean_labels,
+    defect_probe_figures,
+    defect_status,
     text_question_readings,
     vqa_answers,
 )
@@ -47,9 +50,9 @@ def register(mcp: MCPServer) -> None:
                     "On a low-confidence answer it also routes to the measurement that actually "
                     "answers the question when one applies (spatial_relations for a "
                     "contact/containment question, count_objects for 'how many', ocr for a "
-                    "text-reading question) and attaches it as `cross_check`. Default false keeps "
-                    "the original list[str] return; true returns one "
-                    "{answer, control_answer, consistent, confidence, cross_check?} dict per image."
+                    "text-reading question) and attaches it as `cross_check`. Default false returns "
+                    "{answer, kind, kind_reliability, note?} per image; true adds "
+                    "control_answer, consistent, confidence and cross_check? to the same dict."
                 )
             ),
         ] = False,
@@ -60,7 +63,7 @@ def register(mcp: MCPServer) -> None:
                     "When true, return structured `observations` and `anomalies` per image instead of "
                     "a plain answer, as a check for AI-generation defects. Three checks raise anomalies: "
                     "a learned defect probe that scores every detected hand and face crop with DINOv2 "
-                    "('Likely generation defect: ...', the main signal: it can see a fused or misshapen "
+                    "('Flagged for a look: ...', the main signal: it can see a fused or misshapen "
                     "hand), generator signatures in metadata, and low-confidence text as likely "
                     "generated gibberish. On 299 AI images from six generators it never trained on, the "
                     "probe alone caught 45% of images with a defect and flagged 16% of clean ones: an "
@@ -98,6 +101,13 @@ def register(mcp: MCPServer) -> None:
         means "look here": it caught 45% of defective images and left 84% of clean ones alone, so no flag is
         not "no defects".
 
+        Returns one dict per image: `answer`; `kind` (yes_no, colour, text or other: a fixed classifier over the
+        question's wording, where count, position and object questions report "other" because the classifier
+        was under 90% precise on them); `kind_reliability` `{pct, n, basis}`, how often answers to questions of
+        that kind were right on round 32 (yes_no 94.4%, colour 81.9%, text 75.1%, other 81.0%); and, when the
+        question is not yes/no and the answer says there is none, a `note` quoting its 93.0% rate. These are
+        rates over a set of questions, not a confidence in this answer.
+
         Answers come back as free text, often a sentence rather than a single
         word, and the model paraphrases. To read text in the image -- signage,
         logos, watermarks, stylized or cursive lettering included -- use `ocr`,
@@ -118,8 +128,8 @@ def register(mcp: MCPServer) -> None:
         for "how many" use `count_objects`, for touching/inside `spatial_relations`.
 
         Set `check_consistency=true` for a reliability flag: the tool also
-        asks a rephrased control question and returns, per image,
-        `{answer, control_answer, consistent, confidence}`. `confidence` is `"low"`
+        asks a rephrased control question and adds, per image,
+        `control_answer`, `consistent` and `confidence` to that dict. `confidence` is `"low"`
         when the two answers disagree, judged by the question's kind (see the
         parameter). Small VLMs answer open-ended judgment questions ("describe
         anything wrong in this image") with a flat default -- Moondream2 said "None" on images that all had real visible
@@ -192,12 +202,14 @@ def register(mcp: MCPServer) -> None:
                             "answer": answer,
                             "observations": [o.as_dict() for o in observations],
                             "anomalies": [a.as_dict() for a in anomalies],
+                            "defect_status": defect_status(anomalies),
+                            "defect_probe_figures": defect_probe_figures(),
                         }
                     )
                 return results
 
             if not check_consistency:
-                return answers
+                return [{"answer": a, **answer_reliability(question, a)} for a in answers]
 
             # A rephrasing a genuinely-looking model answers with the same substance,
             # but a model defaulting to a flat answer returns the same short default to.
@@ -205,7 +217,7 @@ def register(mcp: MCPServer) -> None:
 
             results = []
             for image, answer, control_answer in zip(images, answers, control_answers, strict=True):
-                entry = _vqa_consistency(answer, control_answer, question)
+                entry = {**_vqa_consistency(answer, control_answer, question), **answer_reliability(question, answer)}
                 # When the VQA judgment is unreliable, route to the measurement that
                 # actually answers the question (measure, don't judge): classify the
                 # question's wording and, if a measurable category applies and the

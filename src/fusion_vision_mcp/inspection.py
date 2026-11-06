@@ -6,6 +6,11 @@ from typing import TYPE_CHECKING, Any, Final
 from PIL import Image
 
 from fusion_vision_mcp import defect_probe, geometry
+from fusion_vision_mcp.constants import (
+    DEFECT_PROBE_BASIS,
+    DEFECT_PROBE_CATCH_PCT,
+    DEFECT_PROBE_CLEAN_LEFT_PCT,
+)
 
 if TYPE_CHECKING:
     from fusion_vision_mcp.protocols import AppContext
@@ -36,12 +41,17 @@ class Observation:
 class Anomaly:
     description: str
     observations: list[Observation]
+    #: The defect probe's own numbers (`probability`, `threshold`, and its operating figures), only on its anomalies.
+    probe: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "description": self.description,
             "observations": [obs.as_dict() for obs in self.observations],
         }
+        if self.probe is not None:
+            out["probe"] = self.probe
+        return out
 
 
 #: Every part queried from the detector. `person` is the frame of reference every other part is
@@ -398,10 +408,17 @@ def _check_defect_probe(
     return [observation], [
         Anomaly(
             description=(
-                f"Likely generation defect: the {part} at {box} scores {top:.2f} on the learned defect probe "
-                f"(threshold {threshold:.2f}). Flagged: {', '.join(above[:4])}."
+                f"Flagged for a look: the {part} at {box} scores {top:.2f} on the learned defect probe "
+                f"(threshold {threshold:.2f}). A lead, not a verdict. Flagged: {', '.join(above[:4])}."
             ),
             observations=[observation],
+            probe={
+                "probability": round(top, 3),
+                "threshold": round(float(threshold), 3),
+                "caught_pct": DEFECT_PROBE_CATCH_PCT,
+                "clean_left_alone_pct": DEFECT_PROBE_CLEAN_LEFT_PCT,
+                "basis": DEFECT_PROBE_BASIS,
+            },
         )
     ]
 

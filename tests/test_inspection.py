@@ -280,6 +280,31 @@ def test_defect_probe_flags_a_crop_above_threshold_and_names_it():
     assert any("0.98" in line for line in probe_obs[0].evidence)
 
 
+def test_defect_probe_anomaly_carries_its_probability_and_the_round_10_figures():
+    """Step B item 6: a flag is "flagged for a look", with the probe's probability and operating figures."""
+    from fusion_vision_mcp.analysis import defect_probe_figures, defect_status
+
+    app = _StubApp(_StubDetector({"hand": [HAND]}), _StubEmbedder(_probe_embedding(4.0)))
+    _, anomalies = analyze_inspection(app, _image(), [])
+    (anomaly,) = anomalies
+    assert anomaly.description.startswith("Flagged for a look: the hand at [150, 100, 190, 150] scores 0.98")
+    assert "not a verdict" in anomaly.description
+    probe = anomaly.as_dict()["probe"]
+    assert probe["probability"] == 0.982  # 1 / (1 + e^-4)
+    assert probe["caught_pct"] == 44.8
+    assert probe["clean_left_alone_pct"] == 84.1
+    assert probe["basis"] == "round 10: 299 images from six generators the probe never trained on"
+    assert defect_status(anomalies) == "flagged for a look"
+    assert defect_status([]) == "not flagged (misses about half of defective images)"
+    assert defect_probe_figures() == {
+        "caught_pct": 44.8,
+        "clean_left_alone_pct": 84.1,
+        "n_defective": 154,
+        "n_clean": 145,
+        "basis": "round 10: 299 images from six generators the probe never trained on",
+    }
+
+
 def test_defect_probe_below_threshold_reports_its_highest_score_without_an_anomaly():
     app = _StubApp(
         _StubDetector({"hand": [HAND], "face": [[10.0, 10.0, 60.0, 60.0]]}), _StubEmbedder(_probe_embedding(0.0))

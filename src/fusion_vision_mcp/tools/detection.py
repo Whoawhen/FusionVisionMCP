@@ -13,11 +13,14 @@ from fusion_vision_mcp.analysis import (
     _attach_annotated_images,
     _region_label_consensus,
     _separability,
+    add_box_trust,
+    count_reliability,
     finish_count,
     vqa_count_estimate,
 )
 from fusion_vision_mcp.constants import (
     COUNT_BOX_THRESHOLD,
+    COUNT_PRESENCE_NOTE,
     COUNT_RANGE_FLOOR,
     DETECT_BOX_THRESHOLD,
     MASK_DECODE_RESOLUTION,
@@ -52,7 +55,8 @@ def register(mcp: MCPServer) -> None:
         scene, and found 84% of present ones.
 
         Returns `bboxes` ([x1, y1, x2, y2] each), `points` (the center of each box),
-        `labels` and `scores`, all index-aligned -- so use this whether you want
+        `labels`, `scores` and `trust` ("top" for the first box, "candidate" for the rest; with SAM 3 also
+        `top_box_reliability` quoting 70.9-72.9%), all index-aligned -- so use this whether you want
         regions or coordinates; the centers come free with the boxes. `detector`
         says which model ran and `_routing` why.
 
@@ -118,6 +122,9 @@ def register(mcp: MCPServer) -> None:
                 adaptive_threshold=False,
                 locate=True,
             )
+
+            for result in results:
+                add_box_trust(result)
 
             if return_annotated:
                 _attach_annotated_images(images, results)
@@ -254,7 +261,9 @@ def register(mcp: MCPServer) -> None:
         """Count how many instances of a named object an image contains.
 
         By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report
-        `crowd_range` (it held the truth 86% of the time). A count of 0 is the best local sign that something is
+        `crowd_range` (it held the truth 86% of the time). By the count it *reports* (what you see), on photos at
+        the defaults: 1 was exact 70.5% of the time, 2 67.7%, 3 62.5%, 4 or more 64.0% (`count_reliability`; round
+        26, objects that were present, small n). Every result carries `presence_note`. A count of 0 is the best local sign that something is
         absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that
         resemble something visible, and 95% of present ones.
 
@@ -424,6 +433,11 @@ def register(mcp: MCPServer) -> None:
                     adaptive_threshold=adaptive_threshold,
                     lfm_check=lfm_check,
                 )
+                if lfm_check and not clip_art and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
+                    reliability = count_reliability(result)
+                    if reliability is not None:
+                        result["count_reliability"] = reliability
+                result["presence_note"] = COUNT_PRESENCE_NOTE
                 if verify_silhouette:
                     _add_silhouette(app, image, result)
                 if consensus:

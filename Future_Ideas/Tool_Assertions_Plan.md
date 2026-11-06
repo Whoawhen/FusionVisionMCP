@@ -174,6 +174,44 @@ Answers: the shipped `query_image` (NE, presence check on, defaults), one call p
 (the user's choice). `kind_reliability` is round 32's rate by the classifier's kind (what a caller sees), not by
 labelled type (Opus 5.5). Handoff for Sonnet 5.5: [Tool_Assertions_B_handoff.md](Tool_Assertions_B_handoff.md).
 
+**Step B result (2026-11-06, Sonnet 5.5; VisionBench 951a3ea, 9d62ccd, 15ded45).** Metadata only: no answer, count, box or
+caption changed. Every figure sits in `constants.py` with the script and output that produced it.
+
+- **Check 1, kind classifier** (`question.question_kind`, written and tuned on p11, r23, r29, r30, r31 only, VisionBench
+  `vqa_kinds_seen.py`; confusion tables per set there). Seen, all five: precision yes_no 100%, colour 98.6%, count 97.7%,
+  position 89.3%, text 92.8%, object 80.8%. **Round 32** (`vqa_round32.py kinds` -> `results/vqa_round32_kinds.json`,
+  false-premise questions left out): yes_no 100% (72), colour 97.6% (123), text 93.4% (317) pass the 90% floor; **count
+  87.2% (39), object 84.3% (121), position 55.6% (9) fall to `kind: "other"`**. Rates by reported kind (v2, all 916
+  questions, false premises included): yes_no 94.4% (72), colour 81.9% (171), text 75.1% (457), other 81.0% (216); every
+  kind has n >= 30 on round 32, so none pools with round 31.
+- **`query_image`** returns `{answer, kind, kind_reliability: {pct, n, basis}, note?}` per image (`check_consistency` adds
+  its fields to the same dict; `structured_analysis` keeps its shape). The "none" note quotes 93.0% (186 of 200) and fires
+  only off the copied `NONE_RE`. VisionBench: `rv.query_answer` / `rv.call_query_answer` parse either shape; `absent_c4.py
+  score` reproduces 41.9% / 98.3% from its cached text rows. `ocr_match` not shipped (check 4).
+- **`count_objects`** (`count_reported_r26.py` -> `results/count_reported_r26.json`, round 26's cached rows, shipped defaults,
+  present objects, 134 pairs; its 1-5 exactness reproduces the gate's 68.1%): exact by *reported* count 1: 70.5% (61), 2:
+  67.7% (31), 3: 62.5% (16), 4+: 64.0% (25). Very different from the by-true-count figures (97.7 / 64.5 / 43.5 / 38.1),
+  because a reported 1 is often a 2+ scene, and small n. Reported 0 has one pair, so it carries no figure. Including the
+  absent stratum (where any reported 1+ is wrong) reported 1 falls to 47.8%; that mix is the test's design, not a rate a
+  caller meets, so it is in the file but not quoted. `count_reliability` is on photo counts at the defaults only; **flat
+  images carry none: round 28's figures are by true count only** (`count_gate5_round28.json`). `presence_note` (the
+  docstring's sentence) is on every result.
+- **`detect_objects`**: `trust` per box; `top_box_reliability` 70.9-72.9% on SAM 3 results. **The source:** the 70.9 / 72.9%
+  are quoted in `detect_wrong_boxes.py`'s docstring but that script does not compute them. New
+  `detect_top_box.py` -> `results/detect_top_box.json` does, from the same cached boxes and rule (tune 234 of 330, confirm
+  258 of 354), and is what `constants.py` cites.
+- **Defect probe**: each probe anomaly says "Flagged for a look" and carries `probe: {probability, threshold, caught_pct,
+  clean_left_alone_pct, basis}`; every structured result carries `defect_status` ("flagged for a look" / "not flagged
+  (misses about half of defective images)") and `defect_probe_figures` (44.8% caught of 154, 84.1% clean left alone of
+  145). **The handoff named `ai_defect_e2e.py` for those figures; they come from `defect_round10.py` ->
+  `results/defect_round10.json`** (probe `dinov2-large-clspmean__r7__std`). `ai_defect_e2e.py` now also recognises the new
+  anomaly wording.
+- **Stopped, for the user's decision: `caption`'s image-type probability.** The default caption is a bare string, so a
+  separate field has no place to go without changing the return shape (a dict per image, as `query_image` did, or a
+  parallel list), and the handoff says not to pick one. Not shipped.
+- VisionBench's `test_round3_datasets.py::test_sourcing_round3_contract` and `test_inspection_coco.py` (a missing
+  `defect_embedder` on its stub app) failed before these changes and still do; neither touches step B.
+
 **C4 result (2026-11-06, VisionBench `absent_c4.py`, 1,377 calls, 0 errors).** On the 229 absent and 230 present
 objects, says present when absent / when present: `count_objects` 29.7% / 94.8% (exact on 162 of 215 present counts),
 `detect_objects` 21.0% / 84.3%, `query_image`'s yes/no presence question 41.9% / 98.3%. The fixed rule (lowest false

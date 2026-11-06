@@ -54,7 +54,7 @@
     },
     {
       "name": "detect_objects",
-      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates. A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones."
+      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones."
     },
     {
       "name": "dense_region_caption",
@@ -62,7 +62,7 @@
     },
     {
       "name": "query_image",
-      "description": "Ask a free-form question about an image. The answer is a small model's (LFM2.5-VL-3B) opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%, false-premise questions 82%, object names 81%, counts 77%, reading text 74%; a \"there is none\" answer was right 93%. Don't use it to check whether something is there: asked \"is there a X?\" about objects that weren't, it said yes 42% of the time. check_consistency=true adds a control question and a low-confidence flag."
+      "description": "Ask a free-form question about an image. The answer is a small model's (LFM2.5-VL-3B) opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%, false-premise questions 82%, object names 81%, counts 77%, reading text 74%; a \"there is none\" answer was right 93%. Don't use it to check whether something is there: asked \"is there a X?\" about objects that weren't, it said yes 42% of the time. Each answer comes with `kind` and `kind_reliability` (how often answers to that kind of question were right on a fresh set: yes/no 94.4%, colour 81.9%, text 75.1%, other 81.0%). check_consistency=true adds a control question and a low-confidence flag."
     },
     {
       "name": "classify_image",
@@ -70,7 +70,7 @@
     },
     {
       "name": "count_objects",
-      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones."
+      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. On photos at the defaults `count_reliability` gives how often the count it reported was exact (1: 70.5%, 2: 67.7%, 3: 62.5%, 4+: 64.0%; small n)."
     },
     {
       "name": "batch_analyze_images",

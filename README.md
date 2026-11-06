@@ -34,6 +34,9 @@ description opens with what it can be relied on for.
   size.
 - **Evidence to weigh:** `query_image` answers (74-92% right by kind of question), caption prose, `detect_objects`'
   first box, counts of 3 or more (use `crowd_range` for crowds), `score_aesthetics` rankings.
+  The output carries these figures itself: `kind_reliability` on each `query_image` answer, `count_reliability`
+  (by the count reported) and `presence_note` on `count_objects`, `trust` per box on `detect_objects`, and
+  `defect_status` with the probe's two operating figures on `structured_analysis`.
 - **Don't rely on it:** whether something is present at all, from any tool (21-42% false "present" on absent
   objects); a missing `ocr` line on blurred or small text; handwriting; "no defects" from the defect probe; absolute
   aesthetic verdicts.

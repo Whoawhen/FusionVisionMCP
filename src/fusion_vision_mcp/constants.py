@@ -481,3 +481,83 @@ DEFAULT_MODEL_MEMORY_GB: Final[float] = 1.0
 
 #: Free memory a load must leave behind, in GB, for the OS, the client and inference buffers.
 MEMORY_RESERVE_GB: Final[float] = 2.0
+
+#: `query_image`'s per-answer reliability block (Tool_Assertions_Plan step B). Every figure below is from VisionBench
+#: `benchmarks/vqa_round32.py kinds` -> `benchmarks/results/vqa_round32_kinds.json` (round 32: 916 fresh questions, the
+#: shipped tool, grader v2 with the user's decided flips), refreshed by re-running that subcommand when `query_image`
+#: or `question.question_kind` changes. `question.question_kind`'s precision per kind on round 32 was yes_no 100%,
+#: colour 97.6%, text 93.4% (quoted) and count 87.2%, object 84.3%, position 55.6% (under the 90% floor, so they report
+#: "other"). The rate is by the kind the *classifier* gives, over all the questions it gives it to, false-premise
+#: questions included (the tool cannot tell them apart). `basis` says which round the figure comes from; a kind with
+#: fewer than 30 questions on round 32 would pool rounds 31 + 32 (none did).
+QUERY_KIND_REPORTED: Final[dict[str, str]] = {
+    "yes_no": "yes_no",
+    "colour": "colour",
+    "text": "text",
+    "count": "other",
+    "position": "other",
+    "object": "other",
+    "other": "other",
+}
+QUERY_KIND_RELIABILITY: Final[dict[str, dict[str, float | int | str]]] = {
+    "yes_no": {"pct": 94.4, "n": 72, "basis": "round 32"},
+    "colour": {"pct": 81.9, "n": 171, "basis": "round 32"},
+    "text": {"pct": 75.1, "n": 457, "basis": "round 32"},
+    "other": {"pct": 81.0, "n": 216, "basis": "round 32"},
+}
+#: The "there is none" note (same script, `check3_none` in `results/vqa_round32.json`): on a question that is not
+#: yes/no, an answer matching this regex (lower case; `NONE_RE` in `vqa_round32.py`, copied exactly) was right 186 of
+#: 200 times (93.0%) on round 32.
+QUERY_NONE_ANSWER_PATTERN: Final[str] = r"\b(none|no text|there is no|not visible|cannot|no visible)\b"
+QUERY_NONE_ANSWER_PCT: Final[float] = 93.0
+QUERY_NONE_ANSWER_RIGHT: Final[int] = 186
+QUERY_NONE_ANSWER_N: Final[int] = 200
+QUERY_NONE_ANSWER_BASIS: Final[str] = "round 32"
+
+#: `count_objects`' `count_reliability` (Tool_Assertions_Plan step B, item 4): how often a photo count was exact, by the
+#: count the tool REPORTED (plan section 1's figures are by true count, which a caller does not know). VisionBench
+#: `benchmarks/count_reported_r26.py` -> `benchmarks/results/count_reported_r26.json`: round 26's cached rows, the shipped
+#: defaults (`lfm_check` on, threshold `COUNT_BOX_THRESHOLD`, Grounding DINO path), the pairs whose true count is 1 or
+#: more and exact (134; the same pairs `count_gate2_round26.py` scores, 68.1% exact on 1-5 as it reports). Reported 0
+#: has one such pair, so it carries no figure; "4+" pools every reported count of 4 or more. Round 28's flat-image
+#: figures are by true count only (`count_gate5_round28.json`), so flat counts carry no `count_reliability`.
+#: Small n: read them as rough.
+COUNT_RELIABILITY_BY_REPORTED: Final[dict[str, tuple[float, int]]] = {
+    "1": (70.5, 61),
+    "2": (67.7, 31),
+    "3": (62.5, 16),
+    "4+": (64.0, 25),
+}
+COUNT_RELIABILITY_BASIS: Final[str] = (
+    "round 26 photo counts, by the count reported, on objects that were present; 4+ pools every count of 4 or more"
+)
+#: `count_objects`' `presence_note`: C4 (VisionBench `absent_c4.py` -> `results/absent_c4.json`, 229 checked-absent
+#: objects that fit the scene and 230 present ones; 69.1% from round 26's look-alike absent stratum,
+#: `count_gate2_round26.json`). Worded as the tool's docstring opening words it.
+COUNT_PRESENCE_NOTE: Final[str] = (
+    "A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects "
+    "that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones."
+)
+
+#: `detect_objects`' `top_box_reliability` (Tool_Assertions_Plan step B, item 5): how often the first (highest-scoring)
+#: SAM 3 box landed on a labelled instance. VisionBench `benchmarks/detect_top_box.py` -> `results/detect_top_box.json`
+#: (sprint R's tune half, 330 queries: 70.9%; confirm half, 354 queries: 72.9%; COCO and phase 11 photos, the
+#: shipped 0.125 post-processing). `detect_wrong_boxes.py`'s docstring quotes the same two figures.
+DETECT_TOP_BOX_PCT: Final[tuple[float, float]] = (70.9, 72.9)
+DETECT_TOP_BOX_BASIS: Final[str] = (
+    "COCO and phase 11 photos, SAM 3 at 0.125; tune 70.9% (330 queries), confirm 72.9% (354)"
+)
+
+#: The defect probe's operating figures, quoted with every probe anomaly and every `structured_analysis` result
+#: (Tool_Assertions_Plan step B, item 6). VisionBench `benchmarks/defect_round10.py` -> `results/defect_round10.json`,
+#: probe `dinov2-large-clspmean__r7__std` (the shipped one; the rule's primary): round 10, 299 user-graded images from
+#: six generators no probe trained on, at the probe's own (round 7) threshold: 44.8% of the 154 defective images
+#: flagged, 84.1% of the 145 clean ones left alone (image level: any hand or face crop above threshold).
+#: (The plan's handoff names `ai_defect_e2e.py`; that script's round 8/10/11 figures are a different, smaller set.)
+DEFECT_PROBE_CATCH_PCT: Final[float] = 44.8
+DEFECT_PROBE_CLEAN_LEFT_PCT: Final[float] = 84.1
+DEFECT_PROBE_N_DEFECTIVE: Final[int] = 154
+DEFECT_PROBE_N_CLEAN: Final[int] = 145
+DEFECT_PROBE_BASIS: Final[str] = "round 10: 299 images from six generators the probe never trained on"
+DEFECT_NOT_FLAGGED: Final[str] = "not flagged (misses about half of defective images)"
+DEFECT_FLAGGED: Final[str] = "flagged for a look"

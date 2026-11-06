@@ -30,13 +30,24 @@ from fusion_vision_mcp.constants import (
     COUNT_CHECK_WEAK,
     COUNT_RANGE_FLOOR,
     COUNT_RANGE_VETO,
+    COUNT_RELIABILITY_BASIS,
+    COUNT_RELIABILITY_BY_REPORTED,
     CROWD_RANGE_RUN_UPPER,
     CROWD_RANGE_SAM3_FLOOR,
     CROWD_RANGE_SHOW,
     DEEP_CROPS,
     DEEP_CROPS_TEXT,
     DEEP_TEXT_WORDS,
+    DEFECT_FLAGGED,
+    DEFECT_NOT_FLAGGED,
+    DEFECT_PROBE_BASIS,
+    DEFECT_PROBE_CATCH_PCT,
+    DEFECT_PROBE_CLEAN_LEFT_PCT,
+    DEFECT_PROBE_N_CLEAN,
+    DEFECT_PROBE_N_DEFECTIVE,
     DETECT_BOX_THRESHOLD,
+    DETECT_TOP_BOX_BASIS,
+    DETECT_TOP_BOX_PCT,
     MAIN_SUBJECT_QUESTION,
     OCR_LFM_MAX_NEW_TOKENS,
     OCR_LFM_MIN_CHARS,
@@ -45,6 +56,13 @@ from fusion_vision_mcp.constants import (
     OCR_SHARPEN_MIN_CHARS,
     OCR_SHARPEN_PERCENT,
     OCR_SHARPEN_RADIUS,
+    QUERY_KIND_RELIABILITY,
+    QUERY_KIND_REPORTED,
+    QUERY_NONE_ANSWER_BASIS,
+    QUERY_NONE_ANSWER_N,
+    QUERY_NONE_ANSWER_PATTERN,
+    QUERY_NONE_ANSWER_PCT,
+    QUERY_NONE_ANSWER_RIGHT,
     VQA_ABSENT_SUFFIX,
     VQA_AGREE_COVER,
     VQA_ANCHOR_QUOTES,
@@ -1315,3 +1333,68 @@ def _pick_primary_subject(regions: dict[str, Any], image_size: tuple[int, int]) 
         return area * centrality
 
     return [int(v) for v in max(boxes, key=score)]
+
+
+_NONE_ANSWER_RE: Final[re.Pattern[str]] = re.compile(QUERY_NONE_ANSWER_PATTERN)
+
+
+def answer_reliability(question_text: str, answer: str) -> dict[str, Any]:
+    """`kind`, `kind_reliability` and, for a "there is none" answer, `note`: what `query_image` adds to each answer.
+
+    Metadata only; the answer is untouched. The figures are `constants.QUERY_KIND_RELIABILITY`'s (round 32, by the
+    kind `question.question_kind` gives; a kind that missed the 90% precision floor reports "other"). The note is
+    only for a question that is not yes/no.
+    """
+    kind = QUERY_KIND_REPORTED[question.question_kind(question_text)]
+    out: dict[str, Any] = {"kind": kind, "kind_reliability": dict(QUERY_KIND_RELIABILITY[kind])}
+    if kind != "yes_no" and _NONE_ANSWER_RE.search(answer.lower()):
+        out["note"] = (
+            f"An answer saying there is none was right {QUERY_NONE_ANSWER_PCT}% of the time "
+            f"({QUERY_NONE_ANSWER_RIGHT} of {QUERY_NONE_ANSWER_N} fresh questions, {QUERY_NONE_ANSWER_BASIS}); "
+            "it is still a small model's answer."
+        )
+    return out
+
+
+def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
+    """`count_objects`' `count_reliability`: how often a count this size was exact (`COUNT_RELIABILITY_BY_REPORTED`).
+
+    Photo counts at the defaults only (the path round 26 measured); a flat count, a count of 0 and a count after any
+    non-default setting carry none. Metadata only: `count` is untouched.
+    """
+    count = result.get("count")
+    if result.get("detector") != "grounding_dino" or not isinstance(count, int) or count < 1:
+        return None
+    key = "4+" if count >= 4 else str(count)
+    pct, n = COUNT_RELIABILITY_BY_REPORTED[key]
+    return {"reported": key, "exact_pct": pct, "n": n, "basis": COUNT_RELIABILITY_BASIS}
+
+
+def add_box_trust(result: dict[str, Any]) -> None:
+    """`detect_objects`' `trust`, index-aligned with `bboxes`: "top" for the first (best-scoring) box, "candidate" for
+    the rest, plus `top_box_reliability` when SAM 3 produced them (the detector the figure was measured on).
+    Metadata only."""
+    boxes = result.get("bboxes") or []
+    if not boxes:
+        return
+    result["trust"] = ["top"] + ["candidate"] * (len(boxes) - 1)
+    if result.get("detector") == "sam3":
+        low, high = DETECT_TOP_BOX_PCT
+        result["top_box_reliability"] = {"pct_low": low, "pct_high": high, "basis": DETECT_TOP_BOX_BASIS}
+
+
+def defect_status(anomalies: Sequence[Any]) -> str:
+    """`structured_analysis`' one-line status: "flagged for a look" or "not flagged (misses about half ...)". Never a
+    verdict: with no anomaly the probe still missed 55.2% of defective images on round 10."""
+    return DEFECT_FLAGGED if anomalies else DEFECT_NOT_FLAGGED
+
+
+def defect_probe_figures() -> dict[str, Any]:
+    """The probe's two operating figures (`constants.DEFECT_PROBE_*`), reported beside every structured result."""
+    return {
+        "caught_pct": DEFECT_PROBE_CATCH_PCT,
+        "clean_left_alone_pct": DEFECT_PROBE_CLEAN_LEFT_PCT,
+        "n_defective": DEFECT_PROBE_N_DEFECTIVE,
+        "n_clean": DEFECT_PROBE_N_CLEAN,
+        "basis": DEFECT_PROBE_BASIS,
+    }
