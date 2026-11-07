@@ -264,6 +264,10 @@ The plan is closed (archived). What ships, in order:
   (`COUNT_CHECK_COUNT`) is 1+ and presence says "yes". Flat: any count becomes 0 on a presence "no"; a zero is never
   raised. The prompts, 0.6 and the reply parsing were fixed before the gates; changing any of them needs a fresh set.
   `estimates.vqa` asks LFM too.
+- **`count_agreement`** (step C2, 2026-11-07): `count_objects` at its defaults on the Grounding DINO path also asks
+  `COUNT_CHECK_COUNT` on every count (reusing the rescue's reply) and compares it with `detector_count`; the figures are
+  `COUNT_AGREEMENT_EXACT` (VisionBench `step_c2_agreement.py`, rounds 26 and 27). Metadata only, never changes `count`.
+  `count_image` (the `query_image` cross-check) does not ask it. Changing the prompt or parser means re-running C2.
 - `consensus` is opt-in; `separable` is always reported. **`count` is never rewritten by the silhouette check**:
   `count: 1` beside `silhouette.lobes: 8` is two methods disagreeing, which is information. A low count on something
   expected to be many means "could not separate them".

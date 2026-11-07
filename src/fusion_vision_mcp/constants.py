@@ -531,6 +531,18 @@ COUNT_RELIABILITY_BY_REPORTED: Final[dict[str, tuple[float, int]]] = {
 COUNT_RELIABILITY_BASIS: Final[str] = (
     "round 26 photo counts, by the count reported, on objects that were present; 4+ pools every count of 4 or more"
 )
+#: `count_objects`' `count_agreement` (Tool_Assertions_Plan step C2, 2026-11-07): whether LFM2.5-VL's own count
+#: (`COUNT_CHECK_COUNT`, parsed by `analysis._reply_count`) equals the detector's count before the LFM step, and how often
+#: the reported count was exact in each case. VisionBench `benchmarks/step_c2_agreement.py` -> `results/c2_agreement.json`
+#: (rule fixed before the run: agree exact >= 15 points more often than disagree, each n >= 20, on round 26 and round 27):
+#: photo counts at the defaults, objects that were present. Round 26 +54.0 points, round 27 +70.2. Pairs: (pct, n).
+COUNT_AGREEMENT_EXACT: Final[dict[str, tuple[tuple[float, int], tuple[float, int]]]] = {
+    "agree": ((89.7, 78), (97.8, 91)),
+    "disagree": ((35.7, 56), (27.6, 29)),
+}
+COUNT_AGREEMENT_BASIS: Final[str] = (
+    "rounds 26 and 27 photo counts at the defaults, on objects that were present: how often the reported count was exact"
+)
 #: `count_objects`' `presence_note`: C4 (VisionBench `absent_c4.py` -> `results/absent_c4.json`, 229 checked-absent
 #: objects that fit the scene and 230 present ones; 69.1% from round 26's look-alike absent stratum,
 #: `count_gate2_round26.json`). Worded as the tool's docstring opening words it.

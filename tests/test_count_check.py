@@ -161,3 +161,67 @@ def test_the_vqa_estimate_falls_back_to_moondream() -> None:
         out = vqa_count_estimate(SimpleNamespace(answerer=answerer, vqa=md), None, "cat")
         assert md.asked == [VQA_COUNT_QUESTION.format(name="cat")]
         assert out["value"] == 4 and "Moondream2" in out["note"]
+
+
+# ---- count_agreement (Tool_Assertions_Plan step C2) ----------------------------------------------------------------
+
+
+def _gd(result: dict[str, Any]) -> dict[str, Any]:
+    return {**result, "detector": "grounding_dino"}
+
+
+def _agree(result: dict[str, Any], answerer: Any, cands: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    lfm_count_check(SimpleNamespace(answerer=answerer), None, "cat", result, cands or [], agreement=True)
+    return result
+
+
+def test_agreement_asks_the_count_on_a_strong_count_and_never_changes_it() -> None:
+    result = _gd(_one(0.9))
+    result.update(count=2, bboxes=[[0, 0, 10, 10], [20, 0, 30, 10]], scores=[0.9, 0.8])
+    answerer = _Answerer(count="2")
+    out = _agree(result, answerer)
+    assert out["count"] == 2 and out["count_basis"] == "detector"
+    assert answerer.asked == [COUNT_CHECK_COUNT.format(name="cat")]
+    a = out["count_agreement"]
+    assert a["agree"] is True and a["lfm_count"] == 2 and a["detector_count"] == 2
+    assert [(e["pct"], e["n"]) for e in a["exact"]] == [(89.7, 78), (97.8, 91)]
+
+
+def test_disagreement_carries_the_disagree_figures() -> None:
+    out = _agree(_gd(_one(0.9)), _Answerer(count="3"))
+    a = out["count_agreement"]
+    assert a["agree"] is False and a["lfm_count"] == 3 and a["detector_count"] == 1
+    assert [(e["pct"], e["n"]) for e in a["exact"]] == [(35.7, 56), (27.6, 29)]
+
+
+def test_agreement_compares_with_the_detector_count_before_a_veto() -> None:
+    answerer = _Answerer(count="0", presence="No.")
+    out = _agree(_gd(_one(0.5)), answerer)
+    assert out["count"] == 0 and out["count_basis"] == "presence_veto"
+    a = out["count_agreement"]
+    assert a["detector_count"] == 1 and a["lfm_count"] == 0 and a["agree"] is False
+
+
+def test_agreement_reuses_the_rescue_count_reply() -> None:
+    answerer = _Answerer(count="1", presence="Yes.")
+    out = _agree(_gd(_zero()), answerer, _CANDS)
+    assert out["count"] == 1 and out["count_basis"] == "presence_rescue"
+    assert answerer.asked.count(COUNT_CHECK_COUNT.format(name="cat")) == 1
+    a = out["count_agreement"]
+    assert a["detector_count"] == 0 and a["lfm_count"] == 1 and a["agree"] is False
+
+
+def test_agreement_with_no_number_has_no_figure() -> None:
+    a = _agree(_gd(_one(0.9)), _Answerer(count="I cannot tell."))["count_agreement"]
+    assert a["agree"] is None and "exact" not in a
+
+
+def test_agreement_only_on_the_grounding_dino_path() -> None:
+    answerer = _Answerer(count="1")
+    out = _agree({**_one(0.9), "detector": "sam3"}, answerer)
+    assert "count_agreement" not in out and answerer.asked == []
+
+
+def test_agreement_is_skipped_when_lfm_cannot_load() -> None:
+    out = _agree(_gd(_one(0.9)), _Answerer(fail=OSError("gone")))
+    assert out["count"] == 1 and "count_agreement" not in out and "skipped" in out["count_check"]

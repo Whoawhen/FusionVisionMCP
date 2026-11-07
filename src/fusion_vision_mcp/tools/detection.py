@@ -248,7 +248,8 @@ def register(mcp: MCPServer) -> None:
                     "photo counts, about 4 s per question (one or two), and loads the ~8 GB model if `caption` or "
                     "`query_image` has not. On flat images (Florence-2's count) any count of 1 or more becomes 0 "
                     "when it answers 'no': on 261 fresh flat queries absent objects answered 0 went from 1.9% to "
-                    "89.3% with exact counts of present objects unchanged (34.8%). Set false to skip it; if the "
+                    "89.3% with exact counts of present objects unchanged (34.8%). On photos it also asks LFM's own "
+                    "count every time for `count_agreement` (about 5 s). Set false to skip all of it; if the "
                     "model cannot load, the detector's count "
                     "stands and `count_check.skipped` says why."
                 )
@@ -263,7 +264,10 @@ def register(mcp: MCPServer) -> None:
         By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report
         `crowd_range` (it held the truth 86% of the time). By the count it *reports* (what you see), on photos at
         the defaults: 1 was exact 70.5% of the time, 2 67.7%, 3 62.5%, 4 or more 64.0% (`count_reliability`; round
-        26, objects that were present, small n). Every result carries `presence_note`. A count of 0 is the best local sign that something is
+        26, objects that were present, small n). Sharper than that, `count_agreement` says whether LFM2.5-VL's own count
+        matched the detector's: when they agreed the count was exact 89.7% (round 26, n 78) and 97.8% (round 27, n 91)
+        of the time, when they differed 35.7% (n 56) and 27.6% (n 29), so re-check a disagreeing count another way
+        (photos at the defaults; one more LFM call, about 5 s; it never changes the count). Every result carries `presence_note`. A count of 0 is the best local sign that something is
         absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that
         resemble something visible, and 95% of present ones.
 
@@ -432,6 +436,7 @@ def register(mcp: MCPServer) -> None:
                     threshold=threshold,
                     adaptive_threshold=adaptive_threshold,
                     lfm_check=lfm_check,
+                    agreement=True,
                 )
                 if lfm_check and not clip_art and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
                     reliability = count_reliability(result)

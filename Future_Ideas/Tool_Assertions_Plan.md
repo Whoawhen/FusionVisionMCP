@@ -245,6 +245,21 @@ Each item is a measurement, not a new answer path, and each gets its rule fixed 
    check (13 of 18 really absent) and are dropped; the scene-fitting objects passed (19 of 20, then 18 of 18 decided
    on a fresh sample). Answer key: 229 absent objects and 230 present ones (VisionBench `absent_check_serve.py`).
 
+**C1-C3 results (2026-11-06/07, VisionBench `worker_handoff/STEP_C_REPORT.md`, commits c12e53e..83a051e).** Rules fixed
+before any run and reviewed; two changes by the user before the runs (C1 needs round 32 measured to ship; C2 asks
+round 27 too).
+
+- **C2 passes on both sets and ships** (FusionVisionMCP, 2026-11-07) as `count_objects`' `count_agreement`: present
+  photo counts at the defaults were exact 89.7% (n 78) / 97.8% (n 91) when LFM's count matched the detector's, 35.7%
+  (n 56) / 27.6% (n 29) when not (rounds 26 / 27; gaps +54.0, +70.2). Costs one LFM call per photo count; never
+  changes the count. The shipped `count_agreement` reproduces `step_c2_agreement.py`'s buckets on the cached replies.
+- **C1 does not ship:** 1 measured set of the 3 needed. SAM 3 boxed the named object on 78-100% of parsed answers, so
+  the not-found bucket fell under 20 on five of six sets; where readable the gap was small (r31 +15.1, r30 +0.3,
+  round 32 +8.1 on 14).
+- **C3 fails:** the Laplacian threshold from round 25 (T 118.89) caught 60.6% of round 25b's 71 blurred images (needs
+  70%) and fired on 36.0% of its 50 sharp ones (limit 10%). Flagged images read 54.2% of key phrases vs 62.1%
+  unflagged.
+
 ### D. Retirements (the user's decision)
 
 - `score_aesthetics(artistic_judgment)`, the Ollama reasoner: interpretation is the calling model's job, and it does

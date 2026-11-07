@@ -70,7 +70,7 @@
     },
     {
       "name": "count_objects",
-      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. On photos at the defaults `count_reliability` gives how often the count it reported was exact (1: 70.5%, 2: 67.7%, 3: 62.5%, 4+: 64.0%; small n)."
+      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. On photos at the defaults `count_reliability` gives how often the count it reported was exact (1: 70.5%, 2: 67.7%, 3: 62.5%, 4+: 64.0%; small n), and `count_agreement` whether LFM2.5-VL's own count matched the detector's: exact 89.7-97.8% when they agreed, 27.6-35.7% when they differed (rounds 26 and 27)."
     },
     {
       "name": "batch_analyze_images",

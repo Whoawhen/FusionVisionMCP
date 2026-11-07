@@ -24,6 +24,8 @@ from fusion_vision_mcp.constants import (
     CAPTION_TEXT_WORDS,
     CLASSIFY_MAX_LABELS,
     CLASSIFY_TEMPLATE,
+    COUNT_AGREEMENT_BASIS,
+    COUNT_AGREEMENT_EXACT,
     COUNT_BOX_THRESHOLD,
     COUNT_CHECK_COUNT,
     COUNT_CHECK_PRESENCE,
@@ -652,8 +654,36 @@ def _reply_word(reply: str) -> str:
     return words[0] if words else ""
 
 
+def count_agreement(detector_count: int, reply: str) -> dict[str, Any]:
+    """`count_objects`' `count_agreement`: LFM's count (`reply` to `COUNT_CHECK_COUNT`, read by `_reply_count`) against
+    the detector's count before the LFM step, with step C2's exactness figures for that case. Metadata only."""
+    k = _reply_count(reply)
+    if k is None:
+        return {
+            "lfm_count": None,
+            "detector_count": detector_count,
+            "agree": None,
+            "note": "LFM's reply held no number, so there is no figure for this count",
+        }
+    agree = k == detector_count
+    figures = COUNT_AGREEMENT_EXACT["agree" if agree else "disagree"]
+    return {
+        "lfm_count": k,
+        "detector_count": detector_count,
+        "agree": agree,
+        "exact": [{"set": f"round {r}", "pct": pct, "n": n} for r, (pct, n) in zip((26, 27), figures, strict=True)],
+        "basis": COUNT_AGREEMENT_BASIS,
+    }
+
+
 def lfm_count_check(
-    app: AppContext, image: Image, object_name: str, result: dict[str, Any], candidates: Sequence[dict[str, Any]]
+    app: AppContext,
+    image: Image,
+    object_name: str,
+    result: dict[str, Any],
+    candidates: Sequence[dict[str, Any]],
+    *,
+    agreement: bool = False,
 ) -> None:
     """Let LFM2.5-VL change a photo count of 1 to 0, or 0 to 1, when both its answers say so (counting plan Gate 2).
 
@@ -661,6 +691,10 @@ def lfm_count_check(
     (the box moves to `vetoed_boxes`). A count of 0 with a distinct candidate under the threshold becomes 1 (the best
     such candidate) when `COUNT_CHECK_COUNT` gets 1 or more *and* the presence question "yes". Nothing else is ever
     changed. Sets `detector_count` and `count_basis`; `count_check` carries the replies, or why LFM was not asked.
+
+    With `agreement` (count_objects at its defaults, Grounding DINO path) LFM is also asked `COUNT_CHECK_COUNT` on every
+    count (reusing the rescue's reply) and `count_agreement` compares it with `detector_count` (step C2). It never
+    changes the count.
     """
     count = int(result.get("count") or 0)
     result["detector_count"] = count
@@ -668,7 +702,8 @@ def lfm_count_check(
     scores = result.get("scores") or []
     veto = count == 1 and len(scores) == 1 and scores[0] < COUNT_CHECK_WEAK
     extras = distinct_candidates([], candidates) if count == 0 else []
-    if app.answerer is None or not (veto or extras):
+    agreement = agreement and result.get("detector") == "grounding_dino"
+    if app.answerer is None or not (veto or extras or agreement):
         return
     answerer = app.answerer
     replies: dict[str, str] = {}
@@ -685,7 +720,7 @@ def lfm_count_check(
                     result[field] = []
                 result["count"] = 0
                 result["count_basis"] = "presence_veto"
-        else:
+        elif extras:
             k = _reply_count(ask("count", COUNT_CHECK_COUNT))
             if k is not None and k >= 1 and _reply_word(ask("presence", COUNT_CHECK_PRESENCE)) == "yes":
                 box, score = list(extras[0]["box"]), float(extras[0]["score"])
@@ -697,6 +732,9 @@ def lfm_count_check(
                     scores=[score],
                     count_basis="presence_rescue",
                 )
+        if agreement:
+            reply = replies["count"] if "count" in replies else ask("count", COUNT_CHECK_COUNT)
+            result["count_agreement"] = count_agreement(count, reply)
     except (OSError, ImportError, MemoryError) as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects keeps the detector's count")
         result["count_check"] = {"skipped": f"LFM2.5-VL unavailable ({exc}); the detector's count stands"}
@@ -740,10 +778,12 @@ def finish_count(
     threshold: float,
     adaptive_threshold: bool,
     lfm_check: bool = True,
+    agreement: bool = False,
 ) -> None:
     """`count_objects`' per-image steps after detection, in place: nested boxes dropped, `possibly_more`, `crowd_range`
     and the LFM2.5-VL check. `result` came from `execute_detection(..., candidates_floor=COUNT_RANGE_FLOOR,
-    drop_group_box=True)`. The crowd range and LFM check apply at the default threshold only (what their gates measured)."""
+    drop_group_box=True)`. The crowd range and LFM check apply at the default threshold only (what their gates measured).
+    `agreement` adds `count_agreement` (step C2; one more LFM call, never changes the count)."""
     default = threshold == COUNT_BOX_THRESHOLD and adaptive_threshold
     drop_nested(result)
     candidates = result.pop("candidates_below", None)
@@ -757,7 +797,7 @@ def finish_count(
                 result["crowd_range"] = span
         # Gates 1b/1c/2 measured these after the detector's count, at the default threshold only.
         if lfm_check and default:
-            lfm_count_check(app, image, object_name, result, candidates)
+            lfm_count_check(app, image, object_name, result, candidates, agreement=agreement)
     elif lfm_check and result.get("detector") == "florence2":
         # Gate 5 (round 28): on Florence-2's count, LFM's "no" zeroes any count; nothing else changes.
         lfm_flat_check(app, image, object_name, result)
