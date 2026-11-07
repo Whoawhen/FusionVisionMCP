@@ -284,6 +284,10 @@ is the server's only user, so a rename needs no transition alias. Decide after t
 anything", rename it (`ask_local_vlm` or similar) and update, in the same change, the global `CLAUDE.md` routing
 section, the Cline rule, client auto-approve lists, and every VisionBench script and test that calls it by name.
 
+**Closed 2026-11-07: no rename** (the user's decision). With `kind_reliability` in every answer and a description that
+opens with its limits (and, since 881cdf1, says the yes/no figure is for naturally yes/no questions), `query_image`
+no longer reads like "ask me anything". **The plan is done.**
+
 ## 3. Order
 
 Stop for the user's go-ahead between steps.
