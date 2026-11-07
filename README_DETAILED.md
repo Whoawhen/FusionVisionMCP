@@ -362,7 +362,12 @@ estimate of how many parts it contains.
   is reported either way.
 - **lfm_check**: Let LFM2.5-VL confirm a weak single box or rescue a zero on photos at the default threshold, and
   zero a flat-image count it says is not there (see below). Defaults to `true`; set it false to skip the model (about
-  4-8 s per photo count, about 4 s per non-zero flat count).
+  4-8 s per photo count, about 4 s per non-zero flat count). On photos at the defaults it also asks LFM's own count
+  every time and reports `count_agreement` (since 2026-11-07, about 5 s more): LFM's count, the detector's count before
+  the LFM step, whether they agree, and how often the reported count was exact in that case. On present objects in
+  rounds 26 and 27 it was exact 89.7% (n 78) and 97.8% (n 91) when they agreed, 35.7% (n 56) and 27.6% (n 29) when
+  they did not (VisionBench `step_c2_agreement.py`, rule fixed before the run). It never changes the count; a
+  disagreeing count is the one to check another way.
 - **vqa_estimate**: When `true` and the detector has collapsed overlapping instances (`separable == "no"`), also
   ask LFM2.5-VL "how many `object_name` are in this image?" and attach its answer as `estimates.vqa` — a judgment
   estimate, clearly marked, not a tally (Moondream2 answers if LFM cannot load). Defaults to `false`.
@@ -596,6 +601,13 @@ Moondream2's 66.5%** (+12.0), ahead or level on every kind (text 68.7 vs 62.2, c
 premises: asked what is written somewhere with no text, LFM said there was none 65.7% of the time and Moondream2
 13.3%; asked about an absent object, 66.9% vs 49.2%. So LFM still goes along with a false premise about a third of
 the time. The server reproduced the gate's prompts and answers on 8 of 8 questions (`lfm_onnx_vqa_parity.py`).
+
+> **Ask yes/no only when the question is yes/no.** Questions that are naturally yes/no were right 94.4% on round 32,
+> but rephrasing an open question does not buy that rate: asked "is the answer X?" for the labelled answer and a
+> wrong one, round 32's 248 colour and object questions were right on both 84.7% of the time against 81.0% asked
+> open (+3.6; the rule fixed in advance needed +5), and it said yes to the wrong candidate 12.5% of the time
+> (VisionBench `vqa_yesno_route.py`, 2026-11-07).
+
 `--vqa-model moondream` keeps Moondream2, and a server that cannot load the ONNX model falls back to it. The
 `check_consistency` control question goes to the same answerer; that check was designed and verified on Moondream2
 (below) and has not been re-measured on LFM.

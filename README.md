@@ -31,7 +31,8 @@ description opens with what it can be relied on for.
 
 - **Rely on it:** `ocr`'s text (and `caption`'s `Visible text` line), `spatial_relations`' contact and containment,
   `classify_image` at probability 0.5 or more, `measure_framing`'s placement and size.
-- **Evidence to weigh:** `query_image` answers (75-94% right by kind of question), caption prose, `detect_objects`'
+- **Evidence to weigh:** `query_image` answers (75-94% right by kind of question; the 94% is for questions that are
+  naturally yes/no, and rephrasing an open question as yes/no gained under 4 points), caption prose, `detect_objects`'
   first box, `count_objects`' counts (a reported 1 or 2 was exact about 70% of the time on a mixed test set, about
   90-98% when `count_agreement` shows LFM's own count agreeing and about 28-36% when it doesn't; use `crowd_range` for
   crowds), `score_aesthetics` rankings.
