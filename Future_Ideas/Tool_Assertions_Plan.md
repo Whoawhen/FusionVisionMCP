@@ -260,6 +260,13 @@ round 27 too).
   70%) and fired on 36.0% of its 50 sharp ones (limit 10%). Flagged images read 54.2% of key phrases vs 62.1%
   unflagged.
 
+**Yes/no route (2026-11-07, user's question; VisionBench `vqa_yesno_route.py`, rule fixed in 757c24d before any call):**
+round 32's 124 colour + 124 object questions asked as 'Is the answer to the question "..." X?' for the labelled answer
+and a fixed distractor, through the shipped path. Right on both 84.7% vs open 81.0% (+3.6, needs +5); false yes on the
+distractor 12.5% (cap 15); colour +4.8, object +2.4; yes on the right candidate 96.8%. **Fails: no nudge.** The
+description now says the 94.4% is for naturally yes/no questions, not open ones rephrased. Object distractors came
+from other images, so their 12.1% false yes is a lower bound.
+
 ### D. Retirements (the user's decision)
 
 - `score_aesthetics(artistic_judgment)`, the Ollama reasoner: interpretation is the calling model's job, and it does

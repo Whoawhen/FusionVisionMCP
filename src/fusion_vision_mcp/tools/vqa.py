@@ -97,7 +97,10 @@ def register(mcp: MCPServer) -> None:
         The answer is a small model's opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%,
         false-premise questions 82%, object names 81%, counts 77%, reading text 74%; an answer that says there is
         none was right 93% of the time. Don't use it to check whether something is there: asked "is there a X?"
-        about objects that weren't, it said yes 42% of the time. With `structured_analysis=true`, a defect flag
+        about objects that weren't, it said yes 42% of the time. The yes/no figure holds for questions that are
+        naturally yes/no, not for open questions rephrased: asking "is the answer X?" for the right and a wrong
+        candidate was right on both 84.7% of the time against 81.0% for the open question (248 colour and object
+        questions), and it said yes to the wrong candidate 12.5% of the time. With `structured_analysis=true`, a defect flag
         means "look here": it caught 45% of defective images and left 84% of clean ones alone, so no flag is
         not "no defects".
 
