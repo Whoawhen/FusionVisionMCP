@@ -606,6 +606,42 @@ differences around 50x float32 epsilon, eager attention barely changes them), so
 a logic change. Replayed on all 719 of gate 1's confirm queries (`gd_tf5_decision_replay.py`, 1,110 scored queries at 0.35 / 0.425), every metric was unchanged (exact counts 61.8%, detect recall 60.2%, controls 8/8 under both prompts) and one box count moved (a chandelier, 3 -> 2). `sam3.py` reproduces the gates'
 replayed boxes on 20 of 20 confirm queries (`sam3_wrapper_parity.py`).
 
+## `count_objects` re-makes a count of 1 or more from LFM3-VL-2B's boxes (C1, 2026-11-27)
+
+Counting_Improvement_Plan_2 step C1, arm `gate_shipped0_lfm3_boxes`, handed over in
+`Future_Ideas/C1_LFM3_Count_Handoff.md`. Today's count (the detector plus `lfm_check`) runs first; a 0 is returned as
+is and LFM3 is never asked; otherwise LFM3-VL-2B (`LiquidAI/LFM3-VL-2B-ONNX`, bundle `q8`, revision `66c9ffa`, CPU) is
+asked for `[0, 1000]` JSON boxes of the object and the count becomes the boxes left after the envelope and nested
+filters. An unparsed reply keeps today's count. The prompts, token budgets (512 image, 1536 answer), decoding and
+parser were ported verbatim from VisionBench `d2a30f4` (`plan_c0_controls.py`, `lfm3_stage0.py`).
+
+**Gates** (VisionBench, rules committed before each run): photos, `plan_c1_confirm_gate.py` on round 33 (n=231,
+truth-free budget), exact 44.6% -> **55.4%**, +10.8 (95% CI +6.5 to +15.6); flat images, `plan_c1_flat_confirm.py` on
+round 35 (n=300), 62.0% -> **78.0%**, +16.0 (CI +11.0 to +21.3), absent objects (n=100) 88.0% both. The user's blind
+checks of the truth agreed 29/38 (round 33) and 27/30 (round 35), and the gains survive both. An LFM3 call takes about
+5 s (median 5.17 s on photos, 5.38 s flat), and runs only on a count above 0.
+
+**Controls, and the waiver.** Under the photo gates' literal names 7 of 8 negatives hold: `neg_spotted_ball` asked for
+as "ball" counts **19** (LFM3 boxes every spot). **The user waived this on 2026-11-26.** It is the failure this
+section's rules warn about (anything that reads appearance turns the spotted ball into many objects), so a
+patterned object can be counted part by part. Run through the shipped tool (`plan_c1_src_parity.py`), every fixture
+routes to Florence-2, so the gate's control file (which fused LFM3 with Grounding DINO's count) is not what the tool
+does under the fixture names: there the flat presence check zeroes the "petal" negatives before C1 runs, as it did
+before C1 (the 2026-10-29 amendment in `count_gate_flat_lfm.py` reads flat controls under the literal names). Under
+the literal names the shipped tool matches the gate file exactly (7/8 negatives, 9/10 positives, none zeroed), and on
+all 28 queries LFM3 was asked its raw reply was byte-identical to the gate's.
+
+**Parity**: all 231 round 33 and 300 round 35 cached replies give identical counts through the `src` parser and rule
+(`tests/c1_lfm3_replay.json` keeps 25 of them), and 3 live round 33 items gave byte-identical answers.
+
+**What moved with it.** `count_agreement` was re-measured against the fused count (user's choice of the handoff's
+Option 2; `plan_c2_fused_agreement.py`, the original C2 rule committed before the run, each path on its own): photos
+round 33, agree exact 85.6% (n 97) vs disagree 29.8% (n 47); flat round 35, 87.8% (n 131) vs 44.9% (n 69). Both pass,
+so it now runs on flat images too. `count_reliability` for a count LFM3 made uses round 33/35 tables on present
+objects (`plan_c1_reliability.py`). `possibly_more` and `crowd_range` stay relative to `detector_count` (user's choice;
+they were calibrated on Grounding DINO). `query_image`'s count cross-check (`count_image`) stays on today's path: C1
+was not measured inside `query_image`, and `query_image` itself did not change (ROUND34 failed).
+
 ## Counting is a separate tool from detection, and it is still not solved
 
 `detect_objects`' region count was never a tally (see the `wing` and `sword blade` cases in

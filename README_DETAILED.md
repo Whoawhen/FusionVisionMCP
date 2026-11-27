@@ -350,6 +350,16 @@ unlike `detect_objects`, whose region count is explicitly not a tally. When only
 region is segmented with SAM2 and its outline measured by `geometry.count_lobes`, adding a second, independent
 estimate of how many parts it contains.
 
+**Since 2026-11-27 (C1), a count of 1 or more is then re-made from LFM3-VL-2B's own boxes** (Liquid AI, ONNX `q8` on
+CPU, about 5 s, ~5 GB at peak; a 0 is never sent). LFM3 is asked for `[0, 1000]` JSON boxes of the object, and the
+count becomes the boxes left after the same envelope and nested-box filters (`count_basis: "lfm3_boxes"`, `bboxes`
+LFM3's with `scores` null, `count_model`, `detector_boxes` keeping the boxes it replaced, `box_check` its reply).
+`detector_count` stays the detector's number, and `possibly_more` and `crowd_range` describe it, not the new `count`.
+On 231 fresh photo counts (VisionBench round 33) exact went 44.6% -> 55.4% (+10.8, CI +6.5 to +15.6); on 300 fresh
+flat-image counts (round 35) 62.0% -> 78.0% (+16.0, CI +11.0 to +21.3), with absent objects unchanged at 88.0%. Known
+failure: a patterned object can be counted part by part (a spotted ball asked for as "ball" came back 19; the user
+accepted this one). If LFM3 cannot load, the count before it stands and `box_check.skipped` says why.
+
 #### Arguments:
 
 - **src**: A file path or URL to the image file that needs to be processed.
@@ -361,13 +371,15 @@ estimate of how many parts it contains.
   the time, and the count was right less often when the two agreed (43%) than when they disagreed (66%). `separable`
   is reported either way.
 - **lfm_check**: Let LFM2.5-VL confirm a weak single box or rescue a zero on photos at the default threshold, and
-  zero a flat-image count it says is not there (see below). Defaults to `true`; set it false to skip the model (about
-  4-8 s per photo count, about 4 s per non-zero flat count). On photos at the defaults it also asks LFM's own count
-  every time and reports `count_agreement` (since 2026-11-07, about 5 s more): LFM's count, the detector's count before
-  the LFM step, whether they agree, and how often the reported count was exact in that case. On present objects in
-  rounds 26 and 27 it was exact 89.7% (n 78) and 97.8% (n 91) when they agreed, 35.7% (n 56) and 27.6% (n 29) when
-  they did not (VisionBench `step_c2_agreement.py`, rule fixed before the run). It never changes the count; a
-  disagreeing count is the one to check another way.
+  zero a flat-image count it says is not there (see below); then let LFM3-VL-2B's boxes re-make a count of 1 or more
+  (above). Defaults to `true`; set it false to skip both models (about 4-8 s per photo count, about 4 s per non-zero
+  flat count, plus about 5 s for LFM3). It also asks LFM2.5's own count every time and reports `count_agreement`
+  (about 5 s more): LFM2.5's count, the reported count, whether they agree, and how often the reported count was exact
+  in that case. On present objects it was exact 85.6% (photos, round 33, n 97) and 87.8% (flat, round 35, n 131) when
+  they agreed, 29.8% (n 47) and 44.9% (n 69) when they did not (VisionBench `plan_c2_fused_agreement.py`, the original
+  C2 rule fixed before the run). If LFM3 cannot load, photos fall back to the 2026-11-07 comparison with the
+  detector's count (rounds 26 and 27: 89.7% / 97.8% agreeing, 35.7% / 27.6% not) and flat images get none. It never
+  changes the count; a disagreeing count is the one to check another way.
 - **vqa_estimate**: When `true` and the detector has collapsed overlapping instances (`separable == "no"`), also
   ask LFM2.5-VL "how many `object_name` are in this image?" and attach its answer as `estimates.vqa` — a judgment
   estimate, clearly marked, not a tally (Moondream2 answers if LFM cannot load). Defaults to `false`.

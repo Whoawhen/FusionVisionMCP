@@ -1,0 +1,252 @@
+[
+ {
+  "set": "f35",
+  "key": "f35|f35_211306efe9|gear",
+  "w": 1280,
+  "h": 1182,
+  "answer": "[{\"bbox_2d\": [285, 640, 758, 792], \"label\": \"gear\"}]",
+  "shipped": 1,
+  "box_count": 1,
+  "fused": 1
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_28ccdd99ba|mountain",
+  "w": 1280,
+  "h": 1280,
+  "answer": "[\n  {\"bbox_2d\": [166, 292, 831, 383], \"label\": \"mountain\"},\n  {\"bbox_2d\": [290, 288, 576, 388], \"label\": \"mountain\"},\n  {\"bbox_2d\": [511, 293, 706, 388], \"label\": \"mountain\"},\n  {\"bbox_2d\": [637, 296, 838, 383], \"label\": \"mountain\"}\n]",
+  "shipped": 1,
+  "box_count": 3,
+  "fused": 3
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_2a0a718e6c|dot",
+  "w": 1280,
+  "h": 960,
+  "answer": "[{\"bbox_2d\": [0, 0], \"label\": \"dot\"}]",
+  "shipped": 1,
+  "box_count": 0,
+  "fused": 0
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_34187c1e13|bell curve",
+  "w": 1280,
+  "h": 1395,
+  "answer": "[{\"bbox_2d\": [0, 403, 999, 701], \"label\": \"bell curve\"}, {\"bbox_2d\": [0, 722, 999, 998], \"label\": \"bell curve\"}]",
+  "shipped": 1,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_5968ab669d|ribbon",
+  "w": 1280,
+  "h": 769,
+  "answer": "[\n  {\"bbox_2d\": [206, 386, 375, 722], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [208, 662, 546, 833], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [352, 506, 545, 706], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [372, 362, 793, 823], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [557, 481, 794, 826], \"label\": \"ribbon\"}\n]",
+  "shipped": 1,
+  "box_count": 4,
+  "fused": 4
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_62650661ba|leg",
+  "w": 981,
+  "h": 2048,
+  "answer": "[{\"bbox_2d\": [0, 68, 300, 840], \"label\": \"leg\"}, {\"bbox_2d\": [100, 0, 420, 440], \"label\": \"leg\"}, {\"bbox_2d\": [220, 0, 490, 480], \"label\": \"leg\"}, {\"bbox_2d\": [330, 222, 485, 470], \"label\": \"leg\"}, {\"bbox_2d\": [410, 460, 630, 998], \"label\": \"leg\"}, {\"bbox_2d\": [620, 215, 780, 470], \"label\": \"leg\"}, {\"bbox_2d\": [610, 220, 910, 840], \"label\": \"leg\"}, {\"bbox_2d\": [670, 0, 930, 998], \"label\": \"leg\"}, {\"bbox_2d\": [750, 0, 999, 838], \"label\": \"leg\"}]",
+  "shipped": 4,
+  "box_count": 7,
+  "fused": 7
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_968abfe31f|legend swatch",
+  "w": 1280,
+  "h": 731,
+  "answer": "[{\"bbox_2d\": [792,  (5.13, 18.25), 1000, 1000], \"label\": \"1st W\"}, {\"bbox_2d\": [792, 18.25, 1000, 1000], \"label\": \"2nd W\"}]",
+  "shipped": 1,
+  "box_count": null,
+  "fused": 1
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_968abfe31f|node|absent",
+  "w": 1280,
+  "h": 731,
+  "answer": "[{\"bbox_2d\": [847, 375, 910, 462], \"label\": \"node\"}, {\"bbox_2d\": [847, 462, 910, 555], \"label\": \"node\"}, {\"bbox_2d\": [847, 555, 910, 655], \"label\": \"node\"}, {\"bbox_2d\": [847, 655, 910, 775], \"label\": \"node\"}, {\"bbox_2d\": [847, 775, 910, 875], \"label\": \"node\"}, {\"bbox_2d\": [847, 875, 910, 1000], \"label\": \"node\"}, {\"bbox_2d\": [130, 375, 193, 462], \"label\": \"node\"}, {\"bbox_2d\": [130, 462, 193, 555], \"label\": \"node\"}, {\"bbox_2d\": [130, 555, 193, 655], \"label\": \"node\"}, {\"bbox_2d\": [130, 655, 193, 775], \"label\": \"node\"}, {\"bbox_2d\": [130, 775, 193, 875], \"label\": \"node\"}, {\"bbox_2d\": [130, 875, 193, 1000], \"label\": \"node\"}, {\"bbox_2d\": [265, 375, 338, 462], \"label\": \"node\"}, {\"bbox_2d\": [265, 462, 338, 555], \"label\": \"node\"}, {\"bbox_2d\": [265, 555, 338, 655], \"label\": \"node\"}, {\"bbox_2d\": [265, 655, 338, 775], \"label\": \"node\"}, {\"bbox_2d\": [265, 775, 338, 875], \"label\": \"node\"}, {\"bbox_2d\": [265, 875, 338, 1000], \"label\": \"node\"}, {\"bbox_2d\": [402, 375, 475, 462], \"label\": \"node\"}, {\"bbox_2d\": [402, 462, 475, 555], \"label\": \"node\"}, {\"bbox_2d\": [402, 555, 475, 655], \"label\": \"node\"}, {\"bbox_2d\": [402, 655, 475, 775], \"label\": \"node\"}, {\"bbox_2d\": [402, 775, 475, 875], \"label\": \"node\"}, {\"bbox_2d\": [402, 875, 475, 1000], \"label\": \"node\"}, {\"bbox_2d\": [550, 375, 623, 462], \"label\": \"node\"}, {\"bbox_2d\": [550, 462, 623, 555], \"label\": \"node\"}, {\"bbox_2d\": [550, 555, 623, 655], \"label\": \"node\"}, {\"bbox_2d\": [550, 655, 623, 775], \"label\": \"node\"}, {\"bbox_2d\": [550, 775, 623, 875], \"label\": \"node\"}, {\"bbox_2d\": [550, 875, 623, 1000], \"label\": \"node\"}]",
+  "shipped": 1,
+  "box_count": 30,
+  "fused": 30
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_cd9a0fb48f|ray",
+  "w": 1280,
+  "h": 1545,
+  "answer": "[\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"},\n  {\"bbox_2d\": [54, 95, 460, 383], \"label\": \"ray\"}\n]",
+  "shipped": 2,
+  "box_count": 1,
+  "fused": 1
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_f5cd9a9462|flag",
+  "w": 1280,
+  "h": 653,
+  "answer": "[{\"bbox_2d\": [0, 0, 42, 62], \"label\": \"flag\"}, {\"bbox_2d\": [43, 0, 100, 62], \"label\": \"flag\"}, {\"bbox_2d\": [100, 0, 150, 62], \"label\": \"flag\"}, {\"bbox_2d\": [150, 0, 200, 62], \"label\": \"flag\"}, {\"bbox_2d\": [200, 0, 250, 62], \"label\": \"flag\"}, {\"bbox_2d\": [250, 0, 300, 62], \"label\": \"flag\"}, {\"bbox_2d\": [300, 0, 350, 62], \"label\": \"flag\"}, {\"bbox_2d\": [350, 0, 400, 62], \"label\": \"flag\"}, {\"bbox_2d\": [400, 0, 450, 62], \"label\": \"flag\"}, {\"bbox_2d\": [450, 0, 500, 62], \"label\": \"flag\"}, {\"bbox_2d\": [500, 0, 550, 62], \"label\": \"flag\"}, {\"bbox_2d\": [550, 0, 600, 62], \"label\": \"flag\"}, {\"bbox_2d\": [600, 0, 650, 62], \"label\": \"flag\"}, {\"bbox_2d\": [650, 0, 700, 62], \"label\": \"flag\"}, {\"bbox_2d\": [700, 0, 750, 62], \"label\": \"flag\"}, {\"bbox_2d\": [750, 0, 800, 62], \"label\": \"flag\"}, {\"bbox_2d\": [800, 0, 850, 62], \"label\": \"flag\"}, {\"bbox_2d\": [850, 0, 900, 62], \"label\": \"flag\"}, {\"bbox_2d\": [0, 62, 100, 175], \"label\": \"flag\"}, {\"bbox_2d\": [100, 175, 200, 290], \"label\": \"flag\"}, {\"bbox_2d\": [200, 290, 300, 410], \"label\": \"flag\"}, {\"bbox_2d\": [300, 410, 400, 510], \"label\": \"flag\"}, {\"bbox_2d\": [400, 510, 500, 610], \"label\": \"flag\"}, {\"bbox_2d\": [500, 610, 600, 710], \"label\": \"flag\"}, {\"bbox_2d\": [600, 710, 700, 810], \"label\": \"flag\"}, {\"bbox_2d\": [700, 810, 800, 910], \"label\": \"flag\"}, {\"bbox_2d\": [800, 910, 900, 1000], \"label\": \"flag\"}, {\"bbox_2d\": [900, 710, 1000, 810], \"label\": \"flag\"}, {\"bbox_2d\": [900, 810, 1000, 1000], \"label\": \"flag\"}, {\"bbox_2d\": [0, 410, 100, 530], \"label\": \"flag\"}, {\"bbox_2d\": [100, 530, 200, 620], \"label\": \"flag\"}, {\"bbox_2d\": [200, 620, 300, 720], \"label\": \"flag\"}, {\"bbox_2d\": [300, 720, 400, 830], \"label\": \"flag\"}, {\"bbox_2d\": [400, 830, 500, 950], \"label\": \"flag\"}, {\"bbox_2d\": [500, 830, 600, 950], \"label\": \"flag\"}, {\"bbox_2d\": [600, 910, 700, 1000], \"label\": \"flag\"}]",
+  "shipped": 17,
+  "box_count": 36,
+  "fused": 36
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_fa57be188c|pie slice",
+  "w": 1280,
+  "h": 828,
+  "answer": "[{\"bbox_2d\": [55, 196, 252, 442], \"label\": \"Attacker... ...fled\"}, {\"bbox_2d\": [28, 442, 252, 655], \"label\": \"...killed self\"}, {\"bbox_2d\": [222, 542, 355, 795], \"label\": \"...subdued attacker\"}, {\"bbox_2d\": [295, 595, 368, 768], \"label\": \"*\"}, {\"bbox_2d\": [305, 552, 368, 672], \"label\": \"Bystander ...shot attacker *\"}, {\"bbox_2d\": [305, 652, 368, 795], \"label\": \"5.1\"}, {\"bbox_2d\": [545, 262, 795, 655], \"label\": \"Police... ...shot attacker\"}, {\"bbox_2d\": [545, 442, 735, 752], \"label\": \"7.6% ...subdued attacker\"}, {\"bbox_2d\": [545, 152, 705, 442], \"label\": \"8.8%\"}, {\"bbox_2d\": [545, 152, 655, 352], \"label\": \"Attacker killed self ...surrendered\"}]",
+  "shipped": 3,
+  "box_count": 9,
+  "fused": 9
+ },
+ {
+  "set": "f35",
+  "key": "f35|f35_synth_10|ring",
+  "w": 960,
+  "h": 720,
+  "answer": "[{\"bbox_2d\": [799, 228, 861, 310], \"label\": \"ring\"}, {\"bbox_2d\": [272, 669, 329, 743], \"label\": \"ring\"}]",
+  "shipped": 2,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_0d6438e6ea|orange",
+  "w": 1024,
+  "h": 768,
+  "answer": "[{\"bbox_2d\": [0, 0, 631, 783], \"label\": \"orange\"}, {\"bbox_2d\": [30, 31, 999, 988], \"label\": \"orange\"}]",
+  "shipped": 1,
+  "box_count": 1,
+  "fused": 1
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_1d356442ed|palm tree",
+  "w": 1024,
+  "h": 683,
+  "answer": "[{\"bbox_2d\": [0, 0, 521, 961], \"label\": \"palm tree\"}, {\"bbox_2d\": [182, 0, 999, 999], \"label\": \"palm tree\"}, {\"bbox_2d\": [568, 691, 895, 999], \"label\": \"palm tree\"}]",
+  "shipped": 1,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_31b8c4d07e|muffin",
+  "w": 1024,
+  "h": 645,
+  "answer": "[{\"bbox_2d\": [0, 0, 82, 255], \"label\": \"muffin\"}, {\"bbox_2d\": [85, 38, 310, 237], \"label\": \"muffin\"}, {\"bbox_2d\": [315, 38, 521, 202], \"label\": \"muffin\"}, {\"bbox_2d\": [542, 40, 758, 222], \"label\": \"muffin\"}, {\"bbox_2d\": [784, 45, 999, 252], \"label\": \"muffin\"}, {\"bbox_2d\": [25, 196, 272, 431], \"label\": \"muffin\"}, {\"bbox_2d\": [310, 194, 555, 410], \"label\": \"muffin\"}, {\"bbox_2d\": [566, 168, 807, 392], \"label\": \"muffin\"}, {\"bbox_2d\": [802, 198, 999, 460], \"label\": \"muffin\"}, {\"bbox_2d\": [0, 372, 225, 680], \"label\": \"muffin\"}, {\"bbox_2d\": [268, 378, 540, 668], \"label\": \"muffin\"}, {\"bbox_2d\": [562, 386, 845, 675], \"label\": \"muffin\"}, {\"bbox_2d\": [871, 396, 999, 671], \"label\": \"muffin\"}, {\"bbox_2d\": [0, 612, 157, 999], \"label\": \"muffin\"}, {\"bbox_2d\": [220, 632, 540, 999], \"label\": \"muffin\"}, {\"bbox_2d\": [546, 646, 872, 999], \"label\": \"muffin\"}, {\"bbox_2d\": [899, 636, 999, 999], \"label\": \"muffin\"}]",
+  "shipped": 17,
+  "box_count": 17,
+  "fused": 17
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_3857559642|chair",
+  "w": 1024,
+  "h": 768,
+  "answer": "[{\"bbox_2d\": [455, 606, 597, 829], \"label\": \"chair\"}, {\"bbox_2d\": [38, 765, 235, 999], \"label\": \"chair\"}]",
+  "shipped": 2,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_3e48ffaa3f|glasses",
+  "w": 646,
+  "h": 1024,
+  "answer": "[]",
+  "shipped": 1,
+  "box_count": 0,
+  "fused": 0
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_5c6d7010ea|cocktail",
+  "w": 1024,
+  "h": 679,
+  "answer": "[{\"bbox_2d\": [105, 78, 881, 998], \"label\": \"cocktail\"}]",
+  "shipped": 1,
+  "box_count": 1,
+  "fused": 1
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_87ddd3f3b3|bread",
+  "w": 1024,
+  "h": 683,
+  "answer": "[{\"bbox_2d\": [355, 0, 671, 242], \"label\": \"bread\"}, {\"bbox_2d\": [637, 10, 902, 265], \"label\": \"bread\"}, {\"bbox_2d\": [135, 120, 315, 381], \"label\": \"bread\"}, {\"bbox_2d\": [288, 152, 526, 482], \"label\": \"bread\"}, {\"bbox_2d\": [521, 178, 738, 416], \"label\": \"bread\"}, {\"bbox_2d\": [733, 155, 999, 404], \"label\": \"bread\"}, {\"bbox_2d\": [729, 315, 999, 529], \"label\": \"bread\"}, {\"bbox_2d\": [0, 309, 215, 642], \"label\": \"bread\"}, {\"bbox_2d\": [127, 345, 348, 689], \"label\": \"bread\"}, {\"bbox_2d\": [333, 438, 592, 747], \"label\": \"bread\"}, {\"bbox_2d\": [574, 378, 827, 788], \"label\": \"bread\"}, {\"bbox_2d\": [216, 575, 436, 885], \"label\": \"bread\"}, {\"bbox_2d\": [52, 682, 357, 998], \"label\": \"bread\"}, {\"bbox_2d\": [350, 728, 657, 998], \"label\": \"bread\"}, {\"bbox_2d\": [698, 608, 999, 998], \"label\": \"bread\"}]",
+  "shipped": 4,
+  "box_count": 15,
+  "fused": 15
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_89305ee168|saxophone",
+  "w": 1024,
+  "h": 747,
+  "answer": "[{\"bbox_2d\": [152, 0, 610, 998], \"label\": \"saxophone\"}]",
+  "shipped": 0,
+  "box_count": 1,
+  "fused": 0
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_b8588eb944|wine",
+  "w": 1024,
+  "h": 768,
+  "answer": "[{\"bbox_2d\": [0, 0, 999, 1000], \"label\": \"wine\"}]",
+  "shipped": 0,
+  "box_count": 1,
+  "fused": 0
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_caacd82b39|table",
+  "w": 1024,
+  "h": 768,
+  "answer": "[{\"bbox_2d\": [0, 556, 703, 997], \"label\": \"table\"}, {\"bbox_2d\": [285, 567, 807, 997], \"label\": \"table\"}, {\"bbox_2d\": [122, 533, 902, 892], \"label\": \"table\"}, {\"bbox_2d\": [415, 509, 957, 791], \"label\": \"table\"}]",
+  "shipped": 1,
+  "box_count": 1,
+  "fused": 1
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_dff38f73cc|traffic sign",
+  "w": 768,
+  "h": 1024,
+  "answer": "[\n  {\"bbox_2d\": [52, 106, 963, 576], \"label\": \"traffic sign\"},\n  {\"bbox_2d\": [258, 572, 828, 923], \"label\": \"traffic sign\"}\n]",
+  "shipped": 2,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_eefcc69f90|goat",
+  "w": 1024,
+  "h": 723,
+  "answer": "[{\"bbox_2d\": [24, 537, 457, 942], \"label\": \"goat\"}, {\"bbox_2d\": [515, 503, 992, 956], \"label\": \"goat\"}, {\"bbox_2d\": [587, 492, 801, 857], \"label\": \"goat\"}]",
+  "shipped": 2,
+  "box_count": 2,
+  "fused": 2
+ },
+ {
+  "set": "r33",
+  "key": "r33|r33_fb89c1640c|trousers",
+  "w": 1024,
+  "h": 680,
+  "answer": "[{\"bbox_2d\": [158, 107, 287, 278], \"label\": \"trousers\"}, {\"bbox_2d\": [218, 122, 290, 281], \"label\": \"trousers\"}, {\"bbox_2d\": [332, 196, 398, 292], \"label\": \"trousers\"}, {\"bbox_2d\": [362, 217, 421, 315], \"label\": \"trousers\"}, {\"bbox_2d\": [383, 252, 442, 331], \"label\": \"trousers\"}, {\"bbox_2d\": [462, 321, 535, 421], \"label\": \"trousers\"}, {\"bbox_2d\": [515, 333, 585, 477], \"label\": \"trousers\"}, {\"bbox_2d\": [418, 432, 665, 701], \"label\": \"trousers\"}, {\"bbox_2d\": [532, 465, 815, 906], \"label\": \"trousers\"}, {\"bbox_2d\": [822, 775, 930, 998], \"label\": \"trousers\"}]",
+  "shipped": 4,
+  "box_count": 9,
+  "fused": 9
+ }
+]

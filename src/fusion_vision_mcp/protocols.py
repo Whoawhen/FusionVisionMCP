@@ -128,6 +128,14 @@ class Answerer(Protocol):
         ...
 
 
+class BoxCounter(Protocol):
+    """Represents a protocol for `count_objects`' LFM3-VL-2B box request (C1)."""
+
+    def box_reply(self, image: Image, target: str) -> dict[str, Any]:
+        """The model's reply to C1's box prompt for `target`: `answer` (raw text), `hit_token_cap`, `seconds`."""
+        ...
+
+
 class InstanceDetector(Protocol):
     """Represents a protocol for open-vocabulary detection that tallies instances."""
 
@@ -227,3 +235,6 @@ class AppContext:
     # The memory manager every model shares (`memory.MemoryManager`), for `server_status`. None in tests and
     # hand-built contexts, where `server_status` reports that memory is not managed.
     memory: Any | None = None
+    # LFM3-VL-2B on ONNX Runtime, `count_objects`' box count (C1, 2026-11-27). None in tests and hand-built contexts,
+    # where `count_objects` returns today's count (detector + `lfm_check`) unchanged.
+    box_counter: BoxCounter | None = None

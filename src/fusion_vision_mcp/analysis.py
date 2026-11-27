@@ -26,6 +26,9 @@ from fusion_vision_mcp.constants import (
     CLASSIFY_TEMPLATE,
     COUNT_AGREEMENT_BASIS,
     COUNT_AGREEMENT_EXACT,
+    COUNT_AGREEMENT_FUSED,
+    COUNT_AGREEMENT_FUSED_BASIS,
+    COUNT_AGREEMENT_FUSED_SET,
     COUNT_BOX_THRESHOLD,
     COUNT_CHECK_COUNT,
     COUNT_CHECK_PRESENCE,
@@ -34,6 +37,8 @@ from fusion_vision_mcp.constants import (
     COUNT_RANGE_VETO,
     COUNT_RELIABILITY_BASIS,
     COUNT_RELIABILITY_BY_REPORTED,
+    COUNT_RELIABILITY_LFM3,
+    COUNT_RELIABILITY_LFM3_BASIS,
     CROWD_RANGE_RUN_UPPER,
     CROWD_RANGE_SAM3_FLOOR,
     CROWD_RANGE_SHOW,
@@ -87,6 +92,7 @@ from fusion_vision_mcp.constants import (
     CaptionLevel,
 )
 from fusion_vision_mcp.detection_policy import execute_detection
+from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
 
 #: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
@@ -676,6 +682,50 @@ def count_agreement(detector_count: int, reply: str) -> dict[str, Any]:
     }
 
 
+def _detector_agreement(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+    """Step C2's original `count_agreement` (LFM2.5 vs `detector_count`), for a photo count C1 could not replace."""
+    if app.answerer is None:
+        return
+    reply = ((result.get("count_check") or {}).get("replies") or {}).get("count")
+    try:
+        if reply is None:
+            reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
+    except (OSError, ImportError, MemoryError):
+        return
+    result["count_agreement"] = count_agreement(int(result.get("detector_count") or 0), reply)
+
+
+def fused_count_agreement(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+    """C2 under C1: LFM2.5-VL's count (`COUNT_CHECK_COUNT`, read by `_reply_count`) against the count C1 reports, with
+    `COUNT_AGREEMENT_FUSED`'s figures for the path. Reuses the rescue's count reply when there is one; otherwise one more
+    LFM2.5 call. Metadata only: `count` is never changed. Not added when LFM2.5 cannot answer."""
+    detector = result.get("detector")
+    if app.answerer is None or detector not in COUNT_AGREEMENT_FUSED:
+        return
+    replies = (result.get("count_check") or {}).get("replies") or {}
+    reply = replies.get("count")
+    if reply is None:
+        try:
+            reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
+        except (OSError, ImportError, MemoryError) as exc:
+            logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects adds no count_agreement")
+            return
+    count = int(result.get("count") or 0)
+    k = _reply_count(reply)
+    agreement: dict[str, Any] = {"lfm_count": k, "reported_count": count, "lfm_reply": reply}
+    if k is None:
+        agreement.update(agree=None, note="LFM's reply held no number, so there is no figure for this count")
+    else:
+        agree = k == count
+        pct, n = COUNT_AGREEMENT_FUSED[detector]["agree" if agree else "disagree"]
+        agreement.update(
+            agree=agree,
+            exact=[{"set": f"round {COUNT_AGREEMENT_FUSED_SET[detector]}", "pct": pct, "n": n}],
+            basis=COUNT_AGREEMENT_FUSED_BASIS,
+        )
+    result["count_agreement"] = agreement
+
+
 def lfm_count_check(
     app: AppContext,
     image: Image,
@@ -769,6 +819,53 @@ def lfm_flat_check(app: AppContext, image: Image, object_name: str, result: dict
     result["count_check"] = {"replies": {"presence": reply}, "model": "LFM2.5-VL-3B"}
 
 
+def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+    """C1 (`gate_shipped0_lfm3_boxes`): replace a count of 1 or more with LFM3-VL-2B's filtered box count, in place.
+
+    A count of 0 is returned unchanged and LFM3 is not asked. Otherwise the reply is parsed (`lfm3_boxes`) and, when it
+    parses, `count` becomes the boxes left after the envelope and nested-box filters, `bboxes` those boxes (pixels),
+    `scores` None, `count_basis` "lfm3_boxes" and `count_model` the model; the boxes it replaced go to `detector_boxes`.
+    `detector_count` stays the detector's. An unparsed reply keeps today's count and boxes, as the gates did. If LFM3
+    cannot load, today's count stands and `box_check.skipped` says why: never a tool error.
+    """
+    shipped = int(result.get("count") or 0)
+    counter = getattr(app, "box_counter", None)  # hand-built contexts may predate the field
+    if counter is None or shipped == 0:
+        return
+    try:
+        reply = counter.box_reply(image, object_name)
+    except (OSError, ImportError, MemoryError) as exc:  # ModelMemoryError is a MemoryError
+        logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects keeps today's count")
+        result["box_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
+        return
+    parsed = parse_norm_boxes(reply["answer"], image.width, image.height, coord_order="xyxy")
+    check: dict[str, Any] = {
+        "model": "LFM3-VL-2B",
+        "reply": reply["answer"],
+        "parse_ok": parsed["parse_ok"],
+        "boxes_returned": parsed["raw_count"],
+        "boxes_dropped": parsed["envelope_dropped"] + parsed["nested_dropped"],
+        "hit_token_cap": bool(reply.get("hit_token_cap")),
+    }
+    result["box_check"] = check
+    if not parsed["parse_ok"]:
+        check["note"] = "the reply held no box list, so the count before it stands"
+        return
+    boxes = [list(b) for b in parsed["filtered_bboxes"]]
+    count = fuse_count(shipped, len(boxes))
+    check["replaced_basis"] = result.get("count_basis")
+    result["detector_boxes"] = {"bboxes": result.get("bboxes") or [], "scores": result.get("scores")}
+    result.update(
+        count=count,
+        bboxes=boxes,
+        points=[[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] for b in boxes],
+        labels=[object_name] * len(boxes),
+        scores=None,
+        count_basis="lfm3_boxes",
+        count_model="LFM3-VL-2B",
+    )
+
+
 def finish_count(
     app: AppContext,
     image: Image,
@@ -779,11 +876,14 @@ def finish_count(
     adaptive_threshold: bool,
     lfm_check: bool = True,
     agreement: bool = False,
+    box_count: bool = False,
 ) -> None:
     """`count_objects`' per-image steps after detection, in place: nested boxes dropped, `possibly_more`, `crowd_range`
     and the LFM2.5-VL check. `result` came from `execute_detection(..., candidates_floor=COUNT_RANGE_FLOOR,
     drop_group_box=True)`. The crowd range and LFM check apply at the default threshold only (what their gates measured).
-    `agreement` adds `count_agreement` (step C2; one more LFM call, never changes the count)."""
+    `agreement` adds `count_agreement` (step C2; one more LFM call, never changes the count). `box_count` adds C1's LFM3
+    box count after the LFM check, on the paths the gates measured (photos at the defaults; flat images with `lfm_check`);
+    `count_image` (the `query_image` cross-check) leaves it off, since C1 was not measured there."""
     default = threshold == COUNT_BOX_THRESHOLD and adaptive_threshold
     drop_nested(result)
     candidates = result.pop("candidates_below", None)
@@ -797,10 +897,23 @@ def finish_count(
                 result["crowd_range"] = span
         # Gates 1b/1c/2 measured these after the detector's count, at the default threshold only.
         if lfm_check and default:
-            lfm_count_check(app, image, object_name, result, candidates, agreement=agreement)
+            # Without C1 (or when LFM3 cannot load), step C2's original comparison: LFM2.5 vs the detector's count.
+            lfm_count_check(app, image, object_name, result, candidates, agreement=agreement and not box_count)
+            if box_count:
+                lfm3_box_count(app, image, object_name, result)
+                if agreement:
+                    if "skipped" in (result.get("box_check") or {}):
+                        _detector_agreement(app, image, object_name, result)
+                    else:
+                        fused_count_agreement(app, image, object_name, result)
     elif lfm_check and result.get("detector") == "florence2":
         # Gate 5 (round 28): on Florence-2's count, LFM's "no" zeroes any count; nothing else changes.
         lfm_flat_check(app, image, object_name, result)
+        if box_count:
+            lfm3_box_count(app, image, object_name, result)
+            # C2 was measured on the flat path only against the fused count.
+            if agreement and "skipped" not in (result.get("box_check") or {}):
+                fused_count_agreement(app, image, object_name, result)
 
 
 def count_image(app: AppContext, image: Image, object_name: str) -> dict[str, Any]:
@@ -1403,9 +1516,15 @@ def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
     non-default setting carry none. Metadata only: `count` is untouched.
     """
     count = result.get("count")
-    if result.get("detector") != "grounding_dino" or not isinstance(count, int) or count < 1:
+    detector = result.get("detector")
+    if not isinstance(count, int) or count < 1:
         return None
     key = "4+" if count >= 4 else str(count)
+    if result.get("count_basis") == "lfm3_boxes" and detector in COUNT_RELIABILITY_LFM3:
+        pct, n = COUNT_RELIABILITY_LFM3[detector][key]
+        return {"reported": key, "exact_pct": pct, "n": n, "basis": COUNT_RELIABILITY_LFM3_BASIS[detector]}
+    if detector != "grounding_dino":
+        return None
     pct, n = COUNT_RELIABILITY_BY_REPORTED[key]
     return {"reported": key, "exact_pct": pct, "n": n, "basis": COUNT_RELIABILITY_BASIS}
 

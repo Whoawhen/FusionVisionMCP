@@ -4,7 +4,7 @@
   "name": "fusion-vision-mcp",
   "display_name": "FusionVisionMCP",
   "version": "0.8.2",
-  "description": "Local vision tools for a calling model: OCR, captioning, object detection and counting, visual questions, spatial measurement and aesthetic scoring, on CPU (PP-OCRv6, LFM2.5-VL-3B, Florence-2, Moondream2, SAM 3, SAM2, Grounding DINO, CLIP). Each tool says what it can be relied on for, with measured figures.",
+  "description": "Local vision tools for a calling model: OCR, captioning, object detection and counting, visual questions, spatial measurement and aesthetic scoring, on CPU (PP-OCRv6, LFM2.5-VL-3B, LFM3-VL-2B, Florence-2, Moondream2, SAM 3, SAM2, Grounding DINO, CLIP). Each tool says what it can be relied on for, with measured figures.",
   "author": {
     "name": "Whoawhen",
     "email": "warrens951@gmail.com",
@@ -70,7 +70,7 @@
     },
     {
       "name": "count_objects",
-      "description": "Count a named object. By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report crowd_range (it held the truth 86% of the time). A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. On photos at the defaults `count_reliability` gives how often the count it reported was exact (1: 70.5%, 2: 67.7%, 3: 62.5%, 4+: 64.0%; small n), and `count_agreement` whether LFM2.5-VL's own count matched the detector's: exact 89.7-97.8% when they agreed, 27.6-35.7% when they differed (rounds 26 and 27)."
+      "description": "Count a named object. A count of 1 or more is re-made from LFM3-VL-2B's boxes: exact went 44.6% -> 55.4% on 231 fresh photo counts and 62.0% -> 78.0% on 300 fresh flat-image counts, absent objects on flat images unchanged (88.0%); a patterned object can be counted part by part (a spotted ball asked for as \"ball\" came back 19). For crowds report crowd_range (it held the truth 86% of the time); it and possibly_more are relative to detector_count. A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. `count_reliability` gives how often the count it reported was exact on present objects (photos 1: 78.9%, 2: 60.0%, 3: 66.7%, 4+: 59.4%; flat 82.7/96.4/81.2/60.9%), and `count_agreement` whether LFM2.5-VL's own count matched it: exact 85.6% (photos) / 87.8% (flat) when they agreed, 29.8% / 44.9% when they differed (rounds 33 and 35)."
     },
     {
       "name": "batch_analyze_images",

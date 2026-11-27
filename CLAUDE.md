@@ -196,7 +196,8 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
 - **`check_consistency`** asks a rephrased control question, sharing one OCR reading with the answer, and judges
   agreement by question kind (`analysis._answers_agree`, `VQA_AGREE_COVER`). It carries no signal on absent-object
   questions, and an unflagged answer is not a checked one.
-- The cross-check counts with `analysis.count_image`, the same steps as `count_objects` at its defaults.
+- The cross-check counts with `analysis.count_image`: `count_objects`' steps at its defaults **without** C1's LFM3 boxes
+  or `count_agreement` (C1 was not measured inside `query_image`).
   `question.py` extracts count nouns (whole-word fillers; a verb that is also a noun ends the noun only before a
   preposition, article, quantifier or the end).
 - Changing a routing regex, prompt, suffix or agreement rule means a fresh round. The prompts each gate measured are
@@ -215,7 +216,7 @@ would need its own gate.
 
 Named `critique_composition` until 2026-11-03: it measures framing, it does not judge it, and every history entry and
 VisionBench script before then uses the old name. Plan (done):
-[Future_Ideas/Critique_Composition_Improvement_Plan.md](Future_Ideas/Critique_Composition_Improvement_Plan.md).
+[Future_Ideas/archive/Critique_Composition_Improvement_Plan.md](Future_Ideas/archive/Critique_Composition_Improvement_Plan.md).
 `background: {busy, reliability}` (`check_background`, off by default since 2026-11-03) is Moondream2's answer to `BUSY_BACKGROUND_QUESTION`, a hedged hint (69% agreement
 with the user's blind calls). Without `target_subject`, Moondream2 names the subject (`MAIN_SUBJECT_QUESTION`) and
 Florence-2 boxes it; a box covering 95%+ of the frame (`_WHOLE_FRAME`) defers to the largest central dense region.
@@ -247,7 +248,8 @@ stays, and a prose gain needs a different approach than re-prompting LFM.
 
 ### `count_objects`
 
-The plan is closed (archived). What ships, in order:
+The first plan is closed (archived); C1 and C2-under-C1 shipped from
+[Future_Ideas/Counting_Improvement_Plan_2.md](Future_Ideas/Counting_Improvement_Plan_2.md) on 2026-11-27. What ships, in order:
 
 - **Grounding DINO on photos at 0.425** (`COUNT_BOX_THRESHOLD`); `DEFAULT_BOX_THRESHOLD` 0.15 stays for every other
   Grounding DINO caller, which were not re-measured. **Florence-2 on flat images** (`drop_group_box=True`).
@@ -255,7 +257,8 @@ The plan is closed (archived). What ships, in order:
   near-duplicates (`geometry.nested_indices`: IoU >= 0.55 with a kept box; or 90%+ inside a larger kept box and
   under 0.85 of its area, unless that box holds 2+ barely-overlapping nested boxes, which makes it the group box).
 - **`possibly_more`**: unreturned boxes in [`COUNT_RANGE_FLOOR` 0.18, threshold) that are neither on nor inside a
-  counted box. It only ever points upward.
+  counted box. It only ever points upward. It and `crowd_range` are computed against `detector_count` (the user's
+  choice, 2026-11-27): they were calibrated on Grounding DINO, so never compare them with a count LFM3's boxes made.
 - **`crowd_range`**: SAM 3 at `CROWD_RANGE_SAM3_FLOOR` 0.3 against Grounding DINO, shown when either is 4+
   (`CROWD_RANGE_SHOW`), run only when `possibly_more.upper` >= 3 (`CROWD_RANGE_RUN_UPPER`). On generalist images it
   mostly marks an overcount of 1-3 objects, not a crowd. The 0.3 was picked by looking; changing it needs a fresh set.
@@ -264,10 +267,28 @@ The plan is closed (archived). What ships, in order:
   (`COUNT_CHECK_COUNT`) is 1+ and presence says "yes". Flat: any count becomes 0 on a presence "no"; a zero is never
   raised. The prompts, 0.6 and the reply parsing were fixed before the gates; changing any of them needs a fresh set.
   `estimates.vqa` asks LFM too.
-- **`count_agreement`** (step C2, 2026-11-07): `count_objects` at its defaults on the Grounding DINO path also asks
-  `COUNT_CHECK_COUNT` on every count (reusing the rescue's reply) and compares it with `detector_count`; the figures are
-  `COUNT_AGREEMENT_EXACT` (VisionBench `step_c2_agreement.py`, rounds 26 and 27). Metadata only, never changes `count`.
-  `count_image` (the `query_image` cross-check) does not ask it. Changing the prompt or parser means re-running C2.
+- **C1, LFM3 box count** (2026-11-27, arm `gate_shipped0_lfm3_boxes`, `analysis.lfm3_box_count`): after `lfm_check`, on
+  photos at the defaults and on flat images the router picked (not `clip_art` forcing Florence-2 onto a photo), a count
+  of 1 or more becomes LFM3-VL-2B's box count (`lfm3_onnx.Lfm3OnnxBoxCounter`, ONNX `q8`, revision `66c9ffa`, cache name
+  "LFM3-VL ONNX", 5.0 GB peak / 4.4 resident) after the envelope and nested filters (`lfm3_boxes.parse_norm_boxes`).
+  A 0 is never sent; an unparsed reply keeps the count; LFM3 unavailable keeps it with `box_check.skipped`. `bboxes`
+  become LFM3's with `scores` null, `count_basis: "lfm3_boxes"`, `count_model`, and `detector_boxes` keeps the replaced
+  ones. **The prompts, budgets (512 image / 1536 answer tokens), decoding and parser are VisionBench's verbatim**
+  (`plan_c0_controls.py`, `lfm3_stage0.py` at `d2a30f4`); a paraphrase is a different arm. Parity: 231/231 and 300/300
+  cached replies replay identically (`tests/c1_lfm3_replay.json` keeps 25), 3/3 live answers byte-identical
+  (`plan_c1_src_parity.py`). Gates: photos round 33 44.6 -> 55.4% (+10.8, CI 6.5 to 15.6), flat round 35 62.0 -> 78.0%
+  (+16.0, CI 11.0 to 21.3), flat absent 88.0% both. **Controls**: under the literal names 7/8 negatives,
+  `neg_spotted_ball` ("ball") counting 19, **waived by the user 2026-11-26**; under the fixture names the flat presence
+  check zeroes the "petal" negatives before C1 runs, as it did before (the 2026-10-29 amendment). `count_image` (the
+  `query_image` cross-check) does **not** run C1: it was not measured inside `query_image`.
+- **`count_reliability`**: round 26's table for a count C1 did not make; `COUNT_RELIABILITY_LFM3` (round 33 photos,
+  round 35 flat, present objects, `plan_c1_reliability.py`) for one it did.
+- **`count_agreement`**: under C1 (`analysis.fused_count_agreement`), LFM2.5's `COUNT_CHECK_COUNT` reply (reusing the
+  rescue's) against the reported count, on both paths, with `COUNT_AGREEMENT_FUSED` (VisionBench
+  `plan_c2_fused_agreement.py`, the original C2 rule committed before the run: photos round 33 85.6% vs 29.8%, flat
+  round 35 87.8% vs 44.9%, one set each). If LFM3 cannot load, photos fall back to step C2's original comparison with
+  `detector_count` (`COUNT_AGREEMENT_EXACT`, rounds 26 and 27) and flat images get none. Metadata only, never changes
+  `count`. `count_image` does not ask it. Changing the prompt or parser means re-running C2.
 - `consensus` is opt-in; `separable` is always reported. **`count` is never rewritten by the silhouette check**:
   `count: 1` beside `silhouette.lobes: 8` is two methods disagreeing, which is information. A low count on something
   expected to be many means "could not separate them".
@@ -279,8 +300,8 @@ The plan is closed (archived). What ships, in order:
   counter (returns 0 for "ball", "rod"), tiling, exemplars.
 - Converting a checkpoint: safetensors deduplicates shared tensors, so restore the aliases from `__metadata__` and
   check substantive missing keys rather than trusting plausible outputs.
-- Open gaps: hard negatives (a verified-absent object counted about 7 times in 10) and present objects on flat images
-  (34.8% exact on round 28).
+- Open gaps: hard negatives (a verified-absent object counted about 7 times in 10, measured before C1) and patterned
+  objects counted part by part by LFM3 (the spotted ball).
 
 ### `spatial_relations`
 
@@ -397,7 +418,7 @@ peaks, measured** (2026-10-25, one fresh process per model, one call): the priva
 each load misses what a call adds (SAM 3 +3.2 GB loaded, 6.5 GB peak; Grounding DINO 0.7 / 1.9; SAM2 0.2 / 1.3) and
 reads ~0 for PP-OCRv6, EasyOCR and ImageQuality, which load on first call, so a logged size only ever raises a figure.
 Moondream2 peaks at 4.5 GB on CPU here, not the ~7.5 GB fp32 quoted elsewhere in this file; LFM ONNX 7.9, LFM bf16
-6.4. Everything loaded at once would peak near 40 GB.
+6.4, LFM3 ONNX 5.0 (VisionBench `lfm3_stage0.py memory`, 2026-11-27). Everything loaded at once would peak near 45 GB.
 
 **Heavy calls are checked too, not only loads.** `MODEL_RESIDENT_GB` is what a model holds between calls; a call needs
 `MODEL_MEMORY_GB` minus that on top, on every call. A call adding at least `CALL_CHECK_MIN_GB` reserves its extra

@@ -13,6 +13,12 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   `deep` replaced Moondream2's long caption (bf16, 4 tiles; 69.0% -> 74.8%), and `query_image`
   replaced Moondream2 (78.5% vs 66.5% on 892 fresh questions). `--caption-model florence2` and
   `--vqa-model moondream` restore the old models. Weights are under the LFM Open License v1.0.
+- **LFM3-VL-2B (Liquid AI) re-makes `count_objects`' counts of 1 or more from its own boxes**
+  (ONNX `q8` on CPU, about 5 s; a 0 is never sent): exact 44.6% -> 55.4% on 231 fresh photo
+  counts and 62.0% -> 78.0% on 300 fresh flat-image counts, absent objects on flat images
+  unchanged (88.0%). A patterned object can be counted part by part (a spotted ball asked for as
+  "ball" counts 19; accepted). `count_agreement` now compares LFM2.5's count with the reported
+  count, on flat images too. Weights are under the LFM Open License v1.0.
 - **SAM 3 (Meta) backs `detect_objects`**, on photos and flat images, with Grounding DINO and
   Florence-2 as fallbacks when it can't load (it is gated on Hugging Face). It boxes a plausible
   but absent neighbour on 9% of probes against Grounding DINO's 66%.

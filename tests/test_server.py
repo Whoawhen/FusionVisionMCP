@@ -1364,8 +1364,11 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
     assert not res.is_error
     assert "_routing" in counted
     assert counted["_routing"]["backend"] == "florence2"
-    # Florence-2 groups the 3 houses into a single envelope box.
-    assert counted["count"] == 1
+    # Florence-2 groups the 3 houses into a single envelope box (detector_count 1); since C1 (2026-11-27) LFM3-VL-2B's
+    # own boxes re-make that count, and get the true 3.
+    assert counted["detector_count"] == 1
+    assert counted["count"] == 3
+    assert counted["count_basis"] == "lfm3_boxes"
     assert counted["detector"] == "florence2"
 
 

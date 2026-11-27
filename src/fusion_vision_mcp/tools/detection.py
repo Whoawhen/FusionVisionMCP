@@ -29,6 +29,7 @@ from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.params import ImagePath, ObjectName
 from fusion_vision_mcp.protocols import AppContext
+from fusion_vision_mcp.routing import choose_count_backend
 
 #: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
 #: n(n-1)/2, so an over-broad detection could otherwise return a huge payload.
@@ -248,10 +249,11 @@ def register(mcp: MCPServer) -> None:
                     "photo counts, about 4 s per question (one or two), and loads the ~8 GB model if `caption` or "
                     "`query_image` has not. On flat images (Florence-2's count) any count of 1 or more becomes 0 "
                     "when it answers 'no': on 261 fresh flat queries absent objects answered 0 went from 1.9% to "
-                    "89.3% with exact counts of present objects unchanged (34.8%). On photos it also asks LFM's own "
-                    "count every time for `count_agreement` (about 5 s). Set false to skip all of it; if the "
-                    "model cannot load, the detector's count "
-                    "stands and `count_check.skipped` says why."
+                    "89.3% with exact counts of present objects unchanged (34.8%). Then, on either path, a count of "
+                    "1 or more is re-made from LFM3-VL-2B's boxes (about 5 s, ~5 GB at peak; `box_check` carries its "
+                    "reply), and LFM2.5's own count is asked every time for `count_agreement` (about 5 s). Set false "
+                    "to skip all of it. If LFM2.5 cannot load, the detector's count stands and `count_check.skipped` "
+                    "says why; if LFM3 cannot load, the count before it stands and `box_check.skipped` says why."
                 )
             ),
         ] = True,
@@ -261,15 +263,19 @@ def register(mcp: MCPServer) -> None:
     ) -> list[dict[str, Any]]:
         """Count how many instances of a named object an image contains.
 
-        By true count it is exact 98% of the time for 1, 65% for 2, 44% for 3 and 38% for 4-5; for crowds report
-        `crowd_range` (it held the truth 86% of the time). By the count it *reports* (what you see), on photos at
-        the defaults: 1 was exact 70.5% of the time, 2 67.7%, 3 62.5%, 4 or more 64.0% (`count_reliability`; round
-        26, objects that were present, small n). Sharper than that, `count_agreement` says whether LFM2.5-VL's own count
-        matched the detector's: when they agreed the count was exact 89.7% (round 26, n 78) and 97.8% (round 27, n 91)
-        of the time, when they differed 35.7% (n 56) and 27.6% (n 29), so re-check a disagreeing count another way
-        (photos at the defaults; one more LFM call, about 5 s; it never changes the count). Every result carries `presence_note`. A count of 0 is the best local sign that something is
-        absent, but not proof: it counted 30% of absent objects that fit the scene, 69% of absent objects that
-        resemble something visible, and 95% of present ones.
+        A count of 1 or more is re-made from LFM3-VL-2B's own boxes (`count_basis: "lfm3_boxes"`, since 2026-11-27):
+        on 231 fresh photo counts exact went from 44.6% to 55.4% (+10.8, CI +6.5 to +15.6) and on 300 fresh flat-image
+        counts from 62.0% to 78.0% (+16.0, CI +11.0 to +21.3); absent objects on flat images stayed at 88.0%. A 0 is
+        never sent to it. By the count it *reports*, on objects that were present (`count_reliability`): photos 1 was
+        exact 78.9% of the time, 2 60.0%, 3 66.7%, 4 or more 59.4% (round 33); flat images 82.7%, 96.4%, 81.2%, 60.9%
+        (round 35). Sharper than that, `count_agreement` says whether LFM2.5-VL's own count matched the reported one:
+        when they agreed the count was exact 85.6% (photos, n 97) and 87.8% (flat, n 131) of the time, when they
+        differed 29.8% (n 47) and 44.9% (n 69), so re-check a disagreeing count another way (one more LFM call, about
+        5 s; it never changes the count). Known failure: a patterned object can be counted part by part (a spotted
+        ball asked for as "ball" came back 19). For crowds report `crowd_range` (it held the truth 86% of the time).
+        Every result carries `presence_note`. A count of 0 is the best local sign that something is absent, but not
+        proof: before LFM3's boxes (which can only lower it) it counted 30% of absent objects that fit the scene, 69%
+        of absent objects that resemble something visible, and 95% of present ones.
 
         Use this, not `detect_objects`, whenever the question is "how many".
         `detect_objects` returns candidate boxes for locating things; this tool uses
@@ -280,7 +286,10 @@ def register(mcp: MCPServer) -> None:
         Returns `count`, plus `bboxes`/`points`/`labels`/`scores` for the instances
         found, index-aligned and in the same pixel-space convention `detect_objects`
         uses. `scores` are per-detection confidences, so a count resting on marginal
-        detections is visible rather than implied. `group_boxes_dropped` counts
+        detections is visible rather than implied. When LFM3's boxes made the count,
+        `bboxes` are LFM3's (filtered the same way), `scores` is null, `count_model`
+        names the model, `detector_boxes` keeps the boxes it replaced and
+        `detector_count` stays the detector's number. `group_boxes_dropped` counts
         detections that enclosed the whole arrangement rather than one instance, and
         `nested_boxes_dropped` those that were a part or a near-duplicate of another
         counted box (a box 90%+ inside a larger one, or IoU 0.55+ with a higher one),
@@ -289,11 +298,14 @@ def register(mcp: MCPServer) -> None:
         On photos (Grounding DINO) the result also carries `possibly_more:
         {upper, extra_candidates, reliability}`: boxes scoring just under the
         threshold that are neither duplicates of nor inside a counted box, so the
-        count may be too low by up to `extra_candidates`. It is a hint and only
-        points upward. Measured on 953 photo counts: when `upper` > `count` the
-        true count was higher than `count` about half the time (38-58%); when
-        `upper` == `count` it was too low only 7-14% of the time, though it can
-        still be too high. `count` is never changed by it.
+        detector's count may be too low by up to `extra_candidates`. It is a hint and
+        only points upward. Both it and `crowd_range` are relative to the detector's
+        count (`detector_count`), not to a `count` LFM3's boxes made: they were
+        calibrated on the detector, so compare them with `detector_count` only.
+        Measured on 953 photo counts: when `upper` > the detector's count the true
+        count was higher about half the time (38-58%); when they were equal it was
+        too low only 7-14% of the time, though it can still be too high. `count` is
+        never changed by it.
 
         On crowds, photos also get `crowd_range: {low, high, sam3_count,
         reliability}`: Grounding DINO's count tends to run low on crowds and SAM 3's
@@ -312,8 +324,8 @@ def register(mcp: MCPServer) -> None:
         adds about 7 s to a photo count; about two-thirds of generalist counts skip it.
         Absent if SAM 3 is unavailable or skipped.
 
-        On photos at the default threshold (`lfm_check`, on by default) a language
-        model may change the count by one step, and only these two: a single box
+        On photos at the default threshold (`lfm_check`, on by default), before
+        LFM3's boxes, LFM2.5-VL may change the count by one step, and only these two: a single box
         scoring under 0.6 is dropped when LFM2.5-VL says the object is not there
         (`count_basis: "presence_veto"`, the box kept under `vetoed_boxes`), and a
         zero becomes 1 when a candidate box sits just under the threshold and LFM
@@ -428,6 +440,8 @@ def register(mcp: MCPServer) -> None:
             )
 
             for image, result in zip(images, results, strict=True):
+                # C1 was measured on the router's own choice; `clip_art` forcing Florence-2 onto a photo was not.
+                measured_path = not clip_art or choose_count_backend(image).backend == "florence2"
                 finish_count(
                     app,
                     image,
@@ -437,8 +451,9 @@ def register(mcp: MCPServer) -> None:
                     adaptive_threshold=adaptive_threshold,
                     lfm_check=lfm_check,
                     agreement=True,
+                    box_count=measured_path,
                 )
-                if lfm_check and not clip_art and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
+                if lfm_check and measured_path and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
                     reliability = count_reliability(result)
                     if reliability is not None:
                         result["count_reliability"] = reliability

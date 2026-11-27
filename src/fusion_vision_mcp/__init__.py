@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.grounding_dino import GroundingDino
     from fusion_vision_mcp.image_quality import ImageQuality
     from fusion_vision_mcp.lfm import LfmCaptioner
+    from fusion_vision_mcp.lfm3_onnx import Lfm3OnnxBoxCounter
     from fusion_vision_mcp.lfm_onnx import LfmOnnxCaptioner
     from fusion_vision_mcp.moondream import Moondream
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
@@ -63,6 +64,7 @@ from fusion_vision_mcp.protocols import (
     AestheticScorer,
     Answerer,
     AppContext,
+    BoxCounter,
     Captioner,
     CropEmbedder,
     InstanceDetector,
@@ -131,6 +133,11 @@ async def app_lifespan(
         from fusion_vision_mcp.lfm_onnx import LfmOnnxCaptioner
 
         return LfmOnnxCaptioner()
+
+    def _make_lfm3_onnx() -> "Lfm3OnnxBoxCounter":
+        from fusion_vision_mcp.lfm3_onnx import Lfm3OnnxBoxCounter
+
+        return Lfm3OnnxBoxCounter()
 
     def _make_sam2() -> "Sam2":
         from fusion_vision_mcp.sam2 import Sam2
@@ -239,6 +246,9 @@ async def app_lifespan(
     captioner = cast(Captioner, lfm_onnx) if caption_model == "lfm-onnx" else None
     answerer = cast(Answerer, lfm_onnx) if vqa_model == "lfm-onnx" else None
 
+    # Only count_objects loads it (~5 GB at peak, CPU), and only for a count of 1 or more (C1).
+    box_counter = cast(BoxCounter, _lazy(_make_lfm3_onnx, "LFM3-VL ONNX"))
+
     memory.start_watcher()
     try:
         yield AppContext(
@@ -256,6 +266,7 @@ async def app_lifespan(
             captioner,
             answerer,
             memory,
+            box_counter=box_counter,
         )
     finally:
         memory.stop_watcher()

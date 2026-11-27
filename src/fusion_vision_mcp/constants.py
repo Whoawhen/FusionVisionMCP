@@ -86,6 +86,48 @@ COUNT_CHECK_WEAK: Final[float] = 0.6
 #: fallback when LFM cannot load or `--vqa-model moondream` is set.
 VQA_COUNT_QUESTION: Final[str] = "How many {name}? Answer with one number."
 
+#: `count_objects`' LFM3 box count (Counting_Improvement_Plan_2 step C1, arm `gate_shipped0_lfm3_boxes`, 2026-11-27):
+#: when today's count (detector + `lfm_check`) is 1 or more, LFM3-VL-2B (ONNX, `q8`) is asked for boxes and the count
+#: becomes the boxes left after the envelope and nested-box filters; a zero is never sent. VisionBench
+#: `plan_c1_confirm_gate.py` (photos, round 33, n=231: exact 44.6% -> 55.4%, +10.8, CI +6.5 to +15.6) and
+#: `plan_c1_flat_confirm.py` (flat, round 35, n=300: 62.0% -> 78.0%, +16.0, CI +11.0 to +21.3; absent objects 88.0%
+#: both). The prompts, budgets, decoding and parser are ported verbatim from VisionBench `plan_c0_controls.py` and
+#: `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a fresh gate.
+LFM3_ONNX_MODEL: Final[str] = "LiquidAI/LFM3-VL-2B-ONNX"
+LFM3_ONNX_REVISION: Final[str] = "66c9ffac70c3d986fe762cb59fb82372c58e97a9"
+#: Bundle `q8`: the q8 decoder with the fp16 vision encoder.
+LFM3_ONNX_FILES: Final[dict[str, str]] = {"decoder": "onnx/decoder_q8.onnx", "vision": "onnx/vision_encoder_fp16.onnx"}
+LFM3_ONNX_META_FILES: Final[tuple[str, ...]] = (
+    "config.json",
+    "processor_config.json",
+    "generation_config.json",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "chat_template.jinja",
+)
+LFM3_ONNX_THREADS: Final[int] = 18
+#: The model card's decoding (`generation_config.json`), as Stage 0 ran it.
+LFM3_DECODING: Final[dict[str, float]] = {
+    "temperature": 0.1,
+    "top_p": 1.0,
+    "top_k": 50,
+    "min_p": 0.0,
+    "repeat_penalty": 1.1,
+}
+LFM3_MAX_GRID_SIDE: Final[int] = 4096
+LFM3_BOX_MAX_IMAGE_TOKENS: Final[int] = 512
+LFM3_BOX_MAX_ANSWER_TOKENS: Final[int] = 1536
+LFM3_BOX_SYSTEM_PROMPT: Final[str] = (
+    "When asked for bounding boxes for objects, return a valid JSON array. "
+    "Each array item must be an object with: "
+    '"bbox_2d": [xmin, ymin, xmax, ymax] normalized integer coordinates in [0, 1000], '
+    'and "label": string name of the object. '
+    "If no matching objects are present, return []. Return only the JSON array."
+)
+LFM3_BOX_USER_TEMPLATE: Final[str] = (
+    'Locate every {target} in this image. Return a JSON array of objects with "bbox_2d" and "label".'
+)
+
 #: `caption(region=...)`: the caller's box is widened by this share of its width and height on each side, to at
 #: least `REGION_MIN_SIDE` px each way, then clipped to the image. Exactly the crop VisionBench gate R measured
 #: (`region_inspect_gate.py`, 2026-10-15): on 528 questions about a worker-chosen region, the default caption of the
@@ -408,6 +450,8 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Moondream": 5.0,
     "LFM2.5-VL": 7.0,
     "LFM2.5-VL ONNX": 8.7,
+    # VisionBench `lfm3_stage0.py memory` (q8 at 512 image tokens), the larger of its two measurements.
+    "LFM3-VL ONNX": 5.0,
     "SAM2": 1.5,
     "SAM 3": 7.1,
     "Aesthetic": 2.0,
@@ -427,6 +471,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Moondream": 4.1,
     "LFM2.5-VL": 6.6,
     "LFM2.5-VL ONNX": 7.7,
+    "LFM3-VL ONNX": 4.4,
     "SAM2": 0.3,
     "SAM 3": 3.6,
     "Aesthetic": 1.9,
@@ -531,6 +576,24 @@ COUNT_RELIABILITY_BY_REPORTED: Final[dict[str, tuple[float, int]]] = {
 COUNT_RELIABILITY_BASIS: Final[str] = (
     "round 26 photo counts, by the count reported, on objects that were present; 4+ pools every count of 4 or more"
 )
+#: The same, for a count C1 replaced with LFM3's boxes (`count_basis: "lfm3_boxes"`). VisionBench
+#: `benchmarks/plan_c1_reliability.py` -> `results/plan_c1_reliability.json`, from the C1 gates' cached rows, on objects
+#: that were present (truth >= 1), the population the round 26 table uses: photos round 33, flat round 35. A count C1
+#: did not replace (0, an unparsed reply, LFM3 unavailable) keeps the round 26 table on photos and none on flat images.
+COUNT_RELIABILITY_LFM3: Final[dict[str, dict[str, tuple[float, int]]]] = {
+    "grounding_dino": {"1": (78.9, 57), "2": (60.0, 35), "3": (66.7, 18), "4+": (59.4, 32)},
+    "florence2": {"1": (82.7, 81), "2": (96.4, 28), "3": (81.2, 16), "4+": (60.9, 64)},
+}
+COUNT_RELIABILITY_LFM3_BASIS: Final[dict[str, str]] = {
+    "grounding_dino": (
+        "round 33 photo counts made by LFM3's boxes (C1), by the count reported, on objects that were present; "
+        "4+ pools every count of 4 or more"
+    ),
+    "florence2": (
+        "round 35 flat-image counts made by LFM3's boxes (C1), by the count reported, on objects that were present; "
+        "4+ pools every count of 4 or more"
+    ),
+}
 #: `count_objects`' `count_agreement` (Tool_Assertions_Plan step C2, 2026-11-07): whether LFM2.5-VL's own count
 #: (`COUNT_CHECK_COUNT`, parsed by `analysis._reply_count`) equals the detector's count before the LFM step, and how often
 #: the reported count was exact in each case. VisionBench `benchmarks/step_c2_agreement.py` -> `results/c2_agreement.json`
@@ -540,6 +603,19 @@ COUNT_AGREEMENT_EXACT: Final[dict[str, tuple[tuple[float, int], tuple[float, int
     "agree": ((89.7, 78), (97.8, 91)),
     "disagree": ((35.7, 56), (27.6, 29)),
 }
+#: The same question asked of the count C1 reports (2026-11-27, VisionBench `plan_c2_fused_agreement.py` ->
+#: `results/plan_c2_fused_agreement.json`, the original C2 rule committed before the run, each path judged on its own):
+#: LFM2.5-VL's count against the fused count, on objects that were present. Photos round 33: agree exact 85.6% (n 97),
+#: disagree 29.8% (n 47). Flat round 35: 87.8% (n 131), 44.9% (n 69). Both passed ("passed on one set" each).
+COUNT_AGREEMENT_FUSED: Final[dict[str, dict[str, tuple[float, int]]]] = {
+    "grounding_dino": {"agree": (85.6, 97), "disagree": (29.8, 47)},
+    "florence2": {"agree": (87.8, 131), "disagree": (44.9, 69)},
+}
+COUNT_AGREEMENT_FUSED_SET: Final[dict[str, int]] = {"grounding_dino": 33, "florence2": 35}
+COUNT_AGREEMENT_FUSED_BASIS: Final[str] = (
+    "LFM2.5-VL's count against the count reported (after LFM3's boxes), on objects that were present: how often the "
+    "reported count was exact; photos round 33, flat images round 35, one set each"
+)
 COUNT_AGREEMENT_BASIS: Final[str] = (
     "rounds 26 and 27 photo counts at the defaults, on objects that were present: how often the reported count was exact"
 )
