@@ -682,11 +682,36 @@ def count_agreement(detector_count: int, reply: str) -> dict[str, Any]:
     }
 
 
-def _detector_agreement(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+def _early_count_reply(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> str | None:
+    """LFM2.5-VL's `COUNT_CHECK_COUNT` reply for `count_agreement`, asked *before* LFM3's boxes rather than after.
+
+    The same prompt and model as the agreement functions would ask, so the reply is the same; asking it first only means
+    LFM2.5 is not released to make room for LFM3 and then reloaded for this one question when RAM is short (seen
+    2026-11-27). Reuses the rescue's reply when there is one. None when LFM2.5 is absent, was skipped or cannot answer:
+    the agreement functions then behave as before."""
+    if app.answerer is None:
+        return None
+    check = result.get("count_check") or {}
+    if "skipped" in check:
+        return None
+    reply = (check.get("replies") or {}).get("count")
+    if reply is not None:
+        return str(reply)
+    try:
+        return app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
+    except (OSError, ImportError, MemoryError) as exc:
+        logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects adds no count_agreement")
+        return None
+
+
+def _detector_agreement(
+    app: AppContext, image: Image, object_name: str, result: dict[str, Any], reply: str | None = None
+) -> None:
     """Step C2's original `count_agreement` (LFM2.5 vs `detector_count`), for a photo count C1 could not replace."""
     if app.answerer is None:
         return
-    reply = ((result.get("count_check") or {}).get("replies") or {}).get("count")
+    if reply is None:
+        reply = ((result.get("count_check") or {}).get("replies") or {}).get("count")
     try:
         if reply is None:
             reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
@@ -695,15 +720,18 @@ def _detector_agreement(app: AppContext, image: Image, object_name: str, result:
     result["count_agreement"] = count_agreement(int(result.get("detector_count") or 0), reply)
 
 
-def fused_count_agreement(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+def fused_count_agreement(
+    app: AppContext, image: Image, object_name: str, result: dict[str, Any], reply: str | None = None
+) -> None:
     """C2 under C1: LFM2.5-VL's count (`COUNT_CHECK_COUNT`, read by `_reply_count`) against the count C1 reports, with
-    `COUNT_AGREEMENT_FUSED`'s figures for the path. Reuses the rescue's count reply when there is one; otherwise one more
-    LFM2.5 call. Metadata only: `count` is never changed. Not added when LFM2.5 cannot answer."""
+    `COUNT_AGREEMENT_FUSED`'s figures for the path. Uses `reply` when given (`_early_count_reply`), else the rescue's
+    count reply, else one more LFM2.5 call. Metadata only: `count` is never changed. Not added when LFM2.5 cannot
+    answer."""
     detector = result.get("detector")
     if app.answerer is None or detector not in COUNT_AGREEMENT_FUSED:
         return
-    replies = (result.get("count_check") or {}).get("replies") or {}
-    reply = replies.get("count")
+    if reply is None:
+        reply = ((result.get("count_check") or {}).get("replies") or {}).get("count")
     if reply is None:
         try:
             reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
@@ -900,20 +928,23 @@ def finish_count(
             # Without C1 (or when LFM3 cannot load), step C2's original comparison: LFM2.5 vs the detector's count.
             lfm_count_check(app, image, object_name, result, candidates, agreement=agreement and not box_count)
             if box_count:
+                # LFM2.5's count is asked before LFM3 loads, so a tight-RAM swap does not reload LFM2.5 afterwards.
+                reply = _early_count_reply(app, image, object_name, result) if agreement else None
                 lfm3_box_count(app, image, object_name, result)
                 if agreement:
                     if "skipped" in (result.get("box_check") or {}):
-                        _detector_agreement(app, image, object_name, result)
+                        _detector_agreement(app, image, object_name, result, reply)
                     else:
-                        fused_count_agreement(app, image, object_name, result)
+                        fused_count_agreement(app, image, object_name, result, reply)
     elif lfm_check and result.get("detector") == "florence2":
         # Gate 5 (round 28): on Florence-2's count, LFM's "no" zeroes any count; nothing else changes.
         lfm_flat_check(app, image, object_name, result)
         if box_count:
+            reply = _early_count_reply(app, image, object_name, result) if agreement else None
             lfm3_box_count(app, image, object_name, result)
             # C2 was measured on the flat path only against the fused count.
             if agreement and "skipped" not in (result.get("box_check") or {}):
-                fused_count_agreement(app, image, object_name, result)
+                fused_count_agreement(app, image, object_name, result, reply)
 
 
 def count_image(app: AppContext, image: Image, object_name: str) -> dict[str, Any]:

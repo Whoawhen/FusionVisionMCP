@@ -234,3 +234,25 @@ def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> 
     out = _finish(result, _Counter(fail=ImportError("no ort")), _Lfm25(count="2"))
     assert out["count"] == 2 and out["count_agreement"]["detector_count"] == 2
     assert [e["set"] for e in out["count_agreement"]["exact"]] == ["round 26", "round 27"]
+
+
+@pytest.mark.parametrize("detector", ["florence2", "grounding_dino"])
+def test_lfm25_count_is_asked_once_and_before_lfm3(detector: str) -> None:
+    """When RAM is short, the memory manager releases LFM2.5 to load LFM3. Asking LFM2.5's count afterwards reloaded it
+    for one question (seen 2026-11-27), so it is asked first. Same prompt, so the same reply and the same result."""
+    calls: list[str] = []
+
+    class _Lfm25Log(_Lfm25):
+        def answer(self, images: list[Any], prompts: list[str], **kw: Any) -> list[str]:
+            calls.append("lfm25:" + prompts[0].split()[0])
+            return super().answer(images, prompts, **kw)
+
+    class _CounterLog(_Counter):
+        def box_reply(self, image: Any, target: str) -> dict[str, Any]:
+            calls.append("lfm3")
+            return super().box_reply(image, target)
+
+    out = _finish({**_gd(1), "detector": detector, "candidates_below": []}, _CounterLog(_THREE), _Lfm25Log(count="3"))
+    assert out["count"] == 3 and out["count_agreement"]["agree"] is True
+    assert calls.count("lfm25:How") == 1
+    assert calls.index("lfm25:How") < calls.index("lfm3")
