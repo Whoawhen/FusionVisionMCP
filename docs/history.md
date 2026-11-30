@@ -606,6 +606,52 @@ differences around 50x float32 epsilon, eager attention barely changes them), so
 a logic change. Replayed on all 719 of gate 1's confirm queries (`gd_tf5_decision_replay.py`, 1,110 scored queries at 0.35 / 0.425), every metric was unchanged (exact counts 61.8%, detect recall 60.2%, controls 8/8 under both prompts) and one box count moved (a chandelier, 3 -> 2). `sam3.py` reproduces the gates'
 replayed boxes on 20 of 20 confirm queries (`sam3_wrapper_parity.py`).
 
+## Wave 1 Step #3: OT0 and C3 ship, C-Crowd is dropped (2026-11-28 / 29)
+
+Three candidates from `Future_Ideas/Wave1_Peer_Review_Package.md` (revision 7, peer-reviewed twice) went to single-shot
+confirm gates in VisionBench, each with its rules copied verbatim into the gate script before the run. C-Part v2 had
+already been withdrawn under its stop rule.
+
+**OT0, `ocr`'s LFM2.5 line merge (`token_dedup_2char_or_digit`): shipped.** `_lfm_extra` used to drop a line whose
+letters appeared anywhere in the reading's letters, and every line under 3 characters; now a line is a repeat only
+when its words appear consecutively in the reading, and 2-character and digit-only lines are kept
+(`OCR_LFM_MIN_CHARS` 3 -> 2). Because the old test was the looser one, the new merge keeps every line the old one
+kept, so recall cannot fall; the user re-registered bar 1 to ">= 1 net gain and 0 losses" on that ground before the
+run. `step3_ot_gate.py` (625 items, one LFM2.5 reply per page scored both ways): round 22 confirm (154 TextVQA
+questions) any-answer 73.4 -> 78.6% (+8 / -0, CI 1.9 to 9.1), >= 3-annotator +7 / -0; rendered 98.6 -> 98.7, lines
+83.1 -> 83.6, p11 text 78.3 -> 79.7, rotated level; no text-free image newly non-empty; 0 superset violations. Noise:
++0.44 added lines a page, 5.2% of added lines exact repeats (bar 10%). Read the 8 gains: one is chance (a ruler's
+"19" matched one annotator's answer); the rest are real reads, mostly short numbers. The written-only sub-bar had 20
+labelled questions. Parity: all 625 cached replies give identical added lines in src (`tests/ot0_replay.json` keeps 30).
+
+**C-Crowd, `crowd_range`'s 2-of-3 display rule: dropped.** `step3_ccrowd_gate.py` on fresh round 36 (72 crowds,
+true 4-30) and round 37 (118 photos of 1-3): bar 1 (real-crowd coverage >= 85%) failed at 80.6%, exactly level with
+shipped; the screen's +6.6 on Gate K did not repeat. Bars 2-4 passed (false 1-3 banners 5 -> 2, SAM 3 trigger +1.7
+points, coverage when shown level at 98.3%). The misses are crowds every model undercounts (mahjong tiles: Grounding
+DINO 1, SAM 3 0, truth 14), which no display rule can fix. It also measured shipped `crowd_range`, with its SAM 3 run
+gate, at 80.6% on fresh crowds (80.4% on Gate K): the "86%" in the tool text was the always-on figure and was
+corrected to about 80% with this entry.
+
+**C3, `count_objects`' crop check (`c3_lfm3_plus_clip`, photos only): shipped.** On a Grounding DINO count of 1 or
+2 that `count_agreement` disputes, each box is cropped (`images.crop_region`), LFM3-VL-2B is asked
+`COUNT_CROP_CHECK_TEMPLATE` (256 image tokens, no thinking, 32 answer tokens, `VQA_SEED`), and on an explicit
+"NO: <other>" CLIP zero-shot over ("a {name}", "a {other}", "something else") drops the box when the name loses.
+`step3_c3_gate.py` on fresh round 38 (92 look-alike absent, 114 present): absent zero rate 43.5 -> 63.0% (CI 12.0 to
+28.3; 18 items 1-2 -> 0, none partial), present 1-2 exact 89.9 -> 88.4% (one statue 2 -> 1), no present object sent to
+0, the 18 C0 controls held (none triggered, so bar 4 was not a real test). Triggered on 24% of absent and 9% of present
+counts. **It missed its latency budget**: 4.36 s median on triggered calls against 3.5 s (LFM3 ~2.3 s a box, CLIP
+0.5-3.9 s); the user accepted the overrun 2026-11-29. Parity: all 242 cached items (206 + 36 control queries) give the
+gate's count and trigger in src (`tests/c3_crop_check_replay.json` keeps 39). Not in `count_image` (the `query_image`
+cross-check), where it was not measured. **Found at merge:** the full suite's flower test failed, because C3 zeroes
+"petal" on `tests/sample.jpg` (LFM2.5 counts 12 against the detector's 1, LFM3 calls the crop "color wheel", CLIP 0.98
+agrees): a present object sent to 0, on a synthetic rosette no gate set held. The user kept C3 (option 1): the
+collapse-estimate test now passes `lfm_check=false`, and a new test pins the zeroing as a known gap.
+
+**Sets.** Rounds 36-38 are fresh Wikimedia Commons photos (405 proposed by the labelling worker, every licence and URL
+checked against the Commons API, no pHash duplicate among 7,170 existing images). Labels: the worker's count where a
+blind Sonnet 5.5 count agreed; the user's own count on all 23 disagreements; the user matched 37/40 sampled agreed
+items (3 can't tell). The worker's crowd counts were the weak point (14 sushi rolls for 3, 8 pepperoni slices for 1).
+
 ## `count_objects` re-makes a count of 1 or more from LFM3-VL-2B's boxes (C1, 2026-11-27)
 
 Counting_Improvement_Plan_2 step C1, arm `gate_shipped0_lfm3_boxes`, handed over in

@@ -130,6 +130,11 @@ passed (same prompts, same decisions on cached replies).
   `source: "lfm"`, no box). An empty page is never sent to LFM: that is what keeps text-free images empty.
   **`caption`'s text line and `query_image`'s OCR context pass `sharpened=False, lfm_read=False`**; using either
   there needs its own gate.
+- **`_lfm_extra`'s merge is OT0** (Wave 1, 2026-11-28 gate, shipped 2026-11-29): a reply line is a repeat only when its
+  words appear consecutively in the reading (`_word_run_in`), and lines of 2+ alphanumerics or all digits are kept
+  (`OCR_LFM_MIN_CHARS` 2). It is a superset of the old letter-substring merge, so recall cannot fall. VisionBench
+  `step3_ot_gate.py`; parity on all 625 cached replies (`tests/ot0_replay.json` keeps 30). Changing the merge means a
+  fresh round.
 - **EasyOCR stays installed.** `query_image(structured_analysis=true)`'s 0.20 gibberish threshold is calibrated to
   EasyOCR's scores, and non-English `--ocr-languages` route `ocr` to EasyOCR (no second passes there). easyocr
   needs `opencv-python-headless` and rapidocr `opencv-python`, so `[tool.uv] override-dependencies` drops
@@ -260,7 +265,10 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   counted box. It only ever points upward. It and `crowd_range` are computed against `detector_count` (the user's
   choice, 2026-11-27): they were calibrated on Grounding DINO, so never compare them with a count LFM3's boxes made.
 - **`crowd_range`**: SAM 3 at `CROWD_RANGE_SAM3_FLOOR` 0.3 against Grounding DINO, shown when either is 4+
-  (`CROWD_RANGE_SHOW`), run only when `possibly_more.upper` >= 3 (`CROWD_RANGE_RUN_UPPER`). On generalist images it
+  (`CROWD_RANGE_SHOW`), run only when `possibly_more.upper` >= 3 (`CROWD_RANGE_RUN_UPPER`). With that run gate it holds
+  the truth on about 80% of crowds (80.4% Gate K, 80.6% on fresh round 36); 86% was the always-on figure. Wave 1's
+  2-of-3 display rule (C-Crowd) failed its confirm 2026-11-29 (80.6%, level with shipped): don't retry it; the misses
+  are crowds every model undercounts. On generalist images it
   mostly marks an overcount of 1-3 objects, not a crowd. The 0.3 was picked by looking; changing it needs a fresh set.
 - **`lfm_check`** (default on). Photos: a count of 1 whose box scores under `COUNT_CHECK_WEAK` 0.6 becomes 0 when
   LFM answers "no" to `COUNT_CHECK_PRESENCE`; a 0 with a candidate in [0.18, threshold) becomes 1 when LFM's count
@@ -281,6 +289,16 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   `neg_spotted_ball` ("ball") counting 19, **waived by the user 2026-11-26**; under the fixture names the flat presence
   check zeroes the "petal" negatives before C1 runs, as it did before (the 2026-10-29 amendment). `count_image` (the
   `query_image` cross-check) does **not** run C1: it was not measured inside `query_image`.
+- **C3, the crop check** (Wave 1, shipped 2026-11-29, `analysis.crop_check`, called last in `finish_count`'s photo
+  branch): on a `grounding_dino` count of 1 or 2 with `count_agreement.agree is False`, each box is cropped, LFM3 asked
+  `COUNT_CROP_CHECK_TEMPLATE` (`Lfm3OnnxBoxCounter.crop_check_reply`), and only on an explicit "NO: <other>" CLIP votes
+  (`COUNT_CROP_CHECK_CLIP_PROMPTS`); a box is dropped when the name loses. `count` = boxes kept, never more than before;
+  `count_basis` and `count_agreement` still describe the count before it; `crop_check` holds the replies. Prompts,
+  budgets and `_parse_denial` are VisionBench `step3_c3_gate.py` verbatim; parity on all 242 cached items
+  (`tests/c3_crop_check_replay.json` keeps 39). Gate: look-alike absent zero rate 43.5 -> 63.0% (CI 12.0 to 28.3),
+  present 1-2 -1.4, no present object to 0. Latency 4.36 s median when it runs, over the 3.5 s budget (accepted by
+  the user). Photos only (flat images lost presence on the screen); `count_image` does not run it; the C0 controls
+  never trigger it, so test a change on round 38, not the controls.
 - **`count_reliability`**: round 26's table for a count C1 did not make; `COUNT_RELIABILITY_LFM3` (round 33 photos,
   round 35 flat, present objects, `plan_c1_reliability.py`) for one it did.
 - **`count_agreement`**: under C1 (`analysis.fused_count_agreement`), LFM2.5's `COUNT_CHECK_COUNT` reply (reusing the
@@ -300,8 +318,11 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   counter (returns 0 for "ball", "rod"), tiling, exemplars.
 - Converting a checkpoint: safetensors deduplicates shared tensors, so restore the aliases from `__metadata__` and
   check substantive missing keys rather than trusting plausible outputs.
-- Open gaps: hard negatives (a verified-absent object counted about 7 times in 10, measured before C1) and patterned
-  objects counted part by part by LFM3 (the spotted ball).
+- Open gaps: hard negatives (a verified-absent object counted about 7 times in 10, measured before C1), patterned
+  objects counted part by part by LFM3 (the spotted ball), and **C3 zeroing a present object on a flat-looking photo**:
+  "petal" on `tests/sample.jpg` goes 1 -> 0 (LFM3 calls the flower a colour wheel, CLIP agrees). Pinned by
+  `test_count_objects_crop_check_zeroes_the_sample_flower`; the collapse-estimate test passes `lfm_check=false` to stay
+  on the detector's count. Accepted by the user 2026-11-29; a fix needs a fresh round.
 
 ### `spatial_relations`
 

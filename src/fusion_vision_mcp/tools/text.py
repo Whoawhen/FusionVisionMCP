@@ -76,8 +76,11 @@ def register(mcp: MCPServer) -> None:
         OCR missed are appended after the rest (`lfm_read`, default on). That reading uses language context, so it
         recovers words too blurred for PP-OCRv6: real-blur key phrases 51.9% -> 62.2% (heavy blur +8), TextVQA
         photos 57.4% -> 68.5%, sharp pages slightly better, text-free images still empty; about 5 s more per page
-        with text. Those lines have no box and are a model's reading, so for one that matters, check it with
-        `caption(region=...)` or `query_image`.
+        with text. Since 2026-11-29 a line counts as already read only when its words appear in a row in the OCR's
+        reading, and short lines (two characters, or a lone number such as a jersey or room number) are kept: on 154
+        fresh TextVQA questions the answer appeared 73.4% -> 78.6% of the time (8 gained, none lost), at the cost of
+        about 0.4 more lines a page and occasional exact repeats of an added line. Those lines have no box and are a
+        model's reading, so for one that matters, check it with `caption(region=...)` or `query_image`.
 
         This is the right tool for *any* text in an image: dense printed text
         and stylized, logo or low-contrast text alike. `query_image` paraphrases

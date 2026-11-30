@@ -33,6 +33,7 @@ from fusion_vision_mcp.constants import (
     COUNT_CHECK_COUNT,
     COUNT_CHECK_PRESENCE,
     COUNT_CHECK_WEAK,
+    COUNT_CROP_CHECK_CLIP_PROMPTS,
     COUNT_RANGE_FLOOR,
     COUNT_RANGE_VETO,
     COUNT_RELIABILITY_BASIS,
@@ -92,6 +93,7 @@ from fusion_vision_mcp.constants import (
     CaptionLevel,
 )
 from fusion_vision_mcp.detection_policy import execute_detection
+from fusion_vision_mcp.images import crop_region
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
 
@@ -894,6 +896,74 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
     )
 
 
+def _parse_denial(reply: str) -> tuple[bool, str]:
+    """C3's reply parsing (VisionBench `step3_c3_gate._parse_denial`, verbatim): an explicit "no" and what it named."""
+    txt = reply.strip()
+    low = txt.lower()
+    if not (low == "no" or low.startswith(("no:", "no,", "no.", "no "))):
+        return False, ""
+    rest = txt[2:].lstrip(":,. \t\n")
+    alt = rest.splitlines()[0].strip(" .\"'") if rest else ""
+    return True, alt if alt else "different object"
+
+
+def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
+    """C3 (COUNT_CROP_CHECK_TEMPLATE): drop boxes a crop check denies from a disputed photo count of 1 or 2, in place.
+
+    Runs only when Grounding DINO's path made the count, the count is 1 or 2 and `count_agreement.agree` is False.
+    Each box is cropped and LFM3-VL-2B asked whether it is `object_name`; only on an explicit "NO: <other>" does CLIP
+    vote, and the box is dropped when CLIP rates `object_name` below the other name or "something else". `count`
+    becomes the boxes kept (never more than before), with `bboxes`, `points`, `labels` and any `scores` cut to match;
+    `crop_check` records every reply. `count_agreement` and `count_basis` still describe the count before this step.
+    LFM3 unavailable: the count stands with `crop_check.skipped`. A box that cannot be cropped is kept unasked.
+    """
+    agreement = result.get("count_agreement") or {}
+    count = int(result.get("count") or 0)
+    counter = getattr(app, "box_counter", None)
+    if result.get("detector") != "grounding_dino" or count not in (1, 2) or agreement.get("agree") is not False:
+        return
+    if counter is None:
+        return
+    boxes = list(result.get("bboxes") or [])
+    checks: list[dict[str, Any]] = []
+    keep: list[int] = []
+    for i, box in enumerate(boxes):
+        try:
+            crop = crop_region(image, box)
+        except ValueError:
+            keep.append(i)
+            checks.append({"box": list(box), "note": "could not be cropped; kept"})
+            continue
+        try:
+            reply = counter.crop_check_reply(crop, object_name)
+        except (OSError, ImportError, MemoryError) as exc:  # ModelMemoryError is a MemoryError
+            logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects skips the crop check")
+            result["crop_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
+            return
+        denied, alt = _parse_denial(reply["answer"])
+        rec: dict[str, Any] = {"box": list(box), "reply": reply["answer"], "denied": denied}
+        dropped = False
+        if denied:
+            prompts = [p.format(name=object_name, alt=alt) for p in COUNT_CROP_CHECK_CLIP_PROMPTS]
+            probs = app.aesthetic.zero_shot([crop], prompts)[0]
+            dropped = bool(probs[0] < max(probs[1], probs[2]))
+            rec.update(other=alt, clip=dict(zip(prompts, (round(float(p), 4) for p in probs), strict=True)))
+        rec["dropped"] = dropped
+        checks.append(rec)
+        if not dropped:
+            keep.append(i)
+    result["crop_check"] = {"model": "LFM3-VL-2B + CLIP", "boxes": checks, "count_before": count}
+    if len(keep) == len(boxes):
+        return
+    new = min(len(keep), count)
+    kept = keep[:new]
+    for field in ("bboxes", "points", "labels", "scores"):
+        values = result.get(field)
+        if isinstance(values, list) and len(values) == len(boxes):
+            result[field] = [values[i] for i in kept]
+    result["count"] = new
+
+
 def finish_count(
     app: AppContext,
     image: Image,
@@ -936,6 +1006,7 @@ def finish_count(
                         _detector_agreement(app, image, object_name, result, reply)
                     else:
                         fused_count_agreement(app, image, object_name, result, reply)
+                    crop_check(app, image, object_name, result)
     elif lfm_check and result.get("detector") == "florence2":
         # Gate 5 (round 28): on Florence-2's count, LFM's "no" zeroes any count; nothing else changes.
         lfm_flat_check(app, image, object_name, result)
@@ -1236,15 +1307,26 @@ def _lfm_extra(app: AppContext, image: Image, text: str) -> list[dict[str, Any]]
     except (OSError, ImportError, MemoryError) as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); ocr returns PP-OCRv6's reading alone")
         return []
-    have = _alnum(text)
+    have = _words(text)
     extra = []
     for line in reply.splitlines():
         key = re.sub(r"[^0-9a-z ]+", "", line.lower()).strip()
         if not key or _LFM_NO_TEXT_RE.match(key):
             continue
-        if len(norm := _alnum(line)) >= OCR_LFM_MIN_CHARS and norm not in have:
+        norm = _alnum(line)
+        if (len(norm) >= OCR_LFM_MIN_CHARS or norm.isdigit()) and not _word_run_in(_words(line), have):
             extra.append({"text": line.strip(), "confidence": None, "box": None, "source": "lfm"})
     return extra
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[0-9a-z]+", text.lower())
+
+
+def _word_run_in(needle: list[str], haystack: list[str]) -> bool:
+    """Whether `needle` appears in `haystack` as consecutive words (VisionBench `wave0_ocr_audit._is_contiguous_subseq`)."""
+    n = len(needle)
+    return 0 < n <= len(haystack) and any(haystack[i : i + n] == needle for i in range(len(haystack) - n + 1))
 
 
 def image_type_lines(app: AppContext, images: Sequence[Image]) -> list[str]:

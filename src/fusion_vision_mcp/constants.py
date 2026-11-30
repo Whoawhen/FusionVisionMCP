@@ -128,6 +128,26 @@ LFM3_BOX_USER_TEMPLATE: Final[str] = (
     'Locate every {target} in this image. Return a JSON array of objects with "bbox_2d" and "label".'
 )
 
+#: C3 (Wave 1, shipped 2026-11-29), `count_objects`' crop check: on a photo count (Grounding DINO path, defaults) of
+#: 1 or 2 that `count_agreement` says LFM2.5 disagrees with, each box is cropped (`images.crop_region`) and LFM3-VL-2B
+#: is asked COUNT_CROP_CHECK_TEMPLATE. Only on an explicit "NO: <other>" does CLIP (COUNT_CROP_CHECK_CLIP_PROMPTS) vote,
+#: and the box is dropped when CLIP rates the asked name below the other name or "something else". Prompts, budgets and
+#: parsing are VisionBench `wave1_c3_crop_denial.py` / `step3_c3_gate.py` verbatim; changing any of them needs a fresh
+#: set. Gate (round 38, 2026-11-29, rules fixed before the run): look-alike absent objects counted 0 went 43.5 -> 63.0%
+#: (+19.5, CI 12.0 to 28.3), present 1-2 exact 89.9 -> 88.4% (one item), no present object sent to 0, C0 controls held
+#: (none triggered). It runs on ~24% of absent and ~9% of present photo counts; median 4.4 s added when it runs (the
+#: plan's 3.5 s budget was missed; the user accepted it).
+COUNT_CROP_CHECK_SYSTEM_PROMPT: Final[str] = (
+    "You verify whether a cropped object matches a requested label. Be concise."
+)
+COUNT_CROP_CHECK_TEMPLATE: Final[str] = (
+    "Is this a {name}, or a different object? If it is a {name}, reply YES. "
+    "If it is a different object, reply NO: <name of what it is>."
+)
+COUNT_CROP_CHECK_IMAGE_TOKENS: Final[int] = 256
+COUNT_CROP_CHECK_ANSWER_TOKENS: Final[int] = 32
+COUNT_CROP_CHECK_CLIP_PROMPTS: Final[tuple[str, str, str]] = ("a {name}", "a {alt}", "something else")
+
 #: `caption(region=...)`: the caller's box is widened by this share of its width and height on each side, to at
 #: least `REGION_MIN_SIDE` px each way, then clipped to the image. Exactly the crop VisionBench gate R measured
 #: (`region_inspect_gate.py`, 2026-10-15): on 528 questions about a worker-chosen region, the default caption of the
@@ -201,8 +221,14 @@ OCR_SHARPEN_MIN_CHARS: Final[int] = 3
 
 #: `ocr(lfm_read=true)`, the default: on a page where the reading above found any text, LFM2.5-VL-3B ONNX (the default
 #: caption's model) is asked OCR_LFM_PROMPT (VQA_SEED, at most OCR_LFM_MAX_NEW_TOKENS tokens), and each reply line that
-#: does not match OCR_LFM_NO_TEXT, has OCR_LFM_MIN_CHARS+ lower-case alphanumerics and is not already in the reading's
-#: is appended. A page read empty is never sent, so a text-free photo stays empty. PP-OCRv6 only. VisionBench
+#: does not match OCR_LFM_NO_TEXT, has OCR_LFM_MIN_CHARS+ lower-case alphanumerics (or is all digits) and whose words
+#: are not already a run of consecutive words in the reading is appended. A page read empty is never sent, so a
+#: text-free photo stays empty. PP-OCRv6 only.
+#: Since 2026-11-29 (Wave 1 OT0, `token_dedup_2char_or_digit`) a line is a repeat only when its words appear
+#: consecutively in the reading, not when its letters appear anywhere inside it, and 2-character and digit-only lines
+#: are kept: VisionBench `step3_ot_gate.py` (round 22 confirm, rules fixed before the run) TextVQA any-answer
+#: 73.4 -> 78.6% (+8 / -0, CI 1.9 to 9.1), every control level or better, no text-free image newly non-empty; it adds
+#: about 0.4 lines a page and lets exact repeats of an added line through (5.2% of added lines). Before that, VisionBench
 #: `ocr_blur_lfm_screen.py` (tune) then `ocr_blur_lfm_confirm.py` (2026-10-30, rules fixed before each run; confirm
 #: scored once): real-blur key phrases 51.9 -> 62.2% (+10.3, CI 6.7 to 14.3; heavy blur +8.3), Gaussian-2 photos
 #: +7.1, TextVQA 57.4 -> 68.5%, sharp lines +2.6 and phrases +3.5, no text-free image newly non-empty; median 2.7 ->
@@ -212,7 +238,7 @@ OCR_LFM_PROMPT: Final[str] = (
     "Do not describe the image. If there is no text, reply: NONE"
 )
 OCR_LFM_MAX_NEW_TOKENS: Final[int] = 512
-OCR_LFM_MIN_CHARS: Final[int] = 3
+OCR_LFM_MIN_CHARS: Final[int] = 2
 OCR_LFM_NO_TEXT: Final[str] = r"^(none|no text|there is no text|the image does not contain)"
 
 #: `caption(read_text=true)` appends at most this many words of the `ocr` engine's text.

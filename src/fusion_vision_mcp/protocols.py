@@ -135,6 +135,10 @@ class BoxCounter(Protocol):
         """The model's reply to C1's box prompt for `target`: `answer` (raw text), `hit_token_cap`, `seconds`."""
         ...
 
+    def crop_check_reply(self, crop: Image, name: str) -> dict[str, Any]:
+        """The model's reply to C3's "is this a `name`?" question about one cropped box: `answer`, `seconds`."""
+        ...
+
 
 class InstanceDetector(Protocol):
     """Represents a protocol for open-vocabulary detection that tallies instances."""

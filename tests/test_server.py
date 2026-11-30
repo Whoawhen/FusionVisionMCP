@@ -1131,10 +1131,13 @@ async def test_caption_read_text_false_returns_bare_caption(mcp_client_session: 
 
 @pytest.mark.anyio
 async def test_count_objects_adds_estimates_on_collapse(mcp_client_session: ClientSession) -> None:
-    """The documented flower: separable 'no' and an actionable outline estimate."""
+    """The documented flower: separable 'no' and an actionable outline estimate.
+
+    `lfm_check=false` keeps this on the detector's collapsed count the estimate is for: with the LFM steps on, C3's
+    crop check zeroes this flower (see `test_count_objects_crop_check_zeroes_the_sample_flower`)."""
     res = await mcp_client_session.call_tool(
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "lfm_check": False},
     )
     results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
@@ -1148,6 +1151,24 @@ async def test_count_objects_adds_estimates_on_collapse(mcp_client_session: Clie
     assert counted["estimates"]["outline"] > 1
     assert "basis" in counted["estimates"]
     assert "estimates" not in counted or counted["count"] == 1
+
+
+@pytest.mark.anyio
+async def test_count_objects_crop_check_zeroes_the_sample_flower(mcp_client_session: ClientSession) -> None:
+    """A known C3 failure, pinned so it stays visible (2026-11-29, the user's decision): the synthetic flower's one
+    "petal" box is disputed (LFM2.5 counts about 12), LFM3 calls the crop a colour wheel, CLIP agrees, and a present
+    object goes to 0. Round 38's 114 real present photos never did this; this flat-looking rosette does. If a change
+    makes this keep the petal, that is a fix: update this test and CLAUDE.md's open gaps."""
+    res = await mcp_client_session.call_tool(
+        "count_objects",
+        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+    )
+    counted = json.loads(cast(TextContent, res.content[0]).text)
+
+    assert not res.is_error
+    assert counted["count"] == 0 and counted["bboxes"] == []
+    check = counted["crop_check"]
+    assert check["count_before"] == 1 and [b["dropped"] for b in check["boxes"]] == [True]
 
 
 @pytest.mark.anyio

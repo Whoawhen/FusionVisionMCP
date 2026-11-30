@@ -1,0 +1,340 @@
+[
+  {
+    "uid": "lines|s77da3a3abb#lines",
+    "reading": "[A] AFNI: tmp/LRtap/mdeft3d_01+ori\n[A] AFNI: tmp/LRtap/m \nColr\n[order:\nRAI=DICOM]\nOriginal\nView\nSwap\n39.\n,500\nmm\nAC-PC Aligned\nNorm\ny\n45.500\n31.\n,500\nmm\nmm\nTalairach\nView\nXhairs\nMulti\n+X\nDefine\nMarkers\nColor\ngreen\nSee\nMarkers\nGap\n5\nWrap\nIndex\nDef\nine\nOver\nLay\nSee\nOverLay\nAxial\nImage\nGraph\nDefine\nDatamode\nSagittal\nImage\nGraph\ncrop\nCoronal\nImage\nGraph\nSwitch\nSession\nSwitch\nUnderLay\nNew\nViews\nSwitch\nOverLay\n141\nBHel\ndone\nControl\nSurface\nleft=Right\nfloat\n[2%-98%]\nDisp\nSav1.ppm\nMont\nDone\nRec\n[A] AFNI: tmp/LRtap/mdeft3d_01+ori\n[A] AFNI: tmp/LRtap/m\nColr\nColr\nSwap\nSwap\nNorm\nNorm\nC\nb\ng\n6\n135\ncrop\n159\ncrop\nDisp\nSav1+ppm\nMont\nDone\nRec\nfloat\n2%-98%]\nDisp\nSav1+ppm\nMont\nDone\nRec\n38%]\nBHelp",
+    "reply": "[A] AFNI: http://lptrap.mdefelf.3d .01-ori\n\n[Original View]\n\nx = -39.500 mm [R]\ny = 31.500 mm [Y]\nz = 45.500 mm [Z]\n\nMulti\n\nColor\n\nGap\n\nIndex\n\nAxial\n\nSagittal\n\nCoronal\n\nNew\n\nBHhelp\n\nV views\n\ndone\n\nDefine Markers\n\nSee Markers\n\nDefine Overlay\n\nSee Overlay\n\nDefine Datamode\n\nSwitch Session\n\nSwitch Underlay\n\nSwitch Overlay\n\nControl Surface\n\n[A] AFNI: http/LtRap.m\n\nleft=Right float (22-38%)\n\nSave/pw\n\nDone\n\nRec\n\n[A] AFNI: http/LtRap.mdefelf.3d .01-ori\n\n[Color Swap]\n\n[Snap]\n\n[Disp]\n\n[Save.pw]\n\n[Mont]\n\n[Reel]\n\n[Flot (22-36%)]\n\nDone\n\nRec",
+    "added": [
+      "[A] AFNI: http://lptrap.mdefelf.3d .01-ori",
+      "x = -39.500 mm [R]",
+      "y = 31.500 mm [Y]",
+      "z = 45.500 mm [Z]",
+      "BHhelp",
+      "V views",
+      "Define Overlay",
+      "[A] AFNI: http/LtRap.m",
+      "left=Right float (22-38%)",
+      "Save/pw",
+      "[A] AFNI: http/LtRap.mdefelf.3d .01-ori",
+      "[Color Swap]",
+      "[Snap]",
+      "[Save.pw]",
+      "[Reel]",
+      "[Flot (22-36%)]"
+    ]
+  },
+  {
+    "uid": "lines|s7a3d27aa31#lines",
+    "reading": "EliteneaBiscuit\nMANUFACTURED BY-\nPACIFIC COAST BISCIUT CO.\nElite TeaBiscuit\nElifeneaBiscuit\nMANUTACTURED BY-\nLliteTeaBiscuit",
+    "reply": "Elite Tea Biscuit\nMANUFACTURED BY\nPACIFIC COAST BISCUIT CO.\nElite Tea Biscuit",
+    "added": [
+      "Elite Tea Biscuit",
+      "PACIFIC COAST BISCUIT CO.",
+      "Elite Tea Biscuit"
+    ]
+  },
+  {
+    "uid": "lines|s98f175864f#lines",
+    "reading": "atu\nICS CONIAINS PHLNYLALA\nitlon\nFrolsul\nCOMPANY, CHICAGG E\nakb48\n26670\nORGANIC\nCHOCOLATE\nFUSION\nALLYFLAV\nblann\nin protective edges\n28 PIECES\nbeeren\nes\nOCOLATE\nNET WT 4.67 OZ (132 g)\nntp\u00fcrce\nlatu\nICS:CONTAINS PHLNYLALA\n38% Cacao\nCAGOEI\n227\nit protective edges\nmimiptpirce",
+    "reply": "NO\nORIGINAL\nNUTRITION\n1324\nBLACKBERRY\nBANANA\nPEACH\nAKD48\nORGANIC\nCHOCOLATE\nFUSION\nMILK",
+    "added": [
+      "NO",
+      "ORIGINAL",
+      "NUTRITION",
+      "1324",
+      "BLACKBERRY",
+      "BANANA",
+      "PEACH",
+      "AKD48",
+      "MILK"
+    ]
+  },
+  {
+    "uid": "lines|sad761ca04b#lines",
+    "reading": "CARTONNAGES,IMPRESSIONS,EDITIONS\nEtabliffements\nT\u00c9L.TURBIGO 6660 \nBER\u010cERON\nCHEQUES POST. PARIS 234-12\n\u00d7 PARIS\nREG DU COMMERCE SEINE 182 759\nsoci\u00e9t\u00e9 anonyme\nICHTREGISTHE SUPP\nTOTAL\n14654\n14634\n20\n7. RUE DEBRAQUE PARIS 3\nBorgeron\nMaison de Rabelais\nMonsiour AVRIL\nPftissorio\nLANGE\n19\n7600-A\nLANGEAIS\n(I.&.L)\nGUANTITES\nD\u00c9SIGNATIONS\nDOIT\n301\n500\nK\u00b0\nI67\n26\nSaos ronds avoo griffe\n69\n75\n18525\n1794\n1\ncarton Ns ( sans d\u00e9bit)\n14319\n315\nEnvoi do co jour an colis potal.\nI4634\nsens autre uiis.\nTAXES PER\u00c7UES L\nGenealogiel7\nwww.delcampe.net\nGenealogie17\nwww.delcampe.net\nGenealogie17\nwww.delcampe.net\nEtablisfements\nBERGERON\nT\u00c9L TURBIGO 66-6O G\nX PARIS\nREG DU COHMERCE SEINE 182 759\nsociet\u00e9 anonyme\n7 RUE DE BRAQUE PARIS 37\nPans le 2 D\u00e1combro 1902\n14656\nNonsiour AVRIL\nP\u00fctissorio\n(1.k.L)\nSaos ronds avoo griffo\nI57\n12525\n490\ngarton Ns (sans d\u00f3bit)\nfraisde port\n325",
+    "reply": "CARTONNAGES, IMPRESSIONS, EDITIONS\n\nEstablissements BERGERON\n\nSOCIETE anonyme\n\n7 RUE de BRAQUE PARIS 3e\n\nCHEQUES POST. PARIS 234-12\n\nREG. DU COMMERCE SERIE 183 739\n\nMontreur AVR II.\n\nPETISSERIE\n\nMaison de Reboulais\n\nLANGEAIS (I.R.L.)\n\nTEL TURIGO 66-60 SAUDES\n\nRECEP\n\nD\u00e9p\u00f4t\n\nN\u00b0 185\n\nMoment de livraison\n\nJour\n\nDate\n\nSP 301\n\nQTE 490\n\nB\n\nDESIGNATIONS\n\nLA M\u00c8CHE\n\nDOIT\n\nSess ronde avec griffe\n\nSeas\n\n1 carton N\u00b0s ( sans d\u00e9bit)\n\nFrais de port\n\nEnvoi de ce jour en colis postal.\n\nTAXES PERQUIS sous le n\u00b0 201\n\nwww.delcampe.net",
+    "added": [
+      "Establissements BERGERON",
+      "SOCIETE anonyme",
+      "7 RUE de BRAQUE PARIS 3e",
+      "REG. DU COMMERCE SERIE 183 739",
+      "Montreur AVR II.",
+      "PETISSERIE",
+      "Maison de Reboulais",
+      "LANGEAIS (I.R.L.)",
+      "TEL TURIGO 66-60 SAUDES",
+      "RECEP",
+      "D\u00e9p\u00f4t",
+      "N\u00b0 185",
+      "Moment de livraison",
+      "Date",
+      "SP 301",
+      "QTE 490",
+      "DESIGNATIONS",
+      "LA M\u00c8CHE",
+      "Sess ronde avec griffe",
+      "Seas",
+      "1 carton N\u00b0s ( sans d\u00e9bit)",
+      "Frais de port",
+      "Envoi de ce jour en colis postal.",
+      "TAXES PERQUIS sous le n\u00b0 201"
+    ]
+  },
+  {
+    "uid": "lines|scb1dc300d7#lines",
+    "reading": "LEVEL\n265\nHM/H\n11638.16\n184",
+    "reply": "0\nGAME OVER\nLEVEL 5\n999/1\n165 MM/H",
+    "added": [
+      "0",
+      "GAME OVER",
+      "LEVEL 5",
+      "999/1",
+      "165 MM/H"
+    ]
+  },
+  {
+    "uid": "lines|sd2126004d8#lines",
+    "reading": "\u5ddd\n2048\nSCORE\nBEST\n38690643869064\nPractice mode: you have option to undo your last move.\nRESTART\nUNDO\n8\n16\n32\n512\n256\n128\n64\n10242048\n4096\n8192\n131072655363276816384",
+    "reply": "2048\nSCORE 3869064 BEST 3869064\nPractice mode: you have option to undo your last move.\nRESTART\nUNDO\n4 8 16 32\n512 256 128 64\n1024 2048 4096 8192\n13107265536 32768 16384",
+    "added": [
+      "SCORE 3869064 BEST 3869064",
+      "4 8 16 32",
+      "1024 2048 4096 8192",
+      "13107265536 32768 16384"
+    ]
+  },
+  {
+    "uid": "lines|sf3b347dd09#lines",
+    "reading": "BANK FOR INTERNATIONAL SETTLEMENTS\nTable A6.2-S\nBanks' cross-border positions on residents of Romania\nOutstanding at end-June 2022, in millions of US dollars\nRomania\nClaims\nLiabilities\nQ2 2022\nAll sectors\nOf which: non-banks\nAll sectors\nOf which: non-banks\nAll\nOf which: loans and\nAll\nOf which: loans and\nAll\nOf which: loans and\nAll\nOf which: loans and\ninstruments\ndeposits\ninstruments\ndeposits\ninstruments\ndeposits\ninstruments\ndeposits\nCross-border positions\n23,311\n11,916\n12,387\n7,971\n12,410\n11,547\n3,287\n3,023\nBy location of banking office\nAustralia\n2\n2\n1\n1\n14\n14\n8\n8\nAustria\n7,245\n2,803\n3,736\n2,413\n1,276\n866\n466\n341\nBelgium\n533\n249\n505\n222\n171\n170\n51\n51\nBrazil\nCanada\n3\n3\n2\n2\n25\n23\n15\n13\nChile\n0\n0\n0\n0\n0\n0\n0\n0\nChinese Taipei\n12\n5\n7\n0\n1\n1\n0\n0\nDenmark\n12\n10\n10\n8\n65\n65\n61\n60\nFinland\n17\n2\n16\n1\n2\n2\n2\n2\nFrance\n3,631\n1,914\n964\n664\n1,499\n1,266\n173\n173\nGermany\n1,994\n1\n1\n1\n1,306\n1\n1\n1\nGreece\n1,476\n1,320\n976\n819\n219\n219\n28\n28\nGuernsey\n0\n0\n0\n0\n0\n0\n0\n0\nHong Kong SAR\n18\n6\n14\n2\n28\n17\n28\n17\nIreland\n416\n241\n136\n128\n358\n320\n11\n11\nIsle of Man\n\u2026\n\u2026\n5\n5\n5\n5\nItaly\n3,200\n1,625\n1,186\n735\n2,044\n2,038\n136\n136\n297\n1\n297\n1\n6\n1\n1\n1\nJersey\n\u2026\n\u2026\n\u2026\n17\n17\n17\n17\nKorea\n86\n86\n78\n78\n0\n0\n0\n0\nLuxembourg\n910\n887\n831\n808\n145\n145\n141\n141\nMacao SAR\n\u2026\n\u2026\n\u2026\n0\n0\n0\n0\nMexico\nNetherlands\n2,360\n1,235\n972\n864\n1\n1\n1\n1\nPhilippines\n0\n0\n0\n0\nSouth Africa\n1\n1\n1\n1\nSpain\n150\n53\n134\n36\n224\n219\n93\nSweden\n7\n7\n4\n4\n112\n108\n8\n5\nSwitzerland\n247\n220\n234\n207\n690\n586\n613\n509\nUnited Kingdom\n346\n230\n262\n150\n219\n219\n133\n133\nUnited States\n\u2026\n\u2026\n330\n330\n119\n119\nSource: BIS Statistics Explorer (http://stats.bis.org/statx/)\nPrinted on: 17/12/2022 09:47\nJaddan\n609\n069",
+    "reply": "Bank's cross-border positions on residents of Romania\n\nOutstanding on cross-border positions of US dollars\n\nTable 6.03\n\n| issuance | Q2 2022 | All sectors | Claims | Liabilities |\n| --- | --- | --- | --- | --- |\n| | | All sectors | Of which: non-banks | | |\n| | | by instrument | of credit, loans and deposits | of which, loans and deposits | | |\n| Cross-border positions | | | | | | |\n| By location of banking office | | | | | | |\n| Australia | 0 | - | 1,394 | 12,307 | 7,937 | 14,410 | 14,647 | 3,087 | 8 |\n| Austria | 7,245 | 2,803 | - | - | 2,413 | 1,276 | 866 | 466 | 341 |\n| Belgium | 0 | 249 | 0 | - | 0 | 11 | 170 | 51 | - |\n| Brazil | 0 | - | 246 | 500 | 222 | 171 | - | - | 1 |\n| Canada | - | 0 | - | - | - | 20 | 22 | 0 | - |\n| Chile | 0 | - | 0 | 0 | - | 0 | 0 | 0 | 0 |\n| Chinese Taipei | 12 | 5 | 7 | 0 | 0 | 1 | 1 | 0 | - |\n| Denmark | 12 | 10 | 0 | 0 | 0 | 60 | 0 | 61 | 60 |\n| Finland | 17 | 2 | 95 | - | 4 | 2 | 2 | 2 | 2 |\n| France | 3,631 | 1,595 | 956 | 664 | 1,059 | 3,296 | 2,396 | 173 | - |\n| Germany | 1,594 | 1 | - | 1 | 1 | 0 | - | 1 | - |\n| Hungary | 1,495 | 0 | 0 | 810 | 30 | 219 | 210 | 0 | 0 |\n| Germany SAR | 0 | - | 0 | - | 0 | - | 0 |",
+    "added": [
+      "Bank's cross-border positions on residents of Romania",
+      "Outstanding on cross-border positions of US dollars",
+      "Table 6.03",
+      "| issuance | Q2 2022 | All sectors | Claims | Liabilities |",
+      "| | | by instrument | of credit, loans and deposits | of which, loans and deposits | | |",
+      "| Australia | 0 | - | 1,394 | 12,307 | 7,937 | 14,410 | 14,647 | 3,087 | 8 |",
+      "| Austria | 7,245 | 2,803 | - | - | 2,413 | 1,276 | 866 | 466 | 341 |",
+      "| Belgium | 0 | 249 | 0 | - | 0 | 11 | 170 | 51 | - |",
+      "| Brazil | 0 | - | 246 | 500 | 222 | 171 | - | - | 1 |",
+      "| Canada | - | 0 | - | - | - | 20 | 22 | 0 | - |",
+      "| Chinese Taipei | 12 | 5 | 7 | 0 | 0 | 1 | 1 | 0 | - |",
+      "| Denmark | 12 | 10 | 0 | 0 | 0 | 60 | 0 | 61 | 60 |",
+      "| Finland | 17 | 2 | 95 | - | 4 | 2 | 2 | 2 | 2 |",
+      "| France | 3,631 | 1,595 | 956 | 664 | 1,059 | 3,296 | 2,396 | 173 | - |",
+      "| Germany | 1,594 | 1 | - | 1 | 1 | 0 | - | 1 | - |",
+      "| Hungary | 1,495 | 0 | 0 | 810 | 30 | 219 | 210 | 0 | 0 |",
+      "| Germany SAR | 0 | - | 0 | - | 0 | - | 0 |"
+    ]
+  },
+  {
+    "uid": "lines|sf456cbcf06#lines",
+    "reading": "1\nDATE\nSERVICE TOUR\nCARD\nNO.\nCONTRACT NUMBER\nDAY MO.\nACCEPTANCE\nYR.\nMODEL\nSERIAL NUMBER\nX: DATE OF\nACTION\nNUMBER\nOF TOUR\nOF TOUR\nX: DATE\nX:\nCARD\nREPORTING CUSTODIAN\nCONT.\nCUST.\nSTATUS\nACTION\nCODE\nCONTROL\nINVENTORY\nY: DATE OF\nMO.YR.\nY: AGE IN\nY: ACCUMU-\nLATED HRS.\nY: ACCUMU-\nLATED HRS.\nSINCE\nY: HOURS FLOWN LAST\nTHREE MONTHS\nNAME\nLOCATION\nCODE\nDAY\nMO.\nYR.\nMONTHS\nIN TOUR\nACCEPTANCE\n1\n2\n3\nReproduction\n50- 33749\nAIR CRAFT HIST ORY CARD OPNAV-50-157 5-50",
+    "reply": "1\nCARD NO.\nCONTRACT NUMBER\nDAY\nMO.\nYR.\nACCEPTANCE\nMODEL\nSERIAL NUMBER\nDATE\nK-DATE OF ACTION\nSERVICE TOUR\nNUMBER\nX-MO.\nYD.\nK. OF TOUR\nMONTHS\nIN TOUR\nY. ACCUMULATED HRS.\nLATED HRS.\nYEARS\nYE. AGE IN\nACCEPTANCE\nHOURS FLOWN LAST THREE MONTHS\n3",
+    "added": [
+      "K-DATE OF ACTION",
+      "X-MO.",
+      "YD.",
+      "K. OF TOUR",
+      "Y. ACCUMULATED HRS.",
+      "YEARS",
+      "YE. AGE IN"
+    ]
+  },
+  {
+    "uid": "p11_text|s23d6edeed7#p11_text",
+    "reading": "16 M\u00fcnzen\n0:5132\n24\nZiel",
+    "reply": "0:51 32\n16 M\u00fcnchen\n24 Ziel",
+    "added": [
+      "0:51 32",
+      "16 M\u00fcnchen"
+    ]
+  },
+  {
+    "uid": "p11_text|s2cb3907ef5#p11_text",
+    "reading": "100\nMart\n99 John\nStreet\n29\nFulton Street\nSubstation\ntret\nucks\nBusc\nStreet\nJewel\nSt. Margaret's\nPlatt Street\nHouse\nPearl Street\n250 Water\nJohn Street\nStreet\nCliff Street\nMasjid\nManhattan\nPearl Street\n90 John\nGold Street\nStreet\n40\n\u5f00\n\u767d\nWaterS\nSean\nInsurance\nTD.Bank\nChu\nine\nFelice\nTwo\n7 Platt\nStreet\nJohn Street\nBuilding\nNon P\u00e4rking\n243\n1\n16\nJohn\nStreet\ntreet\nSt\non\n220\nBeekman Street\n227\n233\nInsti\nSubway\n130\nGolden\nPlatt Street\nPear\n83\n12\nHill Plaza\n116 John\ncali\nGold Street\n2\nHarry's\nItalian\nGolden\nWuish\n\u6b63\n\u6b63\nStreet\nCalrMe\nPasta\n200\n\u65e5\nWater Street\nBowne\n213\n133\n\u2191\n136\n138\n220\n& Co\nOsteria\n\u6b63\nPearl Street\nJohn Street\n\u65e5\n23\nStationers\n208-Tdel Porto\n222\n182\nBurling\nSlip\n205\n\u2190Beekman Str\n42\nBond Vet\nMaiden Lane\n211\n203\n90\n\u2190Pearl Street\n214\n10 Corso\nWater Street\nOne\nCobble\n&\nFront Street\nComo\nCafe\nPearl Diner\nSeaport\nFulton Street\nJust Salad\nPlaza\nPearl Street\n11\nDunkin'\nJohn Street\n100 Chipotle\nWater\nFletcher Street\n160\nFront Street\nDFBK\niPic Theaters\nMaiden Lane\nStreet\n12\nP\nPlaza\nWater Street\nFlavors\n8\nFD\nDill & Parsley\n\u53ef\nBurling Slip\n165\n167\n6\n4\nSouth Street\n\u767d\n175\nPure Barre\n175\n171\nT-Mobile\n80\n2\n162\nJohn Street\nP\n80\n8\nChopt\nStarbucks\nFront Street\nEdison\nFulton\nMaiden Lane\nParkFast\nStall-Market\nDig\niC Consult\n\u65e5\n60\nFletcher Street  Fletcher Street\n165\nFDR Drive\nAmericas\n170\nPine Street\nLLC\nWater Street\n135\n\u6b63\n\u6b63\n163\n85\nSouth\nWall\nStreet\nStreet\nMaiden Lane\nAC Hotel\nSeaport\nPlaza\n82\nPier 16\nCafe Water\nPine Street\n80\nSouth Street\nTickets\n\u6b63\n161\n78\nFDR Drive\nl Indigo\nFedEx\nOffice\n133\n180 Maiden\n180\nAm\nWater Street\n100\nPine Street\nLane\nWavertree\nPier 16\nVerizon\n75\nEast River Esplanade\n\u5f00\nCob\n90\nFDR Drive\nFi\n50\nFuku\n71\nSouth Street\neet\nJeweli\n111\nTO.Bank\n111\nMon P\u00e4kking\n208-del Porto\nLoco Coto\nFedx\nP6-119",
+    "reply": "116 John Street\nBurling Slip",
+    "added": [
+      "116 John Street"
+    ]
+  },
+  {
+    "uid": "p11_text|s3398d7cddf#p11_text",
+    "reading": "TABAR",
+    "reply": "LA\nTABAR",
+    "added": [
+      "LA"
+    ]
+  },
+  {
+    "uid": "p11_text|s3e42cba40d#p11_text",
+    "reading": "eHST\nHome\nSearch\nUser Guides\n\u2606\nFEEDBACK\nesa\nObservations (398)\nProposals (5)\nPublications (12)\nSearch History:\ntarget=lagoon nebula,radius=0.05, data_\ntype=s.\nJ2000\n18 03 43.554 -24 22 46.31\nFoV: 3.1' X 1.1'\nDSS2 color\nSci. Mode\nEn\nFeedback\n\u54c1\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\nB\n\u53e3\n\u53e3\n\u53e3\nSearch...\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n247\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u54c1\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n000\n\u53e3\n\u54c1\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u54c1\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u25a0\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nD\n\u53e3\n\u53e3\n\u54c1\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u5415\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nImageOpacity\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u5c6f\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n0.272\n\u53e3\nJS9 Display (hst_15449_13_wfc3 uvis_total_idry13-W2)\nFile\nHelp\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nEdt\n18:03:40.840 -24:21:17.92 (FK5)\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nView\n\u53e3\n\u54c1\n\u4e2d\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nZoom\n\u53e3\n\u53e3\n\u53e3\n\u65e5\nScale\n\u53e3\n\u53e3\n\u540d\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u54c1\nColor\n\u53e3\n\u53e3\n3104.500 3267.500 (physical)\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nRegions\n\u53e3\n\u54c1\n\u53e3\n\u53e3\n\u53e3\n\u53e3\nWCS\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\nAnalysis\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u65e5\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n<>\n\u53e3\nHSC v3.\n\u53e3\n\u53e3\nGaia DR3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\n\u53e3\neesa\nALADin\n\u65e5\nObservation ID\nPreview\nJS9\n\u2191\nTarget\nRA (deg)\nDec (deg)\nInstrument Name\nType\nCal. Level\nfilter column...\nfilter colur\nMin\nMax\nMin\nMax\nfilter column...\nfilter cc\nfilter column..\nhst_15449_12_wfc3_uvis_f547m_idry12ng\nM8\n270.91132965371935\n-24.39943804826892\nWFC3/UVIS\nHAP\n2\n\u2295 hst\n15449\n14_wfc3\n3_uvis_f502n_idry14\nM8\n270.92096006128435\n-24.382221192398244\nWFC3/UVIS\nHAP\n3\n\u2295 hst\n10547\n08\nacs\nhrc\ntotal\nj9fh08\nHERSCHEL-\n270.9175077963931\n-24.37857889932789\nACS/HRC\n0.2\n0.3\n0.5\n0.7\n00\n1.0\n1.2\n1.4\n1.6\nHAP\n3\nmagma\n12%\nlinear (-0.01,1.75)\nFK5\ndata[SCI]\n\u2295 hst_\n15449\n12\nwfc3\nuvis\nf547m_\n_idry12\nM8\n270.92096006128435\n-24.382221192398244\nWFC3/UVIS\nHAP\n3\n154\nwfo3\nuuie\nf547\n\u65e5\nM8\n270\n92096006128435\n38222\n119238244\n3/LMIS\nADE\n581\n15\nHAD\n2\nRegle\nEdit\nVlew\nlons\nHSC v3.1\n15440\n-24 382221102308244\nWEC3ALVIS\nYDEND=581\nhet\n15440\nidnr13\nADERTI\nIDI",
+    "reply": "N HST\nObservations (236)\nProposals (235)\nPublications (12)\nSearch\nUser Guides\nFEEDBACK\nSearch History\nesa\nNONE",
+    "added": [
+      "N HST",
+      "Observations (236)",
+      "Proposals (235)"
+    ]
+  },
+  {
+    "uid": "p11_text|s494de5a1ba#p11_text",
+    "reading": "25\nM\u00fcnzen\n1:1127\n85\nZiel",
+    "reply": "1:11 27\n25\nM\u00fcnzen\n85\nZiel",
+    "added": [
+      "1:11 27"
+    ]
+  },
+  {
+    "uid": "p11_text|s51506b3e8f#p11_text",
+    "reading": "ACKNOWLEDGMENT OFGIFT\nTHE BLANK\nMUSEUM OF ART\nBLANK\nTHE TRUSTEES OF\nTHE BLANK MUSEUM\nOF ART GRATEFULLY\nACCEPT THE\nWHICH..\nHas KINDlY. GIvEN To\nTHE MUSEUM.\nSECRETARY.",
+    "reply": "ACKNOWLEDGMENT OF GIFT\n\nTHE BLANK MUSEUM OF ART BLANK\n\nTHE TRUSTEES OF THE BLANK MUSEUM OF ART GRATEFULLY ACCEPT THE\n\nWHICH\n\nHAS KINDLY GIVEN TO THE MUSEUM.\n\nSECRETARY.",
+    "added": [
+      "ACKNOWLEDGMENT OF GIFT"
+    ]
+  },
+  {
+    "uid": "p11_text|s59a05cc8d3#p11_text",
+    "reading": "CLEMENS\nDE\nETATISTIO\n Cartography Asscite, David Rumsey Collection\nELEMENS\ntography Assoclates, David Rumsey",
+    "reply": "HENRY\nOF\nMARLBOROUGH",
+    "added": [
+      "HENRY",
+      "OF",
+      "MARLBOROUGH"
+    ]
+  },
+  {
+    "uid": "p11_text|s69223b1747#p11_text",
+    "reading": "40,83\n40,01\n,8\n2,1\n1,8\n1,18\n0,95\n0,87\n0,86\n0,85\nSocialist Party of Albania\n\u2013\n Democratic Party\nSocialist Movement for Integration\n Republican Party\nSocial Democratic Party\nParty Union for Human Right\nParty for Justice and Integration\n G99\nDemochristian Party\nAgrarian Ambientalist Party",
+    "reply": "40,83\n40,01\n4,8\n2,1\n1,8\n1,18\n0,95\n0,87\n0,86\n0,85\nSocialist Party of Albania\nSocialist Movement for Integration\nRepublican Party\nSocial Democratic Party\nParty for Justice and Integration\nDemochristian Party\nDemocratic Party\nParty Union for Human Right\nG99\nAgrarian Ambientalist Party",
+    "added": [
+      "4,8"
+    ]
+  },
+  {
+    "uid": "p11_text|s77da3a3abb#p11_text",
+    "reading": "[A] AFNI: tmp/LRtap/mdeft3d_01+ori\n[A] AFNI: tmp/LRtap/m \nColr\n[order:\nRAI=DICOM]\nOriginal\nView\nSwap\n39.\n,500\nmm\nAC-PC Aligned\nNorm\ny\n45.500\n31.\n,500\nmm\nmm\nTalairach\nView\nXhairs\nMulti\n+X\nDefine\nMarkers\nColor\ngreen\nSee\nMarkers\nGap\n5\nWrap\nIndex\nDef\nine\nOver\nLay\nSee\nOverLay\nAxial\nImage\nGraph\nDefine\nDatamode\nSagittal\nImage\nGraph\ncrop\nCoronal\nImage\nGraph\nSwitch\nSession\nSwitch\nUnderLay\nNew\nViews\nSwitch\nOverLay\n141\nBHel\ndone\nControl\nSurface\nleft=Right\nfloat\n[2%-98%]\nDisp\nSav1.ppm\nMont\nDone\nRec\n[A] AFNI: tmp/LRtap/mdeft3d_01+ori\n[A] AFNI: tmp/LRtap/m\nColr\nColr\nSwap\nSwap\nNorm\nNorm\nC\nb\ng\n6\n135\ncrop\n159\ncrop\nDisp\nSav1+ppm\nMont\nDone\nRec\nfloat\n2%-98%]\nDisp\nSav1+ppm\nMont\nDone\nRec\n38%]\nBHelp",
+    "reply": "[A] AFNI: http://lptrap.mdefelf.3d .01-ori\n\n[Original View]\n\nx = -39.500 mm [R]\ny = 31.500 mm [Y]\nz = 45.500 mm [Z]\n\nMulti\n\nColor\n\nGap\n\nIndex\n\nAxial\n\nSagittal\n\nCoronal\n\nNew\n\nBHhelp\n\nV views\n\ndone\n\nDefine Markers\n\nSee Markers\n\nDefine Overlay\n\nSee Overlay\n\nDefine Datamode\n\nSwitch Session\n\nSwitch Underlay\n\nSwitch Overlay\n\nControl Surface\n\n[A] AFNI: http/LtRap.m\n\nleft=Right float (22-38%)\n\nSave/pw\n\nDone\n\nRec\n\n[A] AFNI: http/LtRap.mdefelf.3d .01-ori\n\n[Color Swap]\n\n[Snap]\n\n[Disp]\n\n[Save.pw]\n\n[Mont]\n\n[Reel]\n\n[Flot (22-36%)]\n\nDone\n\nRec",
+    "added": [
+      "[A] AFNI: http://lptrap.mdefelf.3d .01-ori",
+      "x = -39.500 mm [R]",
+      "y = 31.500 mm [Y]",
+      "z = 45.500 mm [Z]",
+      "BHhelp",
+      "V views",
+      "Define Overlay",
+      "[A] AFNI: http/LtRap.m",
+      "left=Right float (22-38%)",
+      "Save/pw",
+      "[A] AFNI: http/LtRap.mdefelf.3d .01-ori",
+      "[Color Swap]",
+      "[Snap]",
+      "[Save.pw]",
+      "[Reel]",
+      "[Flot (22-36%)]"
+    ]
+  },
+  {
+    "uid": "p11_text|s78e0e49c64#p11_text",
+    "reading": "SuperTuxKart\n\u25a1\nFPSt48/60/62-0KTris,Ping:0ms\nTrainAndBus@stk\nSUPSR\nSTK\n8\n8\nADDONS\nStory Mode\nSingleplayer\nSplitscreenMultiplayer\nOnline\nwest add-ontrack: Palm Mountain +++ Newest add-onkart: Penny +++ Latest post on https://blog.supe\nFPSh48/G0/G2-DKTris,Ping:0ms\nSIUPSR",
+    "reply": "SuperTuxKart\nTrainAndBus@stk\nStory Mode\nSingleplayer\nSplitscreen Multiplayer\nOnline\nAddOn\nwest add-on:track-PalmMountain +++ Newest add-on:kart-Penny +++ Latest post on https://blog.super\n?",
+    "added": [
+      "Splitscreen Multiplayer",
+      "AddOn",
+      "west add-on:track-PalmMountain +++ Newest add-on:kart-Penny +++ Latest post on https://blog.super"
+    ]
+  },
+  {
+    "uid": "p11_text|s7a3d27aa31#p11_text",
+    "reading": "EliteneaBiscuit\nMANUFACTURED BY-\nPACIFIC COAST BISCIUT CO.\nElite TeaBiscuit\nElifeneaBiscuit\nMANUTACTURED BY-\nLliteTeaBiscuit",
+    "reply": "Elite Tea Biscuit\nMANUFACTURED BY\nPACIFIC COAST BISCUIT CO.\nElite Tea Biscuit",
+    "added": [
+      "Elite Tea Biscuit",
+      "PACIFIC COAST BISCUIT CO.",
+      "Elite Tea Biscuit"
+    ]
+  },
+  {
+    "uid": "p11_text|s7bcda28952#p11_text",
+    "reading": "OpenTTD 14.1\nOPENTTD\nOpenTTD 14.1\n\u65b0\u3057\u3044\u30b2\u30fc\u30e0\n\u30ed\u30fc\u30c9\n\u30b7\u30ca\u30ea\u30aa\u3092\u30d7\u30ec\u30a4\n\u30cf\u30a4\u30c8\u30de\u30c3\u30d7\u3092\u30d7\u30ec\u30a4\n\u30b7\u30ca\u30ea\u30aa\u30a8\u30c7\u30a3\u30bf\n\u30de\u30eb\u30c1\u30d7\u30ec\u30a4\u30e4\u30fc\u30b2\u30fc\u30e0\n\u57fa\u672c\u8a2d\u5b9a\n\u8a2d\u5b9a\nAI\u8a2d\u5b9a\n\u30b2\u30fc\u30e0\u30b9\u30af\u30ea\u30d7\u30c8\u8a2d\u5b9a\n\u30aa\u30f3\u30e9\u30a4\u30f3\u30b3\u30f3\u30c6\u30f3\u30c4\u306e\u78ba\u8a8d\nNewGRF\u306e\u8a2d\u5b9a\nHelp & Manuals\n\u30cf\u30a4\u30b9\u30b3\u30a2\n\u7d42\u4e86",
+    "reply": "OPEN TTD\n\nNewTTD 1.0.1",
+    "added": [
+      "OPEN TTD",
+      "NewTTD 1.0.1"
+    ]
+  },
+  {
+    "uid": "r22_confirm|r22|r22_0575ba5a0f293756/q0",
+    "reading": "ONE WAY\nThis KRONNEWS\nvan stops for\nBreaking News.\n5R96672\nKRON4.COM\nTHis KRON CJNEWS\nBceaking Nwws.",
+    "reply": "ONE WAY\n\nThis KRON4 NEWS van stops for Breaking News.\n\nKRON4.COM",
+    "added": [
+      "This KRON4 NEWS van stops for Breaking News."
+    ]
+  },
+  {
+    "uid": "lines|se0fa398abe#lines",
+    "reading": "TRAFFIC\nCALMED\nAREA\nSPEED\nLIMIT\nSTRICTLY\nENFORCED",
+    "reply": "TRAFFIC\nCALMED\nAREA\nSPEED\nLIMIT\nSTRICTLY\nENFORCED",
+    "added": []
+  },
+  {
+    "uid": "p11_text|s5c159897b1#p11_text",
+    "reading": "Evolution of the 1997-98 El Ni\u00f1o\nHeight Anomaly\nSea Surface\nTemperature Anomaly\nSea Surface\nat Depth\nAnomaly at Depth\nTemperature Comparison\nSea Surface\nHeight, Temperature\nSea Surface\nSea Surface\nHeight and\nand Wind Anomalies\nTemperature Anomalies\nMarch 1997\nApril 1997\nMay 1997\nJune 1997\nJuly 1997\nAugust 1997\nOctober 1997\nDecember 1997\nApril 1998\nMay 1998\nJune 1998\nJuly 1998\nAugust 1998\nSea Surface Height Anomaly shows the difference in sea level compared to a normal year. \u2022 Sea Surface Temperature Anomaly shows the difference in sea surface temperature compared to a normal year.\nSea Temperature at Depth shows the sea temperature below the surface: the thermocline is clearly visible as the transition from dark blue to cyan.  Sea Temperature Anomaly at Depth shows the difference in sea temperature below the sea surlace compared to a normal year.\nSea Surface Temperature Comparison contrasts the sea surface temperature anomalies of the 1982/83 EI Ni\u00f1o with the 1997/98 El Ni\u00f1o. \u2022 Sea Surface Temperature, Helght, and Wind Anomalles shows a combined perspective of the EL Ni\u00f1o induced change in relation to\nthe sea surface height anomaly (represented by the 3d surface), sea surface temperature anomaly (represented by the color), and sea surface wind anomaly (represented by the black arrows).\nSea Surface Temperature and Height Anomalies shows the same data as the Sea Surface Temperature, Height, and Wind Anomalies without the wind and from different views.\nSea surface height data was measured by NASA's TOPEX radar altimetry satelite. \u2022 Sea surface temperature data was measured by NOAA's satellit, AVHRR sensor.\nSea temperature at depth data was measured by NOAA's TAO ocean buoy arrtay. \u2022 Sea surface wind data was measured by the DMSP satellte SSM/ instrument.\nNASA\nSVS\nhttp://nsipp.gsfc.nasa.gov/enso\nLaboratory for Hydrospheric Processes\nGoddard Space\nFlight Center\nEW-1998-10-012-GSFC\nSeaeture\nHelght Anomaly\nnt Depth\nHelght, Temperature\nTemperature Anomalles\nJanuary 1997\nFebruary 1997\nSeptember 1997\nNovember 1997\nJanuary 1998\nFebruary 1998\nMarch 1998\nSea Surface Helght Anomaly shows the dlference in sea level compared to a normal year. \u2022 Sea Surface Temperature Anomaly shows the dilference in sea surlace temperature compared to a normal year.\nSea Surface Temperature Comparison contrasts the sea surface temperature anomalies ol the 1982/83 Ei Nio with the 1997/98 El Nino. \u2022 Sea Surface Temperature, Helght, and Wind Anomalles shows a combined perspective of the EL Ni\u00f1o induced change in relation to\nthe sea surface height anomaly (represented by the 3d surface), sea surlace temperature anomaly (represented by the color), and sea surface wind anomaly (represented by the black arrows).\nSea Surface Temperature and Height Anomafles shows the same data as the Sea Surface Temperature, Helght, and Wind Anomalies without the wind and from ditlerent views.\nSea surface height data was measured by NASA's TOPEX radar atbimetry satelte. - Sea surface temperature data was measured by NOAA's satelite, AVHR sensor.\nSea terperature at depth data was measured by NOAA's TAO ocean buoy array. \u2022 Sea surface wind data was measured by the DMSP satelite, SSMt instrument.\nEW-1908-10-012-GSFC",
+    "reply": "Evolution of the 1997-98 El Ni\u00f1o",
+    "added": []
+  },
+  {
+    "uid": "rendered|r_dashboard_4",
+    "reading": "Glacier overview\nLarge\nQuantities\nNatural\nInclude\n62,623\n4,124\n84,987\n86,185\n-37.1% vs last week\n+12.1% vs last week\n+10.9% vs last week\n-4.0% vs last week\nOther\nInclude\nRock\nInduced\n61,431\n7,501\n63,864\n91,122\n+28.6% vs last week\n+37.4% vs last week\n+21.5% vs last week\n+29.3% vs last week\nRecent activity\nrock, that is constantly moving under its own weight.\nA glacier forms where the accumulation of snow exceeds its ablation over many years, often centuries.\nIt slowly flows and deforms under stresses induced by gravity, undergoing both ductile and brittle deformation, and acquiring distinguishing surface features, such as crevasses and seracs.",
+    "reply": "Glacier overview\n\nRecent activity",
+    "added": []
+  },
+  {
+    "uid": "r22_confirm|r22|r22_b608394619d226e9/q0",
+    "reading": "Brisbane in Motion\nPictures\n11895\nMoving\nAT A GLANCE\nby immigraton lectirve George\nin Aagot and de sop\nsoenes These bevame the very\nDe Depertmet only a lew more\nNaticral F\u00fcm and Sound Aechve\nhas since beon peserved at the\nand copoen of e rotored lm\nimages sbot by the picveving\nDengue fewr prevcslent\nAbion Pak vacecourie\nSpongound becones\nQueeniond Nononl\nAs Golery speved\nBrobone Theosophicol\nHe Majpty's Thedte\nBrabore lt ly\n5\nAlont thity of the one minute\n8\nT\nBrobone Theowophcol",
+    "reply": "1895 Brisbane in Motion Moving Pictures AT A GLANCE",
+    "added": [
+      "1895 Brisbane in Motion Moving Pictures AT A GLANCE"
+    ]
+  },
+  {
+    "uid": "r22_confirm|r22|r22_200abe02001a4c74/q0",
+    "reading": "HOW WOULD YOU LIE to\nCamera which takes pictures like\nsise of contact prints from negatives\nthese? They are reproductions in exacl\nmade with the\nGoerz Vest\nPocket Tenax\nof a second. It will do a wider range of work than most cameras of\nfocusing adjustments and a Compound shuter, giving speeds up to 1-250\nmany times its size, and the depth of focus at full aperture of the lens is\nTHIS CAMERA measures only 3/4x23%4x3\u00bd/inches. It hasaccurate\nenlargements from negatives are as good as contact prints.\nCelor or Syntor lens, any one of which gives such minute detail that\ntakes pictures 2\u00bd\u00bfx 31\u00a7. It is similar to the Vest Pocket Tenax and\nequally efficient.\nGOERZ LENSES fit all cameras and always mean\nbetter pictures. But a GOERZ LENS with a GOERZ\nSend for Illustrated Catalog\nC. P. GOERZ AMERICAN OPTICAL CO.\nOffice and Factory: 320 East 34th Street, New York City\nBurke & JAmes, Chicago, Dealers' Distributing Agents for Middle West\nXXIII\nthese? They are reproductionsin erae\nsize of contact prints from negatives\nTH1S CAMERA measures only 3x2\u00bdx3\u00bd4jnches. It hasaccurate\nfocusingadjustments and a Compound shutter, giving speeds upto 1-250\nastonishing, With the addition of an inexpensive supplementary lens it\nbecomes a fine portrait camera.\nFor plates\nor film-packs. $57.00 and upwards. The COAT POCKET TENAX\ntakes pictures 2\u00bdx 314. It is similar to the Vest Pocket Tenax and\nbetter pletures. But a GOERz LENS with a GOERz\nBurke & Jaurs, Chicago, Dealers' Distributing Agents for Middle West",
+    "reply": "HOW WOULD YOU LIKE to\nCome, a lady, to visit and enjoy it,\nThat you can photograph in comfort?\nGoerz vest\nPocket Tenax\n\nTHIS CAMERA, renowned only by C.P.G. GOERZ, is a pocket camera of 1.2-3 X 2.5 inches. It has a lens of 4.5 feet focal length, a shutter speed from 1/200 to 1/1000 of a second, with a Compound Pocket lens (sight 6-10) for a perfect image of a distant object. With its addition of an automatic reverse mirror lens, a pocket viewfinder, and a built-in flashlight, it is the ideal camera for any outdoor excursion. The compact size makes it convenient for travel.\n\nThe Goerz Pocket Tenax is sold at the New York Optical Co., 214 Fifth Avenue, New York.\n\nGOERZ LENSES for all cameras and always mean better pictures than a cheap lens from another manufacturer.\n\nC. P. GOERZ AMERICAN OPTICAL CO.\nOffice and Factory: 128 East 54th Street, New York City\nBros. & Locs.: Chicago, Frederick, Philadelphia, Argentine Middle West\n\nWHEN CORRESPONDING WITH ADVENTURERS PLEASE MENTION AMERICAN PHOTOGRAPHY",
+    "added": [
+      "HOW WOULD YOU LIKE to",
+      "Come, a lady, to visit and enjoy it,",
+      "That you can photograph in comfort?",
+      "THIS CAMERA, renowned only by C.P.G. GOERZ, is a pocket camera of 1.2-3 X 2.5 inches. It has a lens of 4.5 feet focal length, a shutter speed from 1/200 to 1/1000 of a second, with a Compound Pocket lens (sight 6-10) for a perfect image of a distant object. With its addition of an automatic reverse mirror lens, a pocket viewfinder, and a built-in flashlight, it is the ideal camera for any outdoor excursion. The compact size makes it convenient for travel.",
+      "The Goerz Pocket Tenax is sold at the New York Optical Co., 214 Fifth Avenue, New York.",
+      "GOERZ LENSES for all cameras and always mean better pictures than a cheap lens from another manufacturer.",
+      "Office and Factory: 128 East 54th Street, New York City",
+      "Bros. & Locs.: Chicago, Frederick, Philadelphia, Argentine Middle West",
+      "WHEN CORRESPONDING WITH ADVENTURERS PLEASE MENTION AMERICAN PHOTOGRAPHY"
+    ]
+  },
+  {
+    "uid": "lines|s932c161d92#lines",
+    "reading": "Jahre\nDatenpunkte\nPolynominterpolation\nFehler\n0\n38,6\n38,6\n0,0\n4\n42,9\n55,5\n157,8\n8\n45,2\n56,7\n131,6\n11\n51,7\n51,7\n0,0\n15\n43,9\n43,1\n0,6\n17\n40\n40,0\n0,0\n18\n42,9\n39,2\n14,0\n19\n43,7\n38,9\n22,7\n21\n48\n40,8\n51,8\n22\n44,6\n43,1\n2,2\n23\n49,5\n46,5\n8,9\n25\n58,8\n57,0\n3,2\n26\n64,3\n64,3\n0,0\n28\n67,4\n83,7\n264,1\n657,1",
+    "reply": "Jahre Datenpunkte Polynominterpolation Fehler\n0 38,6 38,6 0,0\n4 42,9 55,5 157,8\n8 45,2 56,7 131,6\n11 51,7 51,7 0,0\n15 43,9 43,1 0,6\n17 40 40,0 0,0\n18 42,9 39,2 14,0\n19 43,7 38,9 22,7\n21 48 40,8 51,8\n22 44,6 43,1 2,2\n23 49,5 46,5 8,9\n25 58,8 57,0 3,2\n26 64,3 64,3 0,0\n28 67,4 83,7 264,1\n657,1",
+    "added": []
+  },
+  {
+    "uid": "rendered|r_chat_5",
+    "reading": "Bread - 3 members\nBread is a baked food product made from water, flour, and often yeast.\n19:40\nIt is a staple food across the world, particularly in Europe and the Middle East.\n16:14\nThroughout recorded history and around the world, it has been an important part of many cultures' diets.\n14:56\nBread may be leavened by naturally occurring microbes (e.g.\n10:25\nsourdough), chemicals (e.g.\n18:21\nbaking soda), industrially produced yeast, or high-pressure aeration, which creates the gas bubbles that fluff up bread.\n21:47\nThe word bread is a cognate of Old Norse and several other Germanic languages first used in English around year\n1200.\n17:13\nIts meaning was bit, crumb, or morsel.\n17:54\nThe Old English name was br\u0113d n.(1) Also br\u00e6d, brad, bread, bried, bry(e)ad, brid, breid, breit.\n15:37\nBread is one of the oldest prepared foods.\n16:26",
+    "reply": "Bread - members\n\nNONE",
+    "added": [
+      "Bread - members"
+    ]
+  },
+  {
+    "uid": "p11_textfree|se56728abe4",
+    "reading": "\u798f",
+    "reply": "NONE",
+    "added": []
+  },
+  {
+    "uid": "r22_confirm|r22|r22_b7c1613ac4172d53/q0",
+    "reading": "Jack\nSLUGGERR\n00",
+    "reply": "SLUGGERR\n00",
+    "added": []
+  }
+]

@@ -167,8 +167,9 @@ class _FakeAnswerer:
         return [self.reply] * len(images)
 
 
-def test_lfm_read_appends_only_new_lines_of_three_characters(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The screen's merge: NONE-style lines, lines under 3 alphanumerics and lines already read are dropped."""
+def test_lfm_read_appends_only_lines_whose_words_are_new(monkeypatch: pytest.MonkeyPatch) -> None:
+    """OT0's merge (`token_dedup_2char_or_digit`): NONE-style lines, 1-character non-digit lines and lines whose words
+    already appear consecutively in the reading are dropped; 2-character and digit-only lines are kept."""
     from types import SimpleNamespace
 
     from PIL import Image
@@ -177,12 +178,47 @@ def test_lfm_read_appends_only_new_lines_of_three_characters(monkeypatch: pytest
     from fusion_vision_mcp.constants import OCR_LFM_MAX_NEW_TOKENS, OCR_LFM_PROMPT
 
     monkeypatch.setattr(analysis, "_read_upright", lambda app, image: [{"text": "OPEN 24h", "box": [0, 0, 9, 9]}])
-    lfm = _FakeAnswerer("Open 24H\nNONE\nNo text here\nA7\nFresh Bread Daily\n\nEst. 1921")
+    lfm = _FakeAnswerer("Open 24H\nNONE\nNo text here\nA7\nx\n13\nFresh Bread Daily\n\nEst. 1921\n24h")
     app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=lfm)
     page = analysis.ocr_pages(app, [Image.new("RGB", (64, 64))])[0]  # type: ignore[arg-type]
-    assert page["text"] == "OPEN 24h\nFresh Bread Daily\nEst. 1921"
+    assert page["text"] == "OPEN 24h\nA7\n13\nFresh Bread Daily\nEst. 1921"
     assert page["text_regions"][-1] == {"text": "Est. 1921", "confidence": None, "box": None, "source": "lfm"}
     assert lfm.calls == [([OCR_LFM_PROMPT], OCR_LFM_MAX_NEW_TOKENS)]
+
+
+def test_lfm_read_compares_whole_words_not_letters(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Before OT0 a line was a repeat when its letters appeared anywhere in the reading ("PEN" inside "OPEN", "7"
+    inside "1721"); now only a run of the reading's own words is. A single digit is kept (Gate 1's gains were mostly
+    short numbers)."""
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from fusion_vision_mcp import analysis
+
+    monkeypatch.setattr(
+        analysis, "_read_upright", lambda app, image: [{"text": "OPEN since 1721", "box": [0, 0, 9, 9]}]
+    )
+    app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=_FakeAnswerer("PEN\n7\nsince 1721\nopen since"))
+    page = analysis.ocr_pages(app, [Image.new("RGB", (64, 64))])[0]  # type: ignore[arg-type]
+    assert page["text"] == "OPEN since 1721\nPEN\n7"
+
+
+def test_ot0_replay_matches_gate_1() -> None:
+    """30 cached LFM2.5 replies from VisionBench `step3_ot_gate.py` (Gate 1, 2026-11-28), chosen to cover every page
+    the new merge changed plus unchanged ones. All 625 pages replayed identically when this shipped."""
+    import json
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from fusion_vision_mcp import analysis
+
+    rows = json.loads((Path(__file__).parent / "ot0_replay.json").read_text(encoding="utf-8"))
+    assert len(rows) >= 25 and any(r["added"] for r in rows) and any(not r["added"] for r in rows)
+    for r in rows:
+        app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=_FakeAnswerer(r["reply"]))
+        got = [e["text"] for e in analysis._lfm_extra(app, None, r["reading"])]  # type: ignore[arg-type]
+        assert got == r["added"], r["uid"]
 
 
 def test_lfm_read_never_runs_on_a_page_read_empty(monkeypatch: pytest.MonkeyPatch) -> None:

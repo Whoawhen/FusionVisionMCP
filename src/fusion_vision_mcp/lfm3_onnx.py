@@ -20,6 +20,10 @@ import numpy as np
 from PIL.Image import Image
 
 from .constants import (
+    COUNT_CROP_CHECK_ANSWER_TOKENS,
+    COUNT_CROP_CHECK_IMAGE_TOKENS,
+    COUNT_CROP_CHECK_SYSTEM_PROMPT,
+    COUNT_CROP_CHECK_TEMPLATE,
     LFM3_BOX_MAX_ANSWER_TOKENS,
     LFM3_BOX_MAX_IMAGE_TOKENS,
     LFM3_BOX_SYSTEM_PROMPT,
@@ -388,5 +392,18 @@ class Lfm3OnnxBoxCounter:
             enable_thinking=False,
             think_cap=0,
             max_answer_tokens=LFM3_BOX_MAX_ANSWER_TOKENS,
+            seed=VQA_SEED,
+        )
+
+    def crop_check_reply(self, crop: Image, name: str) -> dict[str, Any]:
+        """C3's question about one cropped box, exactly as the gate sent it (VisionBench `step3_c3_gate._c3_step`)."""
+        return self.generate(
+            crop,
+            system_prompt=COUNT_CROP_CHECK_SYSTEM_PROMPT,
+            user_prompt=COUNT_CROP_CHECK_TEMPLATE.format(name=name),
+            max_image_tokens=COUNT_CROP_CHECK_IMAGE_TOKENS,
+            enable_thinking=False,
+            think_cap=0,
+            max_answer_tokens=COUNT_CROP_CHECK_ANSWER_TOKENS,
             seed=VQA_SEED,
         )

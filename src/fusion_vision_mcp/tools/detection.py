@@ -272,10 +272,18 @@ def register(mcp: MCPServer) -> None:
         when they agreed the count was exact 85.6% (photos, n 97) and 87.8% (flat, n 131) of the time, when they
         differed 29.8% (n 47) and 44.9% (n 69), so re-check a disagreeing count another way (one more LFM call, about
         5 s; it never changes the count). Known failure: a patterned object can be counted part by part (a spotted
-        ball asked for as "ball" came back 19). For crowds report `crowd_range` (it held the truth 86% of the time).
+        ball asked for as "ball" came back 19). For crowds report `crowd_range` (with the gate that decides when SAM 3
+        runs, it held the truth on about 80% of crowds: 80.4% on Gate K's 92, 80.6% on 72 fresh ones).
+        On a photo count of 1 or 2 that `count_agreement` disputes, each box is also cropped and checked (`crop_check`,
+        since 2026-11-29): LFM3-VL is asked whether the crop is the named object, and a box it says is something else
+        is dropped when CLIP agrees. On 92 fresh photos of a look-alike absent object (a llama asked for as "alpaca",
+        tumblers as "wine glass"), counts of 0 went from 43.5% to 63.0%; on 114 present objects no count went to 0 and
+        one count of 2 became 1. It ran on 9% of present-object and 24% of absent-object photo counts there, adding
+        about 4 s (median) when it does. `crop_check`
+        records each reply; `count_agreement` and `count_basis` describe the count before it.
         Every result carries `presence_note`. A count of 0 is the best local sign that something is absent, but not
-        proof: before LFM3's boxes (which can only lower it) it counted 30% of absent objects that fit the scene, 69%
-        of absent objects that resemble something visible, and 95% of present ones.
+        proof: before LFM3's boxes and the crop check (which can only lower it) it counted 30% of absent objects that
+        fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones.
 
         Use this, not `detect_objects`, whenever the question is "how many".
         `detect_objects` returns candidate boxes for locating things; this tool uses

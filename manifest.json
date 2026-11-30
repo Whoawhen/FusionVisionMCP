@@ -46,7 +46,7 @@
   "tools": [
     {
       "name": "ocr",
-      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence."
+      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. On pages with text, lines LFM2.5-VL reads that the OCR missed are appended (no box). Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence."
     },
     {
       "name": "caption",
@@ -70,7 +70,7 @@
     },
     {
       "name": "count_objects",
-      "description": "Count a named object. A count of 1 or more is re-made from LFM3-VL-2B's boxes: exact went 44.6% -> 55.4% on 231 fresh photo counts and 62.0% -> 78.0% on 300 fresh flat-image counts, absent objects on flat images unchanged (88.0%); a patterned object can be counted part by part (a spotted ball asked for as \"ball\" came back 19). For crowds report crowd_range (it held the truth 86% of the time); it and possibly_more are relative to detector_count. A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. `count_reliability` gives how often the count it reported was exact on present objects (photos 1: 78.9%, 2: 60.0%, 3: 66.7%, 4+: 59.4%; flat 82.7/96.4/81.2/60.9%), and `count_agreement` whether LFM2.5-VL's own count matched it: exact 85.6% (photos) / 87.8% (flat) when they agreed, 29.8% / 44.9% when they differed (rounds 33 and 35)."
+      "description": "Count a named object. A count of 1 or more is re-made from LFM3-VL-2B's boxes: exact went 44.6% -> 55.4% on 231 fresh photo counts and 62.0% -> 78.0% on 300 fresh flat-image counts, absent objects on flat images unchanged (88.0%); a patterned object can be counted part by part (a spotted ball asked for as \"ball\" came back 19). For crowds report crowd_range (it held the truth on about 80% of crowds); it and possibly_more are relative to detector_count. On a photo count of 1 or 2 that count_agreement disputes, each box is cropped and checked (crop_check): look-alike absent objects counted 0 went 43.5% -> 63.0% on 92 fresh photos, with no present object sent to 0. A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes and the crop check it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. `count_reliability` gives how often the count it reported was exact on present objects (photos 1: 78.9%, 2: 60.0%, 3: 66.7%, 4+: 59.4%; flat 82.7/96.4/81.2/60.9%), and `count_agreement` whether LFM2.5-VL's own count matched it: exact 85.6% (photos) / 87.8% (flat) when they agreed, 29.8% / 44.9% when they differed (rounds 33 and 35)."
     },
     {
       "name": "batch_analyze_images",

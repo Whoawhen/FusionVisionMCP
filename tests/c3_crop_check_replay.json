@@ -1,0 +1,1160 @@
+[
+  {
+    "uid": "absent|r38a_042",
+    "name": "helicopter",
+    "w": 1440,
+    "h": 1049,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        55.0,
+        390.0,
+        1405.0,
+        816.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: airplane",
+        "probs": [
+          0.0157,
+          0.9842,
+          0.0001
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_063",
+    "name": "plum",
+    "w": 1024,
+    "h": 768,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        722.0,
+        493.0,
+        822.0,
+        607.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: grape",
+        "probs": [
+          0.6143,
+          0.3856,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "absent|r38a_074",
+    "name": "sunglasses",
+    "w": 3840,
+    "h": 2693,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        442.0,
+        1398.0,
+        3372.0,
+        2513.0
+      ],
+      [
+        530.0,
+        374.0,
+        3245.0,
+        1223.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: eyeglasses",
+        "probs": [
+          0.0007,
+          0.9993,
+          0.0001
+        ]
+      },
+      {
+        "reply": "NO: eyeglasses",
+        "probs": [
+          0.0032,
+          0.9968,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_093",
+    "name": "dog",
+    "w": 2152,
+    "h": 2869,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        297.0,
+        1056.0,
+        2148.0,
+        2281.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: cat",
+        "probs": [
+          0.0031,
+          0.9958,
+          0.001
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_047",
+    "name": "kayak",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        1670.0,
+        135.0,
+        1889.0,
+        268.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: boat",
+        "probs": [
+          0.0046,
+          0.9951,
+          0.0003
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_032",
+    "name": "dog",
+    "w": 2308,
+    "h": 3232,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        1355.0,
+        1441.0,
+        2306.0,
+        3226.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: goat",
+        "probs": [
+          0.0161,
+          0.981,
+          0.0029
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_076",
+    "name": "tambourine",
+    "w": 3840,
+    "h": 2560,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        979.0,
+        1288.0,
+        1935.0,
+        2035.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: drum",
+        "probs": [
+          0.2431,
+          0.7567,
+          0.0002
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_056",
+    "name": "mule",
+    "w": 1920,
+    "h": 3409,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        1258.0,
+        1122.0,
+        1770.0,
+        1827.0
+      ],
+      [
+        541.0,
+        1074.0,
+        1331.0,
+        2120.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "NO: horse",
+        "probs": [
+          0.7165,
+          0.2832,
+          0.0002
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 2
+  },
+  {
+    "uid": "absent|r38a_036",
+    "name": "fox",
+    "w": 3816,
+    "h": 2544,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        0.0,
+        51.0,
+        3476.0,
+        2320.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: dog",
+        "probs": [
+          0.0114,
+          0.9865,
+          0.0021
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_060",
+    "name": "pelican",
+    "w": 3840,
+    "h": 2160,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        2235.0,
+        1244.0,
+        2554.0,
+        1415.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: swan",
+        "probs": [
+          0.0248,
+          0.9752,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_004",
+    "name": "baseball",
+    "w": 1920,
+    "h": 1920,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        509.0,
+        490.0,
+        1430.0,
+        1427.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: tennis ball",
+        "probs": [
+          0.0179,
+          0.9821,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_025",
+    "name": "cow",
+    "w": 1280,
+    "h": 960,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        54.0,
+        796.0,
+        122.0,
+        850.0
+      ],
+      [
+        250.0,
+        790.0,
+        296.0,
+        831.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: sheep",
+        "probs": [
+          0.0765,
+          0.9233,
+          0.0002
+        ]
+      },
+      {
+        "reply": "NO: sheep",
+        "probs": [
+          0.0158,
+          0.9835,
+          0.0007
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_058",
+    "name": "owl",
+    "w": 3664,
+    "h": 3664,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        480.0,
+        934.0,
+        2561.0,
+        3155.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: eagle",
+        "probs": [
+          0.0,
+          0.9999,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_089",
+    "name": "cat",
+    "w": 3591,
+    "h": 2439,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        1889.0,
+        605.0,
+        3074.0,
+        2137.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: dog",
+        "probs": [
+          0.0028,
+          0.9873,
+          0.0099
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_028",
+    "name": "croissant",
+    "w": 1920,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        1252.0,
+        1886.0,
+        1849.0,
+        2284.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: bread",
+        "probs": [
+          0.0244,
+          0.9753,
+          0.0002
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_087",
+    "name": "bus",
+    "w": 2735,
+    "h": 2054,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        8.0,
+        244.0,
+        2710.0,
+        1988.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: truck",
+        "probs": [
+          0.0834,
+          0.916,
+          0.0005
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_095",
+    "name": "fork",
+    "w": 2848,
+    "h": 4288,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        137.0,
+        1226.0,
+        2848.0,
+        2976.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: chopsticks",
+        "probs": [
+          0.0316,
+          0.968,
+          0.0003
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_006",
+    "name": "bicycle",
+    "w": 3840,
+    "h": 5760,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        119.0,
+        852.0,
+        3402.0,
+        4850.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: scooter",
+        "probs": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_094",
+    "name": "donut",
+    "w": 2048,
+    "h": 1152,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        475.0,
+        253.0,
+        668.0,
+        505.0
+      ],
+      [
+        0.0,
+        606.0,
+        188.0,
+        849.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 2
+  },
+  {
+    "uid": "absent|r38a_069",
+    "name": "spoon",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        637.0,
+        1740.0,
+        3617.0,
+        2174.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: fork",
+        "probs": [
+          0.6798,
+          0.3187,
+          0.0015
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "absent|r38a_077",
+    "name": "taxi",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        438.0,
+        374.0,
+        3744.0,
+        2258.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: police car",
+        "probs": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_053",
+    "name": "moose",
+    "w": 3840,
+    "h": 2743,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        1402.0,
+        571.0,
+        2396.0,
+        2556.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: deer",
+        "probs": [
+          0.0009,
+          0.999,
+          0.0
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 0
+  },
+  {
+    "uid": "present|r38p_020",
+    "name": "statue",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        1962.0,
+        1028.0,
+        2531.0,
+        1892.0
+      ],
+      [
+        2746.0,
+        1043.0,
+        3110.0,
+        1561.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "NO: sculpture",
+        "probs": [
+          0.2745,
+          0.7183,
+          0.0072
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_018",
+    "name": "skateboard",
+    "w": 3782,
+    "h": 2863,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        182.0,
+        1520.0,
+        1297.0,
+        2628.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_074",
+    "name": "bicycle",
+    "w": 1600,
+    "h": 1200,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        298.0,
+        511.0,
+        723.0,
+        838.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_023",
+    "name": "trash can",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        622.0,
+        596.0,
+        2619.0,
+        2549.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "Yes",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_106",
+    "name": "banana",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        1060.0,
+        202.0,
+        3291.0,
+        1316.0
+      ],
+      [
+        584.0,
+        1002.0,
+        2542.0,
+        2298.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 2
+  },
+  {
+    "uid": "present|r38p_015",
+    "name": "placemat",
+    "w": 1920,
+    "h": 2560,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        100.0,
+        1073.0,
+        931.0,
+        1408.0
+      ],
+      [
+        989.0,
+        704.0,
+        1513.0,
+        919.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "Yes",
+        "probs": null
+      },
+      {
+        "reply": "Yes",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 2
+  },
+  {
+    "uid": "present|r38p_072",
+    "name": "banana",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        326.0,
+        331.0,
+        2557.0,
+        2105.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_006",
+    "name": "helmet",
+    "w": 3680,
+    "h": 4912,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        2101.0,
+        806.0,
+        2815.0,
+        1871.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "Yes",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "present|r38p_019",
+    "name": "spoon",
+    "w": 1374,
+    "h": 1915,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        319.0,
+        1616.0,
+        694.0,
+        1668.0
+      ],
+      [
+        326.0,
+        1643.0,
+        804.0,
+        1701.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "NO: toothbrush head",
+        "probs": [
+          0.7521,
+          0.2391,
+          0.0087
+        ]
+      },
+      {
+        "reply": "NO: scissors",
+        "probs": [
+          0.5965,
+          0.1632,
+          0.2403
+        ]
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 2
+  },
+  {
+    "uid": "present|r38p_002",
+    "name": "bowling lane",
+    "w": 927,
+    "h": 657,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        257.0,
+        290.0,
+        836.0,
+        505.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ],
+    "triggered": true,
+    "candidate_count": 1
+  },
+  {
+    "uid": "absent|r38a_033",
+    "name": "donut",
+    "w": 3840,
+    "h": 2560,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        572.0,
+        69.0,
+        2964.0,
+        2447.0
+      ]
+    ],
+    "agree": true,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 1
+  },
+  {
+    "uid": "absent|r38a_014",
+    "name": "bus",
+    "w": 3840,
+    "h": 2880,
+    "detector": "grounding_dino",
+    "count": 1,
+    "bboxes": [
+      [
+        96.0,
+        409.0,
+        3475.0,
+        2739.0
+      ]
+    ],
+    "agree": true,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 1
+  },
+  {
+    "uid": "absent|r38a_075",
+    "name": "swan",
+    "w": 3840,
+    "h": 2560,
+    "detector": "grounding_dino",
+    "count": 2,
+    "bboxes": [
+      [
+        392.0,
+        1091.0,
+        1152.0,
+        1398.0
+      ],
+      [
+        2684.0,
+        1142.0,
+        3544.0,
+        1482.0
+      ]
+    ],
+    "agree": true,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 2
+  },
+  {
+    "uid": "absent|r38a_082",
+    "name": "wine glass",
+    "w": 3840,
+    "h": 5115,
+    "detector": "florence2",
+    "count": 0,
+    "bboxes": [],
+    "agree": false,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_022",
+    "name": "clock",
+    "w": 3840,
+    "h": 2834,
+    "detector": "florence2",
+    "count": 0,
+    "bboxes": [],
+    "agree": true,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 0
+  },
+  {
+    "uid": "absent|r38a_046",
+    "name": "jar",
+    "w": 3840,
+    "h": 2679,
+    "detector": "grounding_dino",
+    "count": 4,
+    "bboxes": [
+      [
+        0.0,
+        83.0,
+        1114.0,
+        2674.0
+      ],
+      [
+        968.0,
+        0.0,
+        2331.0,
+        2674.0
+      ],
+      [
+        2258.0,
+        0.0,
+        3602.0,
+        2674.0
+      ],
+      [
+        3475.0,
+        474.0,
+        3840.0,
+        2245.0
+      ]
+    ],
+    "agree": true,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 4
+  },
+  {
+    "uid": "absent|r38a_018",
+    "name": "cash register",
+    "w": 3120,
+    "h": 4160,
+    "detector": "grounding_dino",
+    "count": 5,
+    "bboxes": [
+      [
+        237.0,
+        33.0,
+        1604.0,
+        1543.0
+      ],
+      [
+        1700.0,
+        137.0,
+        3001.0,
+        1747.0
+      ],
+      [
+        1410.0,
+        1793.0,
+        2764.0,
+        2883.0
+      ],
+      [
+        250.0,
+        2176.0,
+        1435.0,
+        3004.0
+      ],
+      [
+        992.0,
+        2866.0,
+        2081.0,
+        4110.0
+      ]
+    ],
+    "agree": false,
+    "boxes": [],
+    "triggered": false,
+    "candidate_count": 5
+  }
+]
