@@ -4,11 +4,14 @@ The one list of ideas that are still worth doing, gathered 2026-11-02 from every
 [`archive/`](archive/). Each line names where its detail lives. An idea that gets picked up becomes its own plan
 at the top of `Future_Ideas/`; when that plan is done it moves to `archive/` and its line here goes.
 
-One tool has a live plan, and its open steps live there, not here:
+Live improvement plans in `Future_Ideas/`:
 
-- `critique_composition`: [Critique_Composition_Improvement_Plan.md](Critique_Composition_Improvement_Plan.md)
-  (R3 step 0 next). Whether LFM can take over Moondream2's two questions here, and so retire Moondream2, rides on
-  this plan.
+- **Master orchestration (the 4 `🔻` rows):** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)
+  - `query_image`: [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) (supersedes [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) post-`ROUND34`)
+  - `ocr` (TextVQA photos): [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md)
+  - `ocr` (real blur): [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md)
+  - `count_objects`: [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) (supersedes [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) post-C1)
+- `caption` (`≈ near par`): [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md)
 
 Standing rules that shape every line below: no Chinese-developed models in new work, and no heavy tuning on
 Grounding DINO or PP-OCRv6 while they wait for replacement ([frontier_capability_gaps.md](frontier_capability_gaps.md),
@@ -17,15 +20,14 @@ file, "What good means").
 
 ## `caption`
 
-- **`Image type:` line on `deep`.** Shipped on the default caption only (2026-10-24); `deep`, `region` and the
-  Florence-2 fallback were never measured. The user asked to be reminded. Source: [docs/history.md](../docs/history.md), "the default caption
-  starts with `Image type:`".
+- **Live v2 plan ([Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md)):** `LFM3-VL-2B` ONNX for default and `deep` (A1, A5), CLIP-routed prompts (A2), opt-in SAM 3 `verify_objects` (A3), `deep` second-pass additions (A4), and **`Image type:` on `deep`** (A5; the open reminder from [docs/history.md](../docs/history.md)).
 - **Escalate some images to `deep`** (old step 2A). Worth about +2 points when the default was Florence-2 and `deep`
-  Moondream2; both slots are LFM2.5-VL now, so the premise has to be re-derived from cached captions before
-  anything runs. Source: [archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md) 0.3 and 0.12.
+  Moondream2; both slots are LFM2.5-VL now (and moving to LFM3 under A1/A5), so the premise would have to be re-derived from cached captions before anything runs. Source: [archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md) 0.3 and 0.12.
 
 ## `ocr`
 
+- **Live v2 plans ([OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md), [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md), orchestrated by [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)):** `_lfm_extra` dedup/min-chars audit (`OT0`/`OB0`), native-res `LFM3-VL-2B-ONNX` `lfm_read` + contextual thinking (`OT1`/`OB1`), two-signal `PP-OCR == ""` gate (`OT2`/`OB2`), unseen `round 22` confirm (`154`) + Frontier `M` transcription (`OT-Gate`), and conditional `Restormer` MIT ONNX crop deblurring (`OB3`, behind Wave 1).
+- **`LFM3-VL-2B` non-inferiority gate for `ocr(lfm_read=true)`** before retiring `LFM2.5-VL-3B-ONNX` (if Stage 0 and Plans A–C pass; measured via VisionBench `ocr_blur_lfm_confirm.py`). Tracked in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md).
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
   remove them. Needs a new idea for telling strays from text. Round 22's 154 confirm questions are still unseen and
@@ -37,14 +39,9 @@ file, "What good means").
 - **Learned deblur.** Allowed if a non-Chinese, CPU-friendly model can be shortlisted (NAFNet is excluded); none
   was. Heavy blur is still +0 on every preprocessing arm. Source: [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md) 0.3, B2 arm 7.
 
-## `count_objects` (plan closed by the user 2026-10-31)
+## `count_objects`
 
-- **Hard negatives.** Grounding DINO still counts a verified-absent object about 7 times in 10. The photo veto `V2`
-  failed Gate 4 and the guarded `V2g` was not taken to a fresh round (the user's choice). Source:
-  [archive/Counting_Improvement_Plan.md](archive/Counting_Improvement_Plan.md) 0.12, 0.15, 0.16.
-- **Flat-image counts of present objects** (34.8% exact on round 28). Closed with the current models: LFM's own
-  count gained +19 points but fails the spotted-ball and multicolour-logo controls. Needs a different model, not a
-  setting. Source: same, 0.18.
+- **Live v3 plan ([Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md), post-C1):** Frontier `M` baselines on `count_round33` and `flat_round35` (`C-M`), `neg_spotted_ball` part-fragmentation guard (`C-Part`), disagreement-gated per-box look-alike crop check (`C3`), and 3-way `crowd_range` calibration (`C-Crowd`). **Falcon Perception** (`C5`, crowds) remains parked/blocked on Windows CPU (`triton` + CUDA `flex_attention`).
 - **`crowd_range`'s 0.3 SAM 3 floor** was picked by looking; any change needs a fresh crowd set. Source: [docs/history.md](../docs/history.md),
   "`crowd_range` brackets crowds with SAM 3".
 - **Adaptive threshold prevalence** (opt-in `adaptive_threshold`, default off). It provably drops a real but weaker
@@ -59,10 +56,12 @@ file, "What good means").
 
 ## `query_image`
 
-Nothing open. Its plan is done ([archive/Query_Image_Improvement_Plan.md](archive/Query_Image_Improvement_Plan.md)).
-Routing multiple-choice questions to `classify_image` was closed 2026-11-05 without a gate: only 62 of the 3,789
-seen questions offer a choice (mostly "left or right"), the shipped tool already gets 55 of them right, and most of the
-7 misses have "yes" as their label, which a pick among the options cannot give. At most 2-3 were winnable.
+- **Live v3 plan ([Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md), post-`ROUND34`):** C1 `LFM3` box count routing + qualifier preservation (`Q0`/`Q1`), presence by grounding (`Q2`), photo empty-OCR fallback fix (`Q3`), `SAM 3` top-box crop zoom (`Q4a`), and conditional `Ministral-3-3B` / `MolmoE-1B` Stage 0 behind Wave 1 (`Q4b`).
+- Prior plan done 2026-11-05 ([archive/Query_Image_Improvement_Plan.md](archive/Query_Image_Improvement_Plan.md)). Routing multiple-choice questions to `classify_image` was closed 2026-11-05 without a gate: only 62 of the 3,789 seen questions offer a choice (mostly "left or right"), the shipped tool already gets 55 of them right, and most of the 7 misses have "yes" as their label, which a pick among the options cannot give. At most 2-3 were winnable.
+
+## `measure_framing`
+
+- **Retiring Moondream2** (`MAIN_SUBJECT_QUESTION`, `BUSY_BACKGROUND_QUESTION`, low-score prose) failed with `LFM2.5-VL` (gate K3, [archive/Critique_Composition_Improvement_Plan.md](archive/Critique_Composition_Improvement_Plan.md)) and remains an open follow-up if `LFM3-VL-2B` succeeds.
 
 ## `query_image(structured_analysis)` and the defect probe
 
@@ -115,3 +114,4 @@ These appear as open in archived plans but no longer apply:
 - **`model_variants_and_loras.md` matrix items 1-4.** All measured or ruled out (its own status table, 2026-10-11).
 - **OWLv2 and docTR as drop-in replacements.** Both failed sprint R gate 1; kept above only as the open
   replacement problems they belong to.
+- **Gemma 4 E4B `UD-IQ2_M` (`llama.cpp` CPU).** Tested and retired 2026-11-24: passed Stage 0 memory/speed (`2.68/3.1 GB`, `11.05 s`), but failed Plan A1 caption (`-13.2` matched recall, `15/120` loops), Plan C0 controls (`3/8` & `5/8` negatives, `0.17` IoU), and Plan B1 (`7/20` parse errors); see [archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md](archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md).

@@ -6,8 +6,14 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 | File | What it is |
 | --- | --- |
-| [Tool_Assertions_Plan.md](Tool_Assertions_Plan.md) | What each tool may assert, reliability in outputs, signals for the weak tools; step S (scorer fix) next |
-| [Critique_Composition_Improvement_Plan.md](Critique_Composition_Improvement_Plan.md) | `critique_composition` plan; R3 step 0 next |
+| [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md) | Master orchestration plan for the 4 remaining `🔻` frontier-gap rows (`query_image`, `ocr` TextVQA photos, `ocr` real blur, `count_objects`); Wave 0 offline audits & Frontier `M` baselines next |
+| [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) | `query_image` v3 plan (post-`ROUND34`: C1 count routing, grounding presence, empty-OCR photo fix, `SAM 3` zoom; `Ministral-3-3B`/`MolmoE-1B` behind Wave 1) |
+| [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md) | `ocr` TextVQA photos v2 plan (`_lfm_extra` dedup audit, native-res `LFM3` `lfm_read`, two-signal empty-page gate, unseen `round 22` confirm + Frontier `M` baseline) |
+| [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md) | `ocr` real-blur v2 plan (blur miss audit, native-res `LFM3` + contextual thinking, two-signal empty-page gate; `Restormer` MIT ONNX deblurring behind Wave 1) |
+| [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) | `count_objects` v3 plan (post-C1: Frontier `M` on rounds 33/35, `neg_spotted_ball` part-fragmentation guard, disagreement-gated C3 look-alike crop check, 3-way `crowd_range`) |
+| [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) | `caption` v2 plan (`LFM3-VL-2B` ONNX, CLIP-routed prompts, `verify_objects`, `deep`, `ocr(lfm_read)` retirement gate); A1/A1b/A2/A5 screens run |
+| [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) | `query_image` v2 plan (`ROUND34` failed confirm 2026-11-26; superseded by `Query_Image_Improvement_Plan_3.md`, ready to archive) |
+| [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) | `count_objects` v2 plan (C1 + C2-under-C1 shipped 2026-11-27; superseded by `Counting_Improvement_Plan_3.md`, ready to archive) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
@@ -46,3 +52,7 @@ Finished, superseded or parked. Older commits, VisionBench scripts and notes cit
 | Query_Image_Improvement_Plan.md | `Future_Ideas/` | `query_image` | Done 2026-11-05: V5, presence check and OCR cleaning/excerpts shipped; routing regex failed Gate V9 |
 | memory_manager.md | `Future_Ideas/` | server | M1-M4 done; M5 conditional |
 | model_variants_and_loras.md | `Future_Ideas/` | all | Matrix measured or ruled out; remaining ideas in the backlog |
+| Critique_Composition_Improvement_Plan.md | `Future_Ideas/` | `measure_framing` | Done 2026-11-03: K3 model swaps failed (Moondream2 stays); geometry framing fields shipped and tool renamed `measure_framing` |
+| Tool_Assertions_Plan.md | `Future_Ideas/` | all | Done 2026-11-07: scorer v2, assertion-first descriptions, per-output reliability, `count_agreement`, reasoner retirement; no rename (step E closed) |
+| Tool_Assertions_B_handoff.md | `Future_Ideas/` | all | Run (step B shipped) |
+| [gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md](archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md) | `Future_Ideas/` | all VLMs | Retired 2026-11-24 after Stage 0 pass (2.68/3.1 GB, 11.05s): A1 caption `-13.2` matched / 15 loops, C0 fail (`3/8` neg, `0.17` IoU), B1 `7/20` parse errors |
