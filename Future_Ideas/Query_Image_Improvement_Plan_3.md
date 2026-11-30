@@ -56,3 +56,28 @@
 2. **Qualifier preservation in `Q1`:** [`question.names_for("count", q)`](../src/fusion_vision_mcp/question.py#L300-L307) calls `_trim_count_noun`, which strips `"are wearing hats"` from `"how many people are wearing hats"`. `Q1` must keep `count_target_full(q)` for VQA count grounding so qualified counts do not count unqualified objects.
 3. **`check_consistency` parity:** Updating [`analysis.count_image`](../src/fusion_vision_mcp/analysis.py#L950-L963) to include C1 (or documenting why `count_image` matches `count_objects`) must be verified with [`tests/test_query_policy.py`](../tests/test_query_policy.py) / [`tests/test_lfm3_count.py`](../tests/test_lfm3_count.py).
 4. **Cross-tool `LFM2.5` proxy:** Unless `Q4b` replaces `LFM2.5` everywhere and passes the cross-tool retirement gate in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md#cross-tool-lfm25-vl-3b-onnx-retirement-gate), `query_image` keeps `app.answerer` (`LFM2.5-VL-3B-ONNX`) and calls `app.box_counter` (`LFM3-VL-2B-ONNX`) under `MemoryManager`.
+
+---
+
+## 5. Q2 outcome and waiver (2026-11-30)
+
+**Re-score result** (VisionBench `wave2_q2_rescore.py`, pre-registered at `293ed7e` before any run, results `3792a81`). Each arm turns shipped `query_image`'s "yes" into "no" unless its check finds the object.
+
+| Arm | C4 false yes (bar <= 20%) | C4 recall (bar >= 85%) | Seen delta (bar >= -1.0) | Verdict |
+| --- | --- | --- | --- | --- |
+| Shipped `query_image` | 41.9% (96/229) | 98.3% | — | — |
+| A: `count_objects >= 1` | 16.2% | 91.7% | -6.4 (CI -10.2 to -2.5) | FAIL, not waivable: it loses questions about scenes and materials ("snow", "ocean waves breaking") that `count_objects` cannot box |
+| **B: `SAM 3 @ 0.125` OR `count_objects >= 1`** | 21.4% (49/229, 4 over the bar) | 96.1% | -1.3 (2 of 157, CI -3.2 to 0.0) | FAIL by narrow margins on both bars, **waived by the user 2026-11-30** |
+
+**The waiver's conditions (user's decision):**
+
+1. **It qualifies arm B for one fresh round, nothing more.** C4 is not fresh: the arms were chosen after looking at cached C4 data. Arm B does not ship, and none of its figures are quoted, until the round below passes.
+2. **Opt-in only**: a `verify_presence` flag on `query_image`, default off, like `check_consistency` and `verify_text`. The default path is unchanged, so the seen-set loss is never a default cost. The median `count_objects` call took 18.4 s on this run, plus SAM 3.
+
+### Q2-F: fresh round for `verify_presence` (pre-registered; DRAFT, needs the user's approval before any build or run)
+
+- **Rule, frozen as Q2 arm B:** applies only to visual `Is/Are there ...` yes/no questions with a target parsed by `wave1_q2_seen_screen._extract_target`. When shipped `query_image` answers "yes", run SAM 3 (`detect_objects`' path, floor 0.125). If it returns no box, run `count_objects` exactly as `wave2_q2_rescore.py` at `293ed7e` calls it: `execute_detection` + `finish_count` at `COUNT_BOX_THRESHOLD`, `adaptive_threshold=True`, `lfm_check`, `agreement` and `box_count` on, so C1 and C3 are included. If neither finds the object, the answer becomes "no". If SAM 3 cannot load, the check uses `count_objects` alone and returns `presence_check: {"sam3": "unavailable"}`. That path was arm A, whose C4 figures (16.2% / 91.7%) are not re-measured here.
+- **Fresh set (round 39):** about 230 checked-absent and 230 present targets, built the same way as C4: absent objects that plausibly fit their scene, and present objects that are clearly visible. Use images that appear in no earlier round, with about a third of the targets being scenes and materials (snow, water, smoke, grass, crowds), since arm A broke on exactly those. Labels come from the worker and a Sonnet 5.5 blind pass, and the owner checks every disagreement plus a sample of agreements, as for rounds 36–38.
+- **Pass, all of:** (1) false yes <= 20%, with the 95% CI of the drop from shipped excluding 0; (2) present recall >= 85%, and >= 80% on the scene/material targets alone; (3) median latency of the added check reported against a budget of 25 s; going over is the owner's call, as with C3.
+- **Fail:** any of (1) or (2) missed means Q2 closes. No re-tuning on round 39 and no second waiver.
+- **If it passes:** ship `verify_presence` as opt-in. Its description opens with the round 39 false-yes and recall figures. Add a parity replay of cached SAM 3 and `count_objects` decisions (`tests/`), and update the README, `manifest.json` and the CLAUDE.md `query_image` section.
