@@ -1,0 +1,4149 @@
+{
+  "about": "Q2-F gate (VisionBench q2f_gate.py, results fa7ea4a): per round 39 name, the question, the label name, the shipped yes, detect_objects found, count_objects count, and the gate's verify_presence decision. Replayed by tests/test_verify_presence.py.",
+  "rows": [
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a flower in this image?",
+      "name": "flower",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bus in this image?",
+      "name": "bus",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bicycle in this image?",
+      "name": "bicycle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there traffic in this image?",
+      "name": "traffic",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a mug in this image?",
+      "name": "mug",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there paint in this image?",
+      "name": "paint",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a glove in this image?",
+      "name": "glove",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there juice in this image?",
+      "name": "juice",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there coffee in this image?",
+      "name": "coffee",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there litter in this image?",
+      "name": "litter",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a dog in this image?",
+      "name": "dog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cardboard in this image?",
+      "name": "cardboard",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there asphalt in this image?",
+      "name": "asphalt",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a dog in this image?",
+      "name": "dog",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there dust in this image?",
+      "name": "dust",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a pancake in this image?",
+      "name": "pancake",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a cat in this image?",
+      "name": "cat",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there cheese in this image?",
+      "name": "cheese",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there bread in this image?",
+      "name": "bread",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a food truck in this image?",
+      "name": "food truck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there asphalt in this image?",
+      "name": "asphalt",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a horse in this image?",
+      "name": "horse",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a ferry in this image?",
+      "name": "ferry",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there mud in this image?",
+      "name": "mud",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a gas pump in this image?",
+      "name": "gas pump",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a person in this image?",
+      "name": "person",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there glass in this image?",
+      "name": "glass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a tractor in this image?",
+      "name": "tractor",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there straw in this image?",
+      "name": "straw",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an airplane in this image?",
+      "name": "airplane",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a helmet in this image?",
+      "name": "helmet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a motorcycle in this image?",
+      "name": "motorcycle",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a microphone in this image?",
+      "name": "microphone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a jacket in this image?",
+      "name": "jacket",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bus in this image?",
+      "name": "bus",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a steering wheel in this image?",
+      "name": "steering wheel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a desk in this image?",
+      "name": "desk",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a curtain in this image?",
+      "name": "curtain",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bicycle in this image?",
+      "name": "bicycle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there sauce in this image?",
+      "name": "sauce",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a garbage truck in this image?",
+      "name": "garbage truck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a spoon in this image?",
+      "name": "spoon",
+      "yes": true,
+      "detect": false,
+      "count": 1,
+      "verify": true
+    },
+    {
+      "q": "Is there an octopus in this image?",
+      "name": "octopus",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there moss in this image?",
+      "name": "moss",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a squirrel in this image?",
+      "name": "squirrel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there soup in this image?",
+      "name": "soup",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cheese in this image?",
+      "name": "cheese",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a person in this image?",
+      "name": "person",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a train in this image?",
+      "name": "train",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a collar in this image?",
+      "name": "collar",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there fabric in this image?",
+      "name": "fabric",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bicycle in this image?",
+      "name": "bicycle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a basket in this image?",
+      "name": "basket",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there laundry in this image?",
+      "name": "laundry",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there confetti in this image?",
+      "name": "confetti",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there coffee in this image?",
+      "name": "coffee",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bottle in this image?",
+      "name": "bottle",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fire in this image?",
+      "name": "fire",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a firefighter in this image?",
+      "name": "firefighter",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a hat in this image?",
+      "name": "hat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there steam in this image?",
+      "name": "steam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an owl in this image?",
+      "name": "owl",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a van in this image?",
+      "name": "van",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cream in this image?",
+      "name": "cream",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a truck in this image?",
+      "name": "truck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a hammer in this image?",
+      "name": "hammer",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a bottle in this image?",
+      "name": "bottle",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a plate in this image?",
+      "name": "plate",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a top hat in this image?",
+      "name": "top hat",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a tram in this image?",
+      "name": "tram",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a customer in this image?",
+      "name": "customer",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there bread in this image?",
+      "name": "bread",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fence in this image?",
+      "name": "fence",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there moss in this image?",
+      "name": "moss",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a letter in this image?",
+      "name": "letter",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rust in this image?",
+      "name": "rust",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a dog in this image?",
+      "name": "dog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a goat in this image?",
+      "name": "goat",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a chandelier in this image?",
+      "name": "chandelier",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a mug in this image?",
+      "name": "mug",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a keyboard in this image?",
+      "name": "keyboard",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there cheese in this image?",
+      "name": "cheese",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there laundry in this image?",
+      "name": "laundry",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a pizza in this image?",
+      "name": "pizza",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there gravel in this image?",
+      "name": "gravel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a straw in this image?",
+      "name": "straw",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a sunflower in this image?",
+      "name": "sunflower",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a banana in this image?",
+      "name": "banana",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a shoe in this image?",
+      "name": "shoe",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a glass in this image?",
+      "name": "glass",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there soup in this image?",
+      "name": "soup",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cobblestone in this image?",
+      "name": "cobblestone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a lamp post in this image?",
+      "name": "lamp post",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there metal in this image?",
+      "name": "metal",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an airplane in this image?",
+      "name": "airplane",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a laptop in this image?",
+      "name": "laptop",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fan in this image?",
+      "name": "fan",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a knife in this image?",
+      "name": "knife",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there bread in this image?",
+      "name": "bread",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a helmet in this image?",
+      "name": "helmet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there moss in this image?",
+      "name": "moss",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a globe in this image?",
+      "name": "globe",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a lamp in this image?",
+      "name": "lamp",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a pillow in this image?",
+      "name": "pillow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a customer in this image?",
+      "name": "customer",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cardboard in this image?",
+      "name": "cardboard",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a wheelbarrow in this image?",
+      "name": "wheelbarrow",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there dirt in this image?",
+      "name": "dirt",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a train in this image?",
+      "name": "train",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a chair in this image?",
+      "name": "chair",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bicycle in this image?",
+      "name": "bicycle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a headscarf in this image?",
+      "name": "headscarf",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an elephant in this image?",
+      "name": "elephant",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a dumpster in this image?",
+      "name": "dumpster",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cobblestone in this image?",
+      "name": "cobblestone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a window in this image?",
+      "name": "window",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a helmet in this image?",
+      "name": "helmet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a trumpet in this image?",
+      "name": "trumpet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there clay in this image?",
+      "name": "clay",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an ambulance in this image?",
+      "name": "ambulance",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a skateboard in this image?",
+      "name": "skateboard",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a tram in this image?",
+      "name": "tram",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there rust in this image?",
+      "name": "rust",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there food in this image?",
+      "name": "food",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bathtub in this image?",
+      "name": "bathtub",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a toilet in this image?",
+      "name": "toilet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there moss in this image?",
+      "name": "moss",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there mud in this image?",
+      "name": "mud",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a guitar in this image?",
+      "name": "guitar",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a hat in this image?",
+      "name": "hat",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a palm tree in this image?",
+      "name": "palm tree",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there an apron in this image?",
+      "name": "apron",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there flour in this image?",
+      "name": "flour",
+      "yes": true,
+      "detect": false,
+      "count": 1,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there ice in this image?",
+      "name": "ice",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a train in this image?",
+      "name": "train",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there gravel in this image?",
+      "name": "gravel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a pigeon in this image?",
+      "name": "pigeon",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bee in this image?",
+      "name": "bee",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a butterfly in this image?",
+      "name": "butterfly",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foliage in this image?",
+      "name": "foliage",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a customer in this image?",
+      "name": "customer",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bottle in this image?",
+      "name": "bottle",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a carrot in this image?",
+      "name": "carrot",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there soup in this image?",
+      "name": "soup",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a pancake in this image?",
+      "name": "pancake",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a neon sign in this image?",
+      "name": "neon sign",
+      "yes": true,
+      "detect": false,
+      "count": 1,
+      "verify": true
+    },
+    {
+      "q": "Is there a television in this image?",
+      "name": "television",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there food in this image?",
+      "name": "food",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there glass in this image?",
+      "name": "glass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a duck in this image?",
+      "name": "duck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there glass in this image?",
+      "name": "glass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a barn in this image?",
+      "name": "barn",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a horse in this image?",
+      "name": "horse",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a shirt in this image?",
+      "name": "shirt",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fire truck in this image?",
+      "name": "fire truck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fire hydrant in this image?",
+      "name": "fire hydrant",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a tree in this image?",
+      "name": "tree",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a plant in this image?",
+      "name": "plant",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a person in this image?",
+      "name": "person",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there asphalt in this image?",
+      "name": "asphalt",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there mud in this image?",
+      "name": "mud",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a tractor in this image?",
+      "name": "tractor",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a skylight in this image?",
+      "name": "skylight",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an airplane in this image?",
+      "name": "airplane",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there gravel in this image?",
+      "name": "gravel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a carrot in this image?",
+      "name": "carrot",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a rabbit in this image?",
+      "name": "rabbit",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a soccer ball in this image?",
+      "name": "soccer ball",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a tree in this image?",
+      "name": "tree",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there gravel in this image?",
+      "name": "gravel",
+      "yes": true,
+      "detect": false,
+      "count": 1,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a sign in this image?",
+      "name": "sign",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there litter in this image?",
+      "name": "litter",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a backpack in this image?",
+      "name": "backpack",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a deer in this image?",
+      "name": "deer",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there steam in this image?",
+      "name": "steam",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a helmet in this image?",
+      "name": "helmet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there laundry in this image?",
+      "name": "laundry",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a sofa in this image?",
+      "name": "sofa",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there glass in this image?",
+      "name": "glass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bus in this image?",
+      "name": "bus",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there food in this image?",
+      "name": "food",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a chair in this image?",
+      "name": "chair",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bamboo in this image?",
+      "name": "bamboo",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there soy sauce in this image?",
+      "name": "soy sauce",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a chopstick in this image?",
+      "name": "chopstick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a waffle cone in this image?",
+      "name": "waffle cone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a tractor in this image?",
+      "name": "tractor",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a train in this image?",
+      "name": "train",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cobblestone in this image?",
+      "name": "cobblestone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an ornament in this image?",
+      "name": "ornament",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there bread in this image?",
+      "name": "bread",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sauce in this image?",
+      "name": "sauce",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a suitcase in this image?",
+      "name": "suitcase",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there wood in this image?",
+      "name": "wood",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a lime in this image?",
+      "name": "lime",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there mud in this image?",
+      "name": "mud",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a hat in this image?",
+      "name": "hat",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a glove in this image?",
+      "name": "glove",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a crosswalk in this image?",
+      "name": "crosswalk",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a helicopter in this image?",
+      "name": "helicopter",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a basket in this image?",
+      "name": "basket",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a magazine in this image?",
+      "name": "magazine",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there an umbrella in this image?",
+      "name": "umbrella",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a tennis ball in this image?",
+      "name": "tennis ball",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a windmill in this image?",
+      "name": "windmill",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there graffiti in this image?",
+      "name": "graffiti",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there metal in this image?",
+      "name": "metal",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a hoop in this image?",
+      "name": "hoop",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there sauce in this image?",
+      "name": "sauce",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there pasta in this image?",
+      "name": "pasta",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a cloud in this image?",
+      "name": "cloud",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there foam in this image?",
+      "name": "foam",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a cake in this image?",
+      "name": "cake",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fence in this image?",
+      "name": "fence",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a school bus in this image?",
+      "name": "school bus",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there soup in this image?",
+      "name": "soup",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there mist in this image?",
+      "name": "mist",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bush in this image?",
+      "name": "bush",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a flag in this image?",
+      "name": "flag",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fire truck in this image?",
+      "name": "fire truck",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fish in this image?",
+      "name": "fish",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a frog in this image?",
+      "name": "frog",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a shopping cart in this image?",
+      "name": "shopping cart",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rust in this image?",
+      "name": "rust",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there brick in this image?",
+      "name": "brick",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a flower in this image?",
+      "name": "flower",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a squirrel in this image?",
+      "name": "squirrel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bird in this image?",
+      "name": "bird",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a squirrel in this image?",
+      "name": "squirrel",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a flower in this image?",
+      "name": "flower",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a tree in this image?",
+      "name": "tree",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a funnel in this image?",
+      "name": "funnel",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a jug in this image?",
+      "name": "jug",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a feather in this image?",
+      "name": "feather",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bicycle in this image?",
+      "name": "bicycle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a taxi in this image?",
+      "name": "taxi",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sauce in this image?",
+      "name": "sauce",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a boat in this image?",
+      "name": "boat",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a bridge in this image?",
+      "name": "bridge",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bus in this image?",
+      "name": "bus",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a plate in this image?",
+      "name": "plate",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there cheese in this image?",
+      "name": "cheese",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a guitar in this image?",
+      "name": "guitar",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a microphone in this image?",
+      "name": "microphone",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fence in this image?",
+      "name": "fence",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an elephant in this image?",
+      "name": "elephant",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a kettle in this image?",
+      "name": "kettle",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there an owl in this image?",
+      "name": "owl",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a bridge in this image?",
+      "name": "bridge",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there moss in this image?",
+      "name": "moss",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there smoke in this image?",
+      "name": "smoke",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there carpet in this image?",
+      "name": "carpet",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a chair in this image?",
+      "name": "chair",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there mud in this image?",
+      "name": "mud",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there sand in this image?",
+      "name": "sand",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fence in this image?",
+      "name": "fence",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a sticker in this image?",
+      "name": "sticker",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a car in this image?",
+      "name": "car",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there grass in this image?",
+      "name": "grass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a fork in this image?",
+      "name": "fork",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a cake in this image?",
+      "name": "cake",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there snow in this image?",
+      "name": "snow",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there mist in this image?",
+      "name": "mist",
+      "yes": true,
+      "detect": false,
+      "count": 1,
+      "verify": true
+    },
+    {
+      "q": "Is there a bus in this image?",
+      "name": "bus",
+      "yes": true,
+      "detect": false,
+      "count": 0,
+      "verify": false
+    },
+    {
+      "q": "Is there a taxi in this image?",
+      "name": "taxi",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a napkin in this image?",
+      "name": "napkin",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there rice in this image?",
+      "name": "rice",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there water in this image?",
+      "name": "water",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there metal in this image?",
+      "name": "metal",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there fog in this image?",
+      "name": "fog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there glass in this image?",
+      "name": "glass",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a saddle in this image?",
+      "name": "saddle",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a fence in this image?",
+      "name": "fence",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there a dog in this image?",
+      "name": "dog",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there a curtain in this image?",
+      "name": "curtain",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    },
+    {
+      "q": "Is there rain in this image?",
+      "name": "rain",
+      "yes": false,
+      "detect": null,
+      "count": null,
+      "verify": false
+    },
+    {
+      "q": "Is there crowd in this image?",
+      "name": "crowd",
+      "yes": true,
+      "detect": true,
+      "count": null,
+      "verify": true
+    }
+  ]
+}

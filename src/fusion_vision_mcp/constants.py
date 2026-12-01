@@ -585,6 +585,26 @@ QUERY_NONE_ANSWER_RIGHT: Final[int] = 186
 QUERY_NONE_ANSWER_N: Final[int] = 200
 QUERY_NONE_ANSWER_BASIS: Final[str] = "round 32"
 
+#: `query_image(verify_presence=true)` (Q2-F, Query_Image_Improvement_Plan_3 section 5; Q2 arm B, waived by the user
+#: 2026-11-30). On an "Is/Are there X?" question (`question.presence_target`) answered yes, `detect_objects` at its
+#: defaults runs, then, if it boxed nothing, `count_objects` at its defaults; if neither finds X the answer becomes
+#: VERIFY_PRESENCE_NO. Gate: VisionBench `q2f_gate.py` (383e5a7) on fresh round 39 (262 absent, 256 present names,
+#: Commons photos), results fa7ea4a, 2026-12-01: false yes 17.6% -> 6.9% (drop CI 7.3 to 14.5), recall 100% -> 99.6%,
+#: scenes/materials recall 100%, +11.2 s median on yes answers. Round 39's absent objects were easier than C4's
+#: (shipped said yes to 17.6% of them, against 41.9% on C4), so quote the drop, not a C4-sized gain.
+VERIFY_PRESENCE_NO: Final[str] = (
+    "No. The model first answered yes, but neither detect_objects nor count_objects found {target} in the image."
+)
+VERIFY_PRESENCE_FIGURES: Final[dict[str, float | int | str]] = {
+    "false_yes_pct_before": 17.6,
+    "false_yes_pct_after": 6.9,
+    "recall_pct_before": 100.0,
+    "recall_pct_after": 99.6,
+    "absent_n": 262,
+    "present_n": 256,
+    "basis": "round 39 (fresh Commons photos, Q2-F gate 2026-12-01)",
+}
+
 #: `count_objects`' `count_reliability` (Tool_Assertions_Plan step B, item 4): how often a photo count was exact, by the
 #: count the tool REPORTED (plan section 1's figures are by true count, which a caller does not know). VisionBench
 #: `benchmarks/count_reported_r26.py` -> `benchmarks/results/count_reported_r26.json`: round 26's cached rows, the shipped

@@ -19,6 +19,9 @@ from fusion_vision_mcp.analysis import (
     text_question_readings,
     vqa_answers,
 )
+from fusion_vision_mcp.analysis import (
+    verify_presence as _verify_presence,
+)
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
@@ -91,13 +94,30 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = True,
+        verify_presence: Annotated[
+            bool,
+            Field(
+                description=(
+                    "When true, an 'Is/Are there X?' question answered yes is checked: detect_objects runs at its "
+                    "defaults and, if it boxes nothing, count_objects; if neither finds X the answer becomes 'No.' "
+                    "with the model's own answer kept in `presence`. On 518 fresh photo questions (262 about absent "
+                    "things, 256 about present ones, round 39): wrong yes on absent things 17.6% -> 6.9% (drop CI 7.3 "
+                    "to 14.5 points), present things still found 99.6% (100% before), scenes and materials such as "
+                    "snow or smoke 100%. Adds a median 11 s to a yes answer, nothing to a no or another kind of "
+                    "question. Round 39's absent things were easier than an earlier set's (41.9% wrong yes there), "
+                    "so expect the drop, not a fixed rate. A check that errors keeps the yes and says so. Default "
+                    "false. Not combined with structured_analysis."
+                )
+            ),
+        ] = False,
     ) -> list[Any]:
         """Ask a free-form question about an image (visual question answering).
 
         The answer is a small model's opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%,
         false-premise questions 82%, object names 81%, counts 77%, reading text 74%; an answer that says there is
         none was right 93% of the time. Don't use it to check whether something is there: asked "is there a X?"
-        about objects that weren't, it said yes 42% of the time. The yes/no figure holds for questions that are
+        about objects that weren't, it said yes 42% of the time; `verify_presence=true` checks such a yes with detect_objects
+        and count_objects (on fresh photos, wrong yes 17.6% -> 6.9%, present things still found 99.6%). The yes/no figure holds for questions that are
         naturally yes/no, not for open questions rephrased: asking "is the answer X?" for the right and a wrong
         candidate was right on both 84.7% of the time against 81.0% for the open question (248 colour and object
         questions), and it said yes to the wrong candidate 12.5% of the time. With `structured_analysis=true`, a defect flag
@@ -211,15 +231,25 @@ def register(mcp: MCPServer) -> None:
                     )
                 return results
 
+            # verify_presence (Q2-F): checked per image before anything is reported, so `answer` is the final one.
+            # `consistent`/`confidence` below still compare the model's own answer with its control answer.
+            checks: list[dict[str, Any] | None] = [None] * len(answers)
+            if verify_presence:
+                checks = [_verify_presence(app, image, question, a) for image, a in zip(images, answers, strict=True)]
+
+            def _final(i: int, entry: dict[str, Any]) -> dict[str, Any]:
+                c = checks[i]
+                return entry if c is None else {**entry, "answer": c["answer"], "presence": c["presence"]}
+
             if not check_consistency:
-                return [{"answer": a, **answer_reliability(question, a)} for a in answers]
+                return [_final(i, {"answer": a, **answer_reliability(question, a)}) for i, a in enumerate(answers)]
 
             # A rephrasing a genuinely-looking model answers with the same substance,
             # but a model defaulting to a flat answer returns the same short default to.
             control_answers = vqa_answers(app, images, control_question, ocr_readings=readings)
 
             results = []
-            for image, answer, control_answer in zip(images, answers, control_answers, strict=True):
+            for i, (image, answer, control_answer) in enumerate(zip(images, answers, control_answers, strict=True)):
                 entry = {**_vqa_consistency(answer, control_answer, question), **answer_reliability(question, answer)}
                 # When the VQA judgment is unreliable, route to the measurement that
                 # actually answers the question (measure, don't judge): classify the
@@ -230,7 +260,7 @@ def register(mcp: MCPServer) -> None:
                     cross = _vqa_cross_check(app, image, question)
                     if cross is not None:
                         entry["cross_check"] = cross
-                results.append(entry)
+                results.append(_final(i, entry))
             return results
 
     @mcp.tool()

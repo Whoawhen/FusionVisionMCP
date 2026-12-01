@@ -201,6 +201,16 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
 - **`check_consistency`** asks a rephrased control question, sharing one OCR reading with the answer, and judges
   agreement by question kind (`analysis._answers_agree`, `VQA_AGREE_COVER`). It carries no signal on absent-object
   questions, and an unflagged answer is not a checked one.
+- **`verify_presence`** (opt-in, Q2-F, shipped 2026-12-01; `analysis.verify_presence`): on a question
+  `question.presence_target` parses ("Is/Are there X?", not one `VQA_TEXT_QUESTION` routes to OCR) answered yes,
+  `detect_objects` runs at its defaults and, only if it boxes nothing, `count_objects` at its defaults (C1, `lfm_check`
+  and C3 included); neither finding X turns the answer into `VERIFY_PRESENCE_NO`, the model's answer kept in
+  `presence`. A failed check keeps the yes. It is Q2 arm B, which missed its re-score bars narrowly and was **waived
+  by the user 2026-11-30 to one fresh round**; VisionBench `q2f_gate.py` passed on round 39 (false yes 17.6 -> 6.9%,
+  drop CI 7.3 to 14.5; recall 100 -> 99.6%; scenes/materials 100%; +11.2 s median on a yes). Round 39 was easier than
+  C4 (shipped 17.6% vs 41.9% false yes): quote the drop. The parser and decision are the gate's verbatim; parity on all
+  518 recorded rows (`tests/q2f_replay.json`). Not measured with `check_consistency` (whose `consistent` still compares
+  the model's own answers) or on flat images; changing the parser, order or either tool's defaults needs a fresh round.
 - The cross-check counts with `analysis.count_image`: `count_objects`' steps at its defaults **without** C1's LFM3 boxes
   or `count_agreement` (C1 was not measured inside `query_image`).
   `question.py` extracts count nouns (whole-word fillers; a verb that is also a noun ends the noun only before a

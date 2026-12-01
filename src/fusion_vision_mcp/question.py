@@ -379,6 +379,36 @@ def question_kind(question: str) -> str:
     return OTHER
 
 
+#: `query_image(verify_presence=true)`'s routing: VisionBench `wave1_q2_seen_screen._IS_THERE_RE`, `_STOP_CLAUSE_RE`
+#: and `_extract_target` verbatim (the Q2 screens and the Q2-F gate's rule). Changing them needs a fresh round.
+_IS_THERE_RE = re.compile(r"^\s*(?:is|are)\s+there\s+(?:(?:a|an|any)\s+)?(.+)$", re.IGNORECASE)
+_STOP_CLAUSE_RE = re.compile(
+    r"\s+(?:in|on|at|inside|near|behind|above|below|under|beside|next\s+to|around|along|"
+    r"visible|displayed|shown|hanging|parked|lined|extending|decorating|standing|sitting|"
+    r"lying|wearing|holding|attached|mounted|placed|printed|written|extending|present)\b.*$",
+    re.IGNORECASE,
+)
+
+
+def presence_target(question: str) -> str | None:
+    """The thing an "Is/Are there ...?" question asks about, or None when `verify_presence` does not apply.
+
+    Only visual questions: one `VQA_TEXT_QUESTION` routes to OCR is left alone, as the Q2 screens left it. The
+    phrase is cut at the first location or pose word ("Is there a dog on the sofa?" -> "dog"), lowercased.
+    """
+    q = question.strip()
+    if _TEXT_RE.search(q):
+        return None
+    m = _IS_THERE_RE.match(q)
+    if not m:
+        return None
+    phrase = m.group(1).strip().rstrip("?.! ")
+    phrase = _STOP_CLAUSE_RE.sub("", phrase).strip(" ,?.!\"'")
+    if not phrase or len(phrase) < 2:
+        return None
+    return phrase.lower()
+
+
 __all__ = [
     "COLOUR",
     "COUNT",
@@ -392,5 +422,6 @@ __all__ = [
     "YES_NO",
     "classify",
     "names_for",
+    "presence_target",
     "question_kind",
 ]

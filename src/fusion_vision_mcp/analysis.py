@@ -71,6 +71,8 @@ from fusion_vision_mcp.constants import (
     QUERY_NONE_ANSWER_PATTERN,
     QUERY_NONE_ANSWER_PCT,
     QUERY_NONE_ANSWER_RIGHT,
+    VERIFY_PRESENCE_FIGURES,
+    VERIFY_PRESENCE_NO,
     VQA_ABSENT_SUFFIX,
     VQA_AGREE_COVER,
     VQA_ANCHOR_QUOTES,
@@ -1620,6 +1622,81 @@ def answer_reliability(question_text: str, answer: str) -> dict[str, Any]:
             "it is still a small model's answer."
         )
     return out
+
+
+def presence_found(answer_yes: bool, detect_found: bool | None, count: int | None) -> bool:
+    """`verify_presence`'s decision (Q2 arm B, VisionBench `q2f_gate._verify`): keep a yes iff detect_objects boxed the
+    thing or count_objects counted 1+. A check that errored (None) fails open: the yes stands."""
+    if not answer_yes:
+        return False
+    if detect_found is None or detect_found:
+        return True
+    return count is None or count >= 1
+
+
+def verify_presence(app: AppContext, image: Image, question_text: str, answer: str) -> dict[str, Any] | None:
+    """`query_image(verify_presence=true)` on one image: None when the question is not "Is/Are there X?" or the answer
+    is not yes; otherwise `{"answer": final answer, "presence": {...}}`.
+
+    The checks are `detect_objects` and `count_objects` exactly as those tools run at their defaults, in that order,
+    `count_objects` only when `detect_objects` boxed nothing (the Q2-F gate's calls). An error in either is recorded and
+    fails open.
+    """
+    target = question.presence_target(question_text)
+    if target is None or _polarity(answer) != "yes":
+        return None
+    info: dict[str, Any] = {"target": target, "model_answer": answer, "figures": dict(VERIFY_PRESENCE_FIGURES)}
+    detect_found: bool | None
+    try:
+        det = execute_detection(
+            app,
+            [image],
+            target,
+            backend_preference="auto",
+            threshold=DETECT_BOX_THRESHOLD,
+            adaptive_threshold=False,
+            locate=True,
+        )[0]
+        detect_found = bool(det.get("bboxes"))
+        info["detect_objects"] = {
+            "found": detect_found,
+            "boxes": len(det.get("bboxes") or []),
+            "detector": det.get("detector"),
+        }
+    except Exception as exc:  # noqa: BLE001 - the gate's rule: a failed check fails open, and says so
+        detect_found = None
+        info["detect_objects"] = {"error": repr(exc)[:300]}
+    count: int | None = None
+    if detect_found is False:
+        try:
+            res = execute_detection(
+                app,
+                [image],
+                target,
+                backend_preference="auto",
+                threshold=COUNT_BOX_THRESHOLD,
+                adaptive_threshold=True,
+                candidates_floor=COUNT_RANGE_FLOOR,
+                drop_group_box=True,
+            )[0]
+            finish_count(
+                app,
+                image,
+                target,
+                res,
+                threshold=COUNT_BOX_THRESHOLD,
+                adaptive_threshold=True,
+                lfm_check=True,
+                agreement=True,
+                box_count=True,
+            )
+            count = int(res.get("count") or 0)
+            info["count_objects"] = {"count": count, "count_basis": res.get("count_basis")}
+        except Exception as exc:  # noqa: BLE001 - fails open, recorded
+            info["count_objects"] = {"error": repr(exc)[:300]}
+    found = presence_found(True, detect_found, count)
+    info["verified"] = found
+    return {"answer": answer if found else VERIFY_PRESENCE_NO.format(target=target), "presence": info}
 
 
 def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:

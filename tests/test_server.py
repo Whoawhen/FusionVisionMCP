@@ -850,6 +850,32 @@ async def test_query_image_default_returns_answer_and_reliability(
 
 
 @pytest.mark.anyio
+async def test_query_image_verify_presence_checks_a_yes(
+    mcp_client_session: ClientSession,
+) -> None:
+    """`verify_presence=true` on an "Is there X?" question the model answers yes adds `presence` from the real checks."""
+    res = await mcp_client_session.call_tool(
+        "query_image",
+        arguments={
+            "src": SAMPLE_IMAGE_FILEPATH,
+            "question": "Is there a flower in this image?",
+            "verify_presence": True,
+        },
+    )
+    results = [json.loads(cast(TextContent, c).text) for c in res.content]
+
+    assert not res.is_error
+    r = results[0]
+    if r.get("presence") is None:  # the model said no: nothing to check
+        assert not r["answer"].lower().startswith("yes")
+        return
+    p = r["presence"]
+    assert p["target"] == "flower"
+    assert p["detect_objects"].get("found") is not None
+    assert p["verified"] is (r["answer"] == p["model_answer"])
+
+
+@pytest.mark.anyio
 async def test_query_image_text_question_on_textless_image_says_none(
     mcp_client_session: ClientSession,
 ) -> None:

@@ -606,6 +606,25 @@ differences around 50x float32 epsilon, eager attention barely changes them), so
 a logic change. Replayed on all 719 of gate 1's confirm queries (`gd_tf5_decision_replay.py`, 1,110 scored queries at 0.35 / 0.425), every metric was unchanged (exact counts 61.8%, detect recall 60.2%, controls 8/8 under both prompts) and one box count moved (a chandelier, 3 -> 2). `sam3.py` reproduces the gates'
 replayed boxes on 20 of 20 confirm queries (`sam3_wrapper_parity.py`).
 
+## `query_image` gets `verify_presence` (Q2-F, 2026-11-30 / 12-01)
+
+Q2 (Query_Image_Improvement_Plan_3) asked whether a grounded check could stop `query_image` saying yes to things that
+aren't there (41.9% on C4). The re-score (VisionBench `wave2_q2_rescore.py`, pre-registered `293ed7e`, results
+`3792a81`) failed both arms. Arm A (`count_objects >= 1`) cut C4's false yes to 16.2% but lost 6.4 points on the seen
+sets: questions about snow, waves or a figure riding, which `count_objects` cannot box. Arm B (SAM 3 or a count)
+missed both bars narrowly: 21.4% against 20%, and -1.3 against -1.0. **The user waived arm B on two conditions**: one
+fresh round only, and an opt-in flag, never the default.
+
+Round 39 (VisionBench `presence_round39`): 260 fresh Commons photos, each with one absent and one present name, 294 of
+them scenes or materials. Worker proposals, a blind Sonnet 5.5 pass (500 of 520 agreed, the rest "unsure"), and the
+owner's check (39 of 39 sampled agreements, all 20 disputes settled). Gate `q2f_gate.py` (`383e5a7`, run through the
+shared server at `6b51f8b`, results `fa7ea4a`): false yes 17.6% -> 6.9% (drop CI 7.3 to 14.5), recall 100% -> 99.6% (one
+jug), scenes/materials recall 100%, median +11.2 s on a yes. SAM 3 settled 268 checks; `count_objects` found 5 more.
+No check errored.
+
+Read it with one caveat: today's `query_image` said yes to only 17.6% of round 39's absent things, against 41.9% on C4,
+so this set was easier, and its absolute 20% bar was met before the check. The bar that decided it was the paired drop.
+
 ## Wave 1 Step #3: OT0 and C3 ship, C-Crowd is dropped (2026-11-28 / 29)
 
 Three candidates from `Future_Ideas/Wave1_Peer_Review_Package.md` (revision 7, peer-reviewed twice) went to single-shot
