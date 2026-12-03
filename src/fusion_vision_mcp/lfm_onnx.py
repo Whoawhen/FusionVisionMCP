@@ -4,6 +4,10 @@ Runs as VisionBench `lfm_onnx.py` measured it (arm `single`): see DEFAULT_CAPTIO
 numbers and why each setting is what it is. The export has no generation loop, so this is one: the image tokens from
 the vision encoder (projector included, padding already removed) replace the prompt's <image> placeholders, as
 transformers' `masked_scatter` does, and the q8 decoder runs on its own conv and KV state.
+
+Wave 0B `S1` (2026-12-02, VisionBench `wave0b_s1_iobinding.py`): the state stays in ORT values between steps (IO
+binding) and the sessions flush denormals to zero. Both gave byte-identical replies on 40 of 40 calls; the speed is
+level (median 7.64 s before, 7.67 s with IO binding, 7.56 s with the flush too, a second load), not a measured gain.
 """
 
 import os
@@ -61,8 +65,11 @@ class LfmOnnxCaptioner:
         model_id: str = DEFAULT_CAPTION_ONNX_MODEL,
         revision: str = DEFAULT_CAPTION_ONNX_REVISION,
         seed: int = CAPTION_SEED,
+        denormal_as_zero: bool = True,
     ) -> None:
         import onnxruntime as ort
+
+        self._ort = ort
         from huggingface_hub import snapshot_download
         from transformers import AutoProcessor
 
@@ -73,6 +80,8 @@ class LfmOnnxCaptioner:
         )
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = min(CAPTION_ONNX_THREADS, os.cpu_count() or CAPTION_ONNX_THREADS)
+        if denormal_as_zero:
+            opts.add_session_config_entry("session.set_denormal_as_zero", "1")
         self.sessions = {
             k: ort.InferenceSession(str(root / f), opts, providers=["CPUExecutionProvider"])
             for k, f in CAPTION_ONNX_FILES.items()
@@ -93,14 +102,33 @@ class LfmOnnxCaptioner:
         out: np.ndarray = self.sessions["embed"].run(None, {self._embed_input: ids.astype(np.int64)})[0]
         return out
 
-    def _empty_state(self) -> dict[str, np.ndarray]:
+    def _empty_state(self) -> dict[str, Any]:
+        """The decoder's conv and KV state before the first step, as ORT values (they stay ORT values between steps)."""
         state = {}
         for name in self._dec_inputs:
             if name.startswith("past_conv."):
-                state[name] = np.zeros((1, 2048, 3), np.float32)
+                state[name] = self._ort.OrtValue.ortvalue_from_numpy(np.zeros((1, 2048, 3), np.float32))
             elif name.startswith("past_key_values."):
-                state[name] = np.zeros((1, 8, 0, 64), np.float32)
+                state[name] = self._ort.OrtValue.ortvalue_from_numpy(np.zeros((1, 8, 0, 64), np.float32))
         return state
+
+    def _step(self, embeds: np.ndarray, total: int, state: dict[str, Any]) -> np.ndarray:
+        """One decoder run with IO binding: the state goes in and comes out as ORT values, never copied to numpy (Wave 0B
+        `S1`; the export's KV cache grows each step, so it cannot be pre-allocated). Returns the last position's logits
+        and replaces `state` with the new one."""
+        binding = self.sessions["decoder"].io_binding()
+        binding.bind_cpu_input("inputs_embeds", np.ascontiguousarray(embeds, dtype=np.float32))
+        binding.bind_cpu_input("attention_mask", np.ones((1, total), np.int64))
+        for name, value in state.items():
+            binding.bind_ortvalue_input(name, value)
+        for name in self._dec_outputs:
+            binding.bind_output(name, "cpu")
+        self.sessions["decoder"].run_with_iobinding(binding)
+        res = dict(zip(self._dec_outputs, binding.get_outputs(), strict=True))
+        for name in state:
+            state[name] = res[name.replace("past_key_values.", "present.").replace("past_conv.", "present_conv.")]
+        logits: np.ndarray = res["logits"].numpy()[0, -1]
+        return logits
 
     def generate(self, image: Image, prompt: str, seed: int, max_new_tokens: int = CAPTION_MAX_NEW_TOKENS) -> str:
         """The reply to `prompt` about `image`, sampled with `seed`."""
@@ -127,12 +155,8 @@ class LfmOnnxCaptioner:
         seen = list(ids)
         new: list[int] = []
         for _ in range(max_new_tokens):
-            mask = np.ones((1, len(seen)), np.int64)
-            out = self.sessions["decoder"].run(None, {"inputs_embeds": embeds, "attention_mask": mask, **state})
-            res = dict(zip(self._dec_outputs, out, strict=True))
-            for name in state:
-                state[name] = res[name.replace("past_key_values.", "present.").replace("past_conv.", "present_conv.")]
-            nxt = pick_token(res["logits"][0, -1], np.unique(np.array(seen)), DECODING, rng)
+            logits = self._step(embeds, len(seen), state)
+            nxt = pick_token(logits, np.unique(np.array(seen)), DECODING, rng)
             if nxt in self.eos:
                 break
             new.append(nxt)

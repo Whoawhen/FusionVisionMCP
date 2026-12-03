@@ -479,7 +479,7 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # VisionBench `lfm3_stage0.py memory` (q8 at 512 image tokens), the larger of its two measurements.
     "LFM3-VL ONNX": 5.0,
     "SAM2": 1.5,
-    "SAM 3": 7.1,
+    "SAM 3": 7.3,  # 7.1 measured, plus the previous image's cached encoding (S2, 0.24 GB)
     "Aesthetic": 2.0,
     "Grounding DINO": 2.1,
     "DINOv2": 1.4,
@@ -489,8 +489,8 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
-#: figures by the same rule. A call needs `MODEL_MEMORY_GB` minus this on top (SAM 3: 3.6 held,
-#: 3.5 more inside a call). PP-OCRv6, EasyOCR and ImageQuality build their sessions on first call,
+#: figures by the same rule. A call needs `MODEL_MEMORY_GB` minus this on top (SAM 3: 3.8 held,
+#: 3.5 more inside a call; since Wave 0B `S2` it holds the last image's encoding, 235 MB, measured 2026-12-02). PP-OCRv6, EasyOCR and ImageQuality build their sessions on first call,
 #: so they are left out: taken to hold their peak once used. So is anything unmeasured.
 MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Florence-2": 2.3,
@@ -499,7 +499,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "LFM2.5-VL ONNX": 7.7,
     "LFM3-VL ONNX": 4.4,
     "SAM2": 0.3,
-    "SAM 3": 3.6,
+    "SAM 3": 3.8,
     "Aesthetic": 1.9,
     "Grounding DINO": 0.8,
     "DINOv2": 1.3,

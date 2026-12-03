@@ -173,6 +173,9 @@ passed (same prompts, same decisions on cached replies).
   detection and counting, the composition subject box and `process`. Anything re-measured against an fp32 figure has
   to be re-measured in bf16.
 - LFM weights are under the LFM Open License v1.0, downloaded on first use, not redistributed.
+- **The ONNX decode uses IO binding and flushes denormals** (`lfm_onnx._step`, `denormal_as_zero`, Wave 0B `S1`,
+  2026-12-02): 40/40 replies identical, speed level (7.64 -> 7.56 s median), not a gain. The export's KV cache grows
+  each step, so a pre-allocated cache does not apply. Re-run VisionBench `wave0b_s1_iobinding.py` after changing it.
 - **llama-server runs on the GPU unless told not to.** The winget llama.cpp build defaults to Vulkan offload; any
   llama.cpp run here sets `LLAMA_ARG_N_GPU_LAYERS=0`, `LLAMA_ARG_DEVICE=none` and `LLAMA_ARG_MMPROJ_OFFLOAD=0` and
   checks `-v` for "offloaded 0/31 layers".
@@ -259,6 +262,9 @@ stays, and a prose gain needs a different approach than re-prompting LFM.
 - **SAM 3 on photos and flat images** (`sam3.py`, `facebook/sam3`). Its post-processing is what the gates measured:
   processor at 0.05, top 300, floor 0.125 (`LOCATE_BOX_THRESHOLD`), class-agnostic NMS at IoU 0.5, then Grounding
   DINO's envelope filter. Change any step and re-run VisionBench `replacement_gate2.py`.
+- **The image encode is cached for the last image** (`Sam3Detector._vision`, Wave 0B `S2`, 2026-12-02): keyed by a
+  digest of the exact `pixel_values`, passed as `vision_embeds`. 80/80 identical, 4 names on one image 26.6 -> 8.9 s,
+  235 MB held. A change to the processor call or the key needs VisionBench `wave0b_s2_sam3_cache.py` again.
 - **The first box is the one to trust** (right 71-73%); the rest are candidates. Dropping boxes CLIP rejects cost
   too much recall.
 - **SAM 3 is gated** on Hugging Face: without access the load raises an `OSError` subclass and

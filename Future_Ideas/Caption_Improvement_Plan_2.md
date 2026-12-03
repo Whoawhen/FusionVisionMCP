@@ -73,6 +73,37 @@ Sonnet 5.5, in VisionBench only — **no changes to the MCP server.**
 | A4 | `deep` only: a second pass asks what the description left out, and each addition is kept only if SAM 3 finds it | The failed `Also visible:` line took labels from Florence-2 regions with no check | Key facts gain CI > 0 over the length control ([archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md) §0.4); CHAIR and non-COCO precision no worse; total time within `deep`'s ≤ 35 s cap |
 | A5 | If A1 passes: `deep` becomes LFM3 with full thinking (also testing higher `max_image_tokens`, e.g. `1024`), and `Image type:` is measured on `deep` separately | One loaded ONNX model for both slots; frees the 6.4 GB bf16 copy ([`lfm.py`](../src/fusion_vision_mcp/lfm.py)) | `deep` at least level with today's 75.0% on the fresh round at ≤ 35 s median; COCO CHAIR no worse than current `deep` (16.5% / 31.0%); `Image type:` measured separately |
 
+### Screen results on the 120 tune images (recorded 2026-12-02, Lagging_Tools Wave 0B `CAP-0`)
+
+Run 2026-11-23/24 in another session; the figures below are copied from VisionBench `benchmarks/results/` and were
+never written here before. Baseline: the shipped default (LFM2.5-VL-3B ONNX + `Image type:` + 400-word `Visible
+text:`), 74.5% key facts (parity with the 160-word reference exact). "Matched" is the length-matched comparison.
+
+- **A0** (`plan_a0_tune_misses.json`): 114 of 447 key-fact groups missed. 70.2% are an object or subject left out,
+  13.2% image type or style, 7.9% UI or chart detail, 6.1% colour, 1.8% visible text, 0.9% a count. Weakest kinds:
+  AI-generated images 51.9%, game UI 62.0%; the rest 75.5-84.0%. Text is not where the misses are.
+- **A1** (`plan_a1_tune_screen.json`): **no arm advances.**
+
+  | Arm | Raw pts (95% CI) | Matched pts (95% CI) | Median s | Words |
+  | --- | --- | --- | --- | --- |
+  | LFM3 q8, 512 tokens, no thinking | -5.1 (-9.3, -1.3) | +2.9 (-1.1, 6.9) | 5.4 | 46 |
+  | LFM3 q8, 1024 tokens, no thinking | -6.7 (-10.6, -3.0) | +0.2 (-4.0, 4.3) | 7.9 | 48 |
+  | Gemma 4 UD-IQ2_M, 720 px | -7.4 (-11.2, -3.8) | -13.2 (-17.3, -9.2) | 11.6 | 138 |
+
+  LFM3 is level per word but says half as much, so it names fewer facts.
+- **A1b / A2** (`plan_a1b_a2_tune_screen.json`, LFM3 q8 512, longer default prompt): full default prompt +1.6 raw
+  (CI -2.3, 5.3) but -12.1 matched; CLIP-routed prompts (A2, floor 0.75: 28 screenshot, 11 chart, 9 document, 72
+  photo/art) +2.5 raw (CI -1.5, 6.2), -10.7 matched, ~15 s median. A2 vs the full default prompt +0.9 raw (CI -0.9,
+  2.7), charts -4.0: **fails** (needs no kind below -2). Neither went to CHAIR. A2's CLIP calibration
+  (`plan_a2_clip_calibration.json`) reproduced the shipped type line exactly; specialised routes were right 76.7% of
+  the time.
+- **A5** (`plan_a5_deep_screen.json`, LFM3 q8 512 with 128 thinking tokens): 73.6% vs shipped `deep` 78.5%, -4.9 raw
+  (CI -9.8, -0.2), -11.4 matched, 36.05 s median (cap 35 s), 12 looping captions vs 1, 363 words vs 146. **Fails.**
+  The `Image type:` line on shipped `deep`: +0.9 (CI 0.0, 2.1) on these 120 seen images; a fresh round is still
+  needed before it ships (Lagging_Tools `CAP-4`).
+
+So A1, A2 and A5 are closed on this evidence; A3/A4 (SAM 3 checks) were never run.
+
 ### Implementation & pre-registration details
 
 - **A0 data hygiene:** Do not sort misses on the 280 held-out confirm images if those misses guide A2 prompts or A5 choices; use the 120 tune set only (or treat the 280 as seen and require the shared fresh round for every gate).

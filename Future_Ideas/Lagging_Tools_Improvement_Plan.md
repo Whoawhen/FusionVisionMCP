@@ -97,6 +97,28 @@ score changed; `crowd_range` string), 5 (seed only), 6 (batch parity), 7 (aesthe
 solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` moves to Wave 0B with `CNT-0`.
 **Next: Wave 0B** (`S1`, `S2`, `CNT-0`, `CAP-0`), after the user's go-ahead.
 
+**Wave 0B done (`2026-12-02`, Opus 5.5; record in [docs/history.md](../docs/history.md), "Wave 0B").**
+- **`S1` shipped, speed level:** IO binding plus denormal flush, 40/40 replies identical; median 7.644 s old, 7.670 IO
+  binding, 7.561 with the flush. Both pre-registered rules passed; the gain is about 1%, not the plan's hoped-for cut.
+- **`S2` shipped:** SAM 3 encodes an image once; 80/80 identical; 4 names on one image 26.6 → 8.9 s; 235 MB held
+  (`MODEL_RESIDENT_GB` SAM 3 3.6 → 3.8, peak 7.1 → 7.3).
+
+**Wave 0B audits (`2026-12-02`, cached data only, no model calls).**
+- **`CNT-0`.** Flat round 35 (202 rows, `plan_c1_flat_r35_*.jsonl`): under C1 the count is in effect "LFM3 always";
+  no present item was lost to Florence-2 returning 0 or to a presence "no". So `CNT-1` sub-lever 1 (guarded 0-rescue)
+  has **0 items: dropped**. The 31 target misses (charts and flat 6+; charts exact 36.4%, chart 6+ 26.3%): LFM3's raw
+  count under by 12, one full-frame box 4, raw over 13, filter made it worse 4 (2 of them exact before filtering).
+  Sub-lever 2 (1024 image tokens) **advances** (16 >= 8); sub-lever 3 (point boxes, nested-filter fix) **dropped**
+  (4 < 8). Round 38 (92 absent look-alikes, `step3_c3_gate_rows.jsonl`): 58 zeroed; of 34 survivors, 24 are counts
+  of 1-2 with `count_agreement` agreeing (C3 skipped them) → that half of `CNT-2` **advances**; 4 disagreed and C3
+  kept them; 6 are counts of 3+ → the 3+ half **dropped**. Grounding DINO scores are not cached, so the `< 0.55`
+  trigger needs a Grounding DINO re-run on round 38's existing images in Wave 1.
+- **`CAP-0`.** A0-A5 recorded in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) ("Screen results").
+  A1, A2 and A5 failed on the tune screen; LFM3 is level per word but says half as much. Only the `Image type:` line
+  on shipped `deep` (+0.9, CI 0.0 to 2.1, seen images) carries forward, to `CAP-4`'s fresh round.
+
+**Next: Wave 1**, after the user's go-ahead. The counting screens that advanced (`CNT-1` 1024 tokens, `CNT-2` agreeing 1-2 counts, which needs a Grounding DINO re-run on round 38) and S2-dependent `CAP-3` lead it.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and

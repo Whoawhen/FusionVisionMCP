@@ -667,6 +667,32 @@ Repairs, not adjustments: each was checked on existing images or cached replies,
 - `count_image`'s docstring and `query_image`'s text no longer claim its count matches `count_objects` (it skips C1,
   `count_agreement` and C3). `domain_router.py` (SigLIP2, never on a served path) removed with its test.
 
+## Wave 0B: two speed changes and two audits (Lagging_Tools_Improvement_Plan, 2026-12-02)
+
+Both speed changes were held to output that does not change: rules fixed before each run, the old code frozen in the
+gate script and run side by side in one process.
+
+- **`S1`, LFM2.5-VL ONNX decode** (`lfm_onnx._step`, VisionBench `wave0b_s1_iobinding.py`): the decoder's conv and KV
+  state stay ORT values between steps (IO binding) instead of round-tripping through numpy, and the sessions flush
+  denormals to zero (`denormal_as_zero`, default on). The export's KV cache grows each step with no position input, so
+  LFM3's pre-allocated cache does not apply. 20 generalist images, a caption and a question each: 40 of 40 replies
+  byte-identical in both arms. Median seconds per call: 7.644 old, 7.670 IO binding (ratio 1.006, inside the 1.02
+  rule), 7.561 with the flush (a second load, not interleaved). Both rules passed and both ship, but **the speed is
+  level, not a gain**: the copies avoided are small beside the decoder's work.
+- **`S2`, SAM 3 encodes an image once** (`Sam3Detector._vision`, VisionBench `wave0b_s2_sam3_cache.py`): the encoder
+  output for the last `pixel_values` is kept, keyed by a blake2b digest of that exact tensor, and passed as
+  `vision_embeds` (transformers' own API for it). 20 generalist images, the same 4 names each: 80 of 80
+  results identical (all raw candidates and the shipped post-processing). Median per image for 4 names: 26.6 s before,
+  8.9 s after. The cache holds 235 MB while SAM 3 is loaded (`MODEL_RESIDENT_GB` 3.6 -> 3.8, peak 7.1 -> 7.3). Today
+  only `verify_presence` (detect, then count on a miss: SAM 3 only once) and `crowd_range` after `detect_objects` on one
+  image reuse it; it is what makes per-noun checks (`CAP-3`, `CNT-2`) affordable.
+- **`CNT-0` and `CAP-0`** (cached data, no model calls): recorded in the plan's §0.5 and in
+  `Caption_Improvement_Plan_2.md`'s "Screen results". In short: CNT-1's guarded zero-rescue has no items (dropped),
+  1024 image tokens for flat counts advances (16 of 31 misses are LFM3 undercounting), the point-box fix is dropped
+  (4); on round 38's 34 surviving absent look-alikes, 24 are agreeing counts of 1-2 that C3 never checks (advances),
+  6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
+  2.1, seen images) goes on to a fresh round.
+
 ## Wave 1 Step #3: OT0 and C3 ship, C-Crowd is dropped (2026-11-28 / 29)
 
 Three candidates from `Future_Ideas/Wave1_Peer_Review_Package.md` (revision 7, peer-reviewed twice) went to single-shot

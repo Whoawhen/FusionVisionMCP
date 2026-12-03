@@ -32,3 +32,38 @@ def test_envelope_box_around_the_instances_is_dropped() -> None:
 def test_nothing_above_the_floor_is_an_empty_answer() -> None:
     r = post([[0, 0, 10, 10]], [0.05], "unicorn", 0.125)
     assert r == {"count": 0, "bboxes": [], "points": [], "labels": [], "scores": [], "group_boxes_dropped": 0}
+
+
+class _FakeModel:
+    def __init__(self) -> None:
+        self.encodes = 0
+
+    def get_vision_features(self, pixel_values):
+        self.encodes += 1
+        return ("feats", float(pixel_values.sum()))
+
+
+def _cached_detector() -> tuple[Sam3Detector, _FakeModel]:
+    import threading
+
+    d = Sam3Detector.__new__(Sam3Detector)
+    d.model = _FakeModel()  # type: ignore[assignment]
+    d._cache_lock = threading.Lock()
+    d._cached = None
+    return d, d.model  # type: ignore[return-value]
+
+
+def test_vision_features_are_encoded_once_per_image() -> None:
+    import torch
+
+    d, m = _cached_detector()
+    a = torch.zeros(1, 3, 4, 4)
+    first = d._vision(a)
+    assert d._vision(a.clone()) is first  # same pixels: reused
+    assert m.encodes == 1
+    b = a.clone()
+    b[0, 0, 0, 0] = 1.0  # one pixel differs: encoded again
+    assert d._vision(b) != first
+    assert m.encodes == 2
+    d._vision(a)  # only the last image is kept
+    assert m.encodes == 3

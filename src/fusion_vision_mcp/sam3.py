@@ -9,11 +9,17 @@ for "ball", "rod" or "blob", so `count_objects` stays on Grounding DINO.
 The post-processing here is exactly what the gates replayed (`replacement_gate1.py`): the processor's
 instance post-processing at 0.05, the top 300 boxes, the score floor, class-agnostic NMS at IoU 0.5, then
 Grounding DINO's envelope filter. Changing any step means re-running `replacement_gate2.py`.
+
+The image encode (the 1008 px ViT, most of a call's ~7 s on CPU) is kept for the last image seen, keyed by a digest
+of the exact `pixel_values` the encoder would get, so asking for several names on one image encodes it once (Wave 0B
+`S2`, 2026-12-02; VisionBench `wave0b_s2_sam3_cache.py` checked boxes and scores byte-identical).
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import threading
 from typing import Any
 
 import torch
@@ -41,11 +47,27 @@ class Sam3Detector:
         logger.info(f"Loading SAM 3 ({model_id})")
         self.processor = Sam3Processor.from_pretrained(model_id)
         self.model = Sam3Model.from_pretrained(model_id).to(self.device).eval()  # type: ignore[arg-type]
+        self._cache_lock = threading.Lock()
+        self._cached: tuple[bytes, Any] | None = None
+
+    def _vision(self, pixel_values: torch.Tensor) -> Any:
+        """The encoder's output for `pixel_values`, reused while the same pixels come back."""
+        key = hashlib.blake2b(pixel_values.cpu().numpy().tobytes(), digest_size=16).digest()
+        key += repr(tuple(pixel_values.shape)).encode()
+        with self._cache_lock:
+            if self._cached is not None and self._cached[0] == key:
+                return self._cached[1]
+        with torch.inference_mode():
+            feats = self.model.get_vision_features(pixel_values=pixel_values)
+        with self._cache_lock:
+            self._cached = (key, feats)
+        return feats
 
     def _raw(self, image: Image, object_name: str) -> tuple[list[list[float]], list[float]]:
         inputs = self.processor(images=image, text=object_name, return_tensors="pt").to(self.device)
+        vision = self._vision(inputs.pop("pixel_values"))
         with torch.inference_mode():
-            out = self.model(**inputs)
+            out = self.model(vision_embeds=vision, **inputs)
         r = self.processor.post_process_instance_segmentation(
             out, threshold=_RAW_FLOOR, mask_threshold=0.5, target_sizes=inputs.get("original_sizes").tolist()
         )[0]

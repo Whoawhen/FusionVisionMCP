@@ -202,6 +202,14 @@ def test_linux_hard_limit_is_ram_plus_swap(monkeypatch: pytest.MonkeyPatch) -> N
 HEAVY = "SAM 3"
 
 
+@pytest.fixture(autouse=True)
+def _heavy_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the heavy model's figures, so these tests check the mechanism, not the live table (which moves when a model
+    is re-measured: S2 raised SAM 3 to 7.3 / 3.8 and these setups, sized from the old 7.1 / 3.6, stopped fitting)."""
+    monkeypatch.setitem(memory.MODEL_MEMORY_GB, HEAVY, 7.1)
+    monkeypatch.setitem(memory.MODEL_RESIDENT_GB, HEAVY, 3.6)
+
+
 def heavy_setup(commit_gb: float) -> tuple[MemoryManager, IdleReleased[Model], IdleReleased[Model], Machine]:
     machine = Machine(ram_gb=None, commit_gb=100)
     manager = MemoryManager(reserve_gb=0, read_status=machine.status, read_process=lambda: None, call_wait_s=0.05)
