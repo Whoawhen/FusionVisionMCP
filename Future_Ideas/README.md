@@ -6,7 +6,8 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 | File | What it is |
 | --- | --- |
-| [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md) | Master orchestration plan for the 4 remaining `🔻` frontier-gap rows (`query_image`, `ocr` TextVQA photos, `ocr` real blur, `count_objects`); Wave 0 offline audits & Frontier `M` baselines next |
+| [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md) | **Approved master plan (`2026-12-02`)** for the 4 lagging tools (`ocr`, `count_objects`, `query_image`, `caption`); covers Wave 0A codebase bug fixes, Wave 0B `IOBinding`/`SAM 3` caching, and Waves 1–4 VisionBench gates (supersedes `Frontier_Gaps_Orchestration_Plan.md`) |
+| [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md) | Prior orchestration plan (`2026-11-27`, Waves 0–1 complete; superseded by `Lagging_Tools_Improvement_Plan.md`, ready to archive in Wave 0A) |
 | [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) | `query_image` v3 plan (post-`ROUND34`: C1 count routing, grounding presence, empty-OCR photo fix, `SAM 3` zoom; `Ministral-3-3B`/`MolmoE-1B` behind Wave 1) |
 | [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md) | `ocr` TextVQA photos v2 plan (`_lfm_extra` dedup audit, native-res `LFM3` `lfm_read`, two-signal empty-page gate, unseen `round 22` confirm + Frontier `M` baseline) |
 | [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md) | `ocr` real-blur v2 plan (blur miss audit, native-res `LFM3` + contextual thinking, two-signal empty-page gate; `Restormer` MIT ONNX deblurring behind Wave 1) |
