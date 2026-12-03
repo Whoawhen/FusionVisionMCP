@@ -133,9 +133,11 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   mis-specified: shipped itself holds 3/8 fixture-name negatives (the flat presence check zeroes the "petal" ones, as
   documented since 2026-10-29), and 1024 changed none of the 36 controls.
 - **Sprint 1 ends with nothing shipped.** `count_objects`' remaining open gaps (flat 6+ and charts, absent
-  look-alikes) stay open. Open for the user: whether P2 alone (agreeing 1-2 counts, SAM 3 == 0 or top Grounding DINO
-  score < 0.55, +7.7 on seen round 38) gets a fresh round. Next sprint: `query_image` (`VQA-3`), after the user's
-  go-ahead.
+  look-alikes) stay open. P2 alone (agreeing 1-2 counts, SAM 3 == 0 or top Grounding DINO score < 0.55, +7.7 on
+  seen round 38) **gets a fresh round (user, 2026-12-03)**: round 40, 200 look-alike absent and 120 present 1-2
+  Commons photos, worker brief VisionBench `worker_handoff/ROUND40_PLAN.md` (`1954f18`). The gate's rules are fixed
+  in its script before any tool runs, after the owner's blind check. Next sprint: `query_image` (`VQA-3`), after the
+  user's go-ahead.
 
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
