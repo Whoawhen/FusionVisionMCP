@@ -139,6 +139,24 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   in its script before any tool runs, after the owner's blind check. Next sprint: `query_image` (`VQA-3`), after the
   user's go-ahead.
 
+**Wave 1, sprint 2 (`query_image`, 2026-12-03, Opus 5.5; VisionBench `8468b4a`).**
+- **`VQA-3` dropped without a run: it cannot reach its bar.** On a count of 1+, `count_objects`' answer *is* LFM3's
+  box count (C1), which plan 3's Q1 already cached on all 311 `all3789` count questions (-7.1 vs LFM2.5's answer, 34
+  gains / 56 losses). The steps around C1 can only zero a count (detector, LFM check) or lower a 1-2 count (C3), and 40
+  of the 56 losses are LFM3 *under*counts. With every fixable loss assumed fixed (an oracle), the best case is -1.9
+  points under the physical-noun filter (-4.2 without it) against +5.0 (VisionBench `wave1_vqa3_bound.py`). The
+  `count_image` sync was tied to this gate, so `query_image`'s cross-check keeps its documented pre-C1 count.
+- **`VQA-2` dropped by a cached pre-screen** (`wave1_vqa2_t4_prescreen.py`, rule fixed before reading the subset: run
+  the screen only if 4 tiles net >= +2 there). `vqa_premise.py` ran single and 4-tile LFM2.5 on all 325 routed Phase
+  11 questions; on the 47 VQA-2 would trigger on (photo, >= 1000 px, empty OCR) 4 tiles changed one answer (+1 / -0).
+  Gate V3 (selective tiles, 2026-10) was planned but never run; this is the first measurement of its trigger set.
+- **`VQA-1` audit** (`wave1_vqa1_audit.py`, 1,712 routed questions): lever 3a (256 tokens) dropped, 1 answer reached
+  the 128-token cap and it is right; lever 1 (2D excerpt) acts on 278 questions (64 wrong); levers 2 (sharpened) and
+  3b (`GUARDED_TEXT_SUFFIX`, untested on LFM2.5: its +4.5 / +6.6 were LFM3 in ROUND34) need a model run. Screen
+  script `wave1_vqa1_screen.py`, rules fixed in its docstring before the run (the plan's bars per arm; 20-prompt
+  parity first). About 4-4.5 h of CPU (957 images' OCR, ~2,500 LFM2.5 calls): **waiting for the user to say when to
+  start it.**
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and
