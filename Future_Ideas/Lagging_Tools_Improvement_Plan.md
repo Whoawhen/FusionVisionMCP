@@ -117,7 +117,25 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   A1, A2 and A5 failed on the tune screen; LFM3 is level per word but says half as much. Only the `Image type:` line
   on shipped `deep` (+0.9, CI 0.0 to 2.1, seen images) carries forward, to `CAP-4`'s fresh round.
 
-**Next: Wave 1**, after the user's go-ahead. The counting screens that advanced (`CNT-1` 1024 tokens, `CNT-2` agreeing 1-2 counts, which needs a Grounding DINO re-run on round 38) and S2-dependent `CAP-3` lead it.
+**Wave 1, sprint 1 (`count_objects`; user's go-ahead 2026-12-02, Opus 5.5).**
+- **`CNT-2` screen failed** (VisionBench `wave1_cnt2_screen.py`, rules committed `b25cb41` before the run; round 38,
+  seen). Candidate (P1 + P2): absent look-alikes zeroed 63.0 → 67.4% (+4.4, bar +5.0: **fail**); present sent to 0:
+  0 (bar ≤ 1); sample.jpg "petal" 0 → 1; C0 controls unchanged; median 17.8 s on triggered items. Sub-arms, reported
+  and not gated: P1 alone +0.0; P2 SAM 3 trigger +5.5; P2 score trigger +4.4; P2 either +7.7 (5 and 15 of 79 fired).
+  **P1 cost P2 three zeros**: the silhouette called an ambulance, a forklift and broccoli "collapsed rosettes"
+  (`separable: "no"`), so the guard shields real look-alikes, not only the flower. P2 alone would have cleared +5,
+  but choosing it after the run is fitting the screen: it needs a fresh round of its own (user's call).
+- **`CNT-1` screen failed** (VisionBench `wave1_cnt1_screen.py`, rules committed `516f0c0` before the run; flat
+  round 35, seen, same LFM3 runner and prompts as C1, only `max_image_tokens` 512 → 1024). Arm A (Florence-2 >= 3, 70
+  fired): 6+ 40.0 → 42.2%, charts 51.5 → 51.5%, all 78.0 → 78.0%. Arm B (also LFM3@512 >= 3, 96 fired): 6+ 40.0 →
+  40.0%, charts 51.5 → 52.9%, all 78.0 → 78.3%. Bars 1-2 need +10 each: **both arms fail**. Absent 88.0% held, median
+  5.46 s, no token-cap hits. More pixels do not fix LFM3's crowd and chart undercounts. The controls bar was
+  mis-specified: shipped itself holds 3/8 fixture-name negatives (the flat presence check zeroes the "petal" ones, as
+  documented since 2026-10-29), and 1024 changed none of the 36 controls.
+- **Sprint 1 ends with nothing shipped.** `count_objects`' remaining open gaps (flat 6+ and charts, absent
+  look-alikes) stay open. Open for the user: whether P2 alone (agreeing 1-2 counts, SAM 3 == 0 or top Grounding DINO
+  score < 0.55, +7.7 on seen round 38) gets a fresh round. Next sprint: `query_image` (`VQA-3`), after the user's
+  go-ahead.
 
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows

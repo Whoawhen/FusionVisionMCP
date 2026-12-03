@@ -693,6 +693,20 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## Wave 1 (Lagging_Tools), sprint 1: two `count_objects` screens fail (2026-12-02 / 03)
+
+Both on seen sets, rules committed before each run; nothing shipped.
+
+- **`CNT-2`** (`wave1_cnt2_screen.py`): run C3 also on agreeing photo counts of 1-2 when SAM 3 boxes nothing or the
+  top Grounding DINO score is under 0.55 (P2), and skip C3 when the silhouette says a count of 1 is a collapsed
+  rosette (P1). Round 38's absent look-alikes zeroed 63.0 → 67.4% (bar +5.0, fail); no present object lost; the
+  sample flower's "petal" back to 1. P1 is what sank it: the silhouette also calls an ambulance, a forklift and broccoli
+  collapsed rosettes, shielding three look-alikes P2 had zeroed (P2 alone +7.7, a sub-arm, not gated). The
+  silhouette's `separable: "no"` is not a safe signal to skip a check on photos.
+- **`CNT-1`** (`wave1_cnt1_screen.py`): LFM3's box count at 1024 image tokens instead of 512 on crowded flat images.
+  Flat 6+ 40.0 → 42.2% and charts 51.5 → 51.5% (arm A), 40.0 → 40.0% / 51.5 → 52.9% (arm B); bars +10 each. Its
+  undercounts on crowds and charts are not a resolution limit.
+
 ## Wave 1 Step #3: OT0 and C3 ship, C-Crowd is dropped (2026-11-28 / 29)
 
 Three candidates from `Future_Ideas/Wave1_Peer_Review_Package.md` (revision 7, peer-reviewed twice) went to single-shot
