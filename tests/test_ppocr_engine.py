@@ -206,7 +206,10 @@ def test_lfm_read_compares_whole_words_not_letters(monkeypatch: pytest.MonkeyPat
 
 def test_ot0_replay_matches_gate_1() -> None:
     """30 cached LFM2.5 replies from VisionBench `step3_ot_gate.py` (Gate 1, 2026-11-28), chosen to cover every page
-    the new merge changed plus unchanged ones. All 625 pages replayed identically when this shipped."""
+    the new merge changed plus unchanged ones. All 625 pages replayed identically when this shipped. Since Wave 0A
+    (2026-12-02) a later line with the same words as a kept one is dropped: the expected lines are the gate's with
+    those repeats removed (VisionBench `wave0a_lfm_extra_dedup_replay.py`: 28 lines on 15 of 625 pages, no score
+    changed)."""
     import json
     from pathlib import Path
     from types import SimpleNamespace
@@ -218,7 +221,23 @@ def test_ot0_replay_matches_gate_1() -> None:
     for r in rows:
         app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=_FakeAnswerer(r["reply"]))
         got = [e["text"] for e in analysis._lfm_extra(app, None, r["reading"])]  # type: ignore[arg-type]
-        assert got == r["added"], r["uid"]
+        seen: set[tuple[str, ...]] = set()
+        expected = []
+        for line in r["added"]:
+            if (key := tuple(analysis._words(line))) not in seen:
+                seen.add(key)
+                expected.append(line)
+        assert got == expected, r["uid"]
+    assert any(len(r["added"]) != len(set(map(tuple, map(analysis._words, r["added"])))) for r in rows)
+
+
+def test_lfm_extra_drops_a_repeated_line() -> None:
+    from fusion_vision_mcp.analysis import lfm_extra_lines
+
+    reply = "Done\nSave.pw\nDONE!\nSave.pw\nMont"
+    assert lfm_extra_lines(reply, "Disp") == ["Done", "Save.pw", "Mont"]
+    # A line the reading already has is still dropped as before.
+    assert lfm_extra_lines(reply, "Save pw") == ["Done", "Mont"]
 
 
 def test_lfm_read_never_runs_on_a_page_read_empty(monkeypatch: pytest.MonkeyPatch) -> None:

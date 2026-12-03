@@ -52,3 +52,22 @@ def test_shown_when_only_one_reaches_four() -> None:
 def test_absent_without_sam3() -> None:
     assert crowd_range(app(None), IMG, "cup", 7) is None
     assert crowd_range(app(FakeSam3(error=OSError("gated"))), IMG, "cup", 7) is None
+
+
+def test_known_sam3_count_skips_the_call() -> None:
+    sam3 = FakeSam3(count=99)
+    out = crowd_range(app(sam3), IMG, "cup", 6, sam3_count=0)
+    assert sam3.calls == []
+    assert out is not None and (out["low"], out["high"], out["sam3_count"]) == (0, 6, 0)
+
+
+def test_known_sam3_count_gives_what_the_call_would() -> None:
+    # verify_presence passes 0 because SAM 3 boxed nothing at the lower floor: same output as calling it.
+    for count in (0, 3, 4, 9):
+        called = crowd_range(app(FakeSam3(count=0)), IMG, "cup", count)
+        assert crowd_range(app(FakeSam3(count=0)), IMG, "cup", count, sam3_count=0) == called
+
+
+def test_reliability_quotes_the_gated_figure() -> None:
+    out = crowd_range(app(FakeSam3(count=8)), IMG, "cup", 2)
+    assert out is not None and "80.4%" in out["reliability"] and "85.9%" not in out["reliability"]

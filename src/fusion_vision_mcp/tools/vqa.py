@@ -44,9 +44,10 @@ def register(mcp: MCPServer) -> None:
                     "When true, also ask a rephrased control question and report whether the "
                     "two answers agree; `confidence` is 'low' when they disagree, compared by the "
                     "question's kind (yes/no by polarity, 'how many' by number, absent vs present, "
-                    "else shared words). On 917 fresh questions it flagged 12% of answers, stayed "
-                    "quiet on 92.5% of right ones and caught 31% of wrong ones; a flagged answer was "
-                    "wrong 3.2x as often as an unflagged one. A quiet answer is not a checked one: most "
+                    "else shared words). On 917 questions (round 29, re-measured 2026-12-02 after a text "
+                    "lookup's control got its OCR reading) it flagged 8.7% of answers, stayed quiet on "
+                    "96.7% of right ones and caught 31% of wrong ones; a flagged answer was wrong 4.7x "
+                    "as often as an unflagged one. A quiet answer is not a checked one: most "
                     "wrong answers are repeated by the control. On a question about an object that is "
                     "not there the flag carries no signal. An open-ended judgment question ('anything "
                     "wrong?') answered 'none' twice is also 'low'. "
@@ -169,9 +170,10 @@ def register(mcp: MCPServer) -> None:
         instance of the named object (as `detect_objects` does, SAM 3 on photos)
         and picks the extremum by bounding-box area, returning its box -- so
         "which circle is biggest" resolves to coordinates, not a repeated guess.
-        The `count_objects` route counts as `count_objects` does at its defaults
-        (nested boxes dropped, the LFM2.5-VL presence check), so its count matches
-        that tool's. The cross-check is omitted when no measurement
+        The `count_objects` route uses `count_objects`' detection and LFM2.5-VL
+        check at its defaults but not its LFM3 recount or crop check (neither was
+        measured here), so its count can differ from that tool's; call
+        `count_objects` for the shipped count. The cross-check is omitted when no measurement
         applies or the names can't be parsed -- it never guesses.
         """
         app = ctx.request_context.lifespan_context
@@ -232,21 +234,34 @@ def register(mcp: MCPServer) -> None:
                 return results
 
             # verify_presence (Q2-F): checked per image before anything is reported, so `answer` is the final one.
-            # `consistent`/`confidence` below still compare the model's own answer with its control answer.
             checks: list[dict[str, Any] | None] = [None] * len(answers)
             if verify_presence:
                 checks = [_verify_presence(app, image, question, a) for image, a in zip(images, answers, strict=True)]
 
             def _final(i: int, entry: dict[str, Any]) -> dict[str, Any]:
                 c = checks[i]
-                return entry if c is None else {**entry, "answer": c["answer"], "presence": c["presence"]}
+                if c is None:
+                    return entry
+                out = {**entry, "answer": c["answer"], "presence": dict(c["presence"])}
+                if "control_answer" in entry and c["answer"] != entry["answer"]:
+                    # The check overturned the model's yes: `consistent`/`confidence` describe the answer reported
+                    # (re-judged against the control answer), and the model's own agreement moves into `presence`.
+                    # Not measured together (Q2-F ran without check_consistency).
+                    out["presence"]["model_consistency"] = {
+                        "consistent": entry["consistent"],
+                        "confidence": entry["confidence"],
+                    }
+                    rejudged = _vqa_consistency(c["answer"], entry["control_answer"], question)
+                    out["consistent"], out["confidence"] = rejudged["consistent"], rejudged["confidence"]
+                return out
 
             if not check_consistency:
                 return [_final(i, {"answer": a, **answer_reliability(question, a)}) for i, a in enumerate(answers)]
 
             # A rephrasing a genuinely-looking model answers with the same substance,
             # but a model defaulting to a flat answer returns the same short default to.
-            control_answers = vqa_answers(app, images, control_question, ocr_readings=readings)
+            # Routed as the question it rephrases, so a text lookup's control gets the same OCR reading (Wave 0A fix).
+            control_answers = vqa_answers(app, images, control_question, ocr_readings=readings, route_as=question)
 
             results = []
             for i, (image, answer, control_answer) in enumerate(zip(images, answers, control_answers, strict=True)):
@@ -327,10 +342,13 @@ def register(mcp: MCPServer) -> None:
         reported as its own {"src", "success": false, "error"} entry and the rest
         of the batch still runs. Results come back in the order given.
 
-        Batch results are the raw model output, not the full named-tool payload:
-        'count' returns the detector's tally without the `silhouette`, `consensus`
-        or `separable` fields `count_objects` adds, and none of the opt-in flags
-        (`verify_text`, `check_consistency`, ...) are available here.
+        Each operation runs its named tool's default pipeline: 'caption' is `caption`'s
+        default (with the image type and visible-text lines), 'detect' carries `trust`,
+        and 'count' is `count_objects` at its defaults (LFM checks, LFM3 boxes,
+        `count_agreement`, `crop_check`, `count_reliability`) without the SAM2
+        silhouette check, so there are no `silhouette`, `consensus` or `estimates`
+        fields and `separable` is "unknown" for a count of 1. None of the opt-in
+        flags (`verify_text`, `check_consistency`, ...) are available here.
 
         For a single image, call the named tool directly -- its arguments are
         checked up front rather than depending on `operation`.

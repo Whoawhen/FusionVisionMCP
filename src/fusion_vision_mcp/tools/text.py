@@ -11,13 +11,11 @@ from typing import Annotated, Any
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
-from fusion_vision_mcp.analysis import deep_crops, image_type_lines, ocr_pages, visible_text_line
-from fusion_vision_mcp.constants import CaptionLevel
+from fusion_vision_mcp.analysis import caption_parts, caption_with_text, ocr_pages
 from fusion_vision_mcp.images import crop_region, get_images
 from fusion_vision_mcp.ocr_fusion import fuse_caption_ocr
 from fusion_vision_mcp.params import CustomPrompt, ImagePath
 from fusion_vision_mcp.protocols import AppContext
-from fusion_vision_mcp.textmatch import repair_replacement_chars
 
 logger = logging.getLogger(__name__)
 
@@ -277,50 +275,11 @@ def register(mcp: MCPServer) -> None:
         app = ctx.request_context.lifespan_context
         with get_images(src) as pages:
             images = [crop_region(page, region) for page in pages] if region is not None else pages
-            types = [""] * len(images)
-            lfm_default = False
-            # Moondream2's `deep` (the fallback) reads the text first: a text-heavy page keeps 12 crops (DEEP_CROPS).
-            moondream_deep = deep and app.deep_captioner is None
-            page_texts = (
-                [page["text"] for page in ocr_pages(app, images, sharpened=False, lfm_read=False)]
-                if read_text or moondream_deep
-                else [""] * len(images)
+            captions, lines, types = caption_parts(
+                app, images, deep=deep, image_type=image_type and region is None, read_text=read_text
             )
-            if deep and app.deep_captioner is not None:
-                captions = app.deep_captioner.caption(images)
-            elif deep:
-                crops = [deep_crops(t) for t in page_texts]
-                captions = app.vqa.caption(images, length="long", max_crops=crops)
-            elif app.captioner is not None:
-                try:
-                    captions = app.captioner.caption(images)
-                    lfm_default = True
-                except (OSError, ImportError) as exc:
-                    # No network for the first download, or no onnxruntime: the caption before 2026-10-23.
-                    logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); caption falls back to Florence-2")
-                    captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
-            else:
-                captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
-            # The type line was measured on this caption only (not `deep`, a region or Florence-2's). A CLIP that
-            # cannot load drops the line, never the caption.
-            if lfm_default and image_type and region is None:
-                try:
-                    types = image_type_lines(app, images)
-                except (OSError, ImportError) as exc:
-                    logger.warning(f"CLIP unavailable ({exc}); caption without the image type line")
-            texts = page_texts if read_text else [""] * len(captions)
-            # A captioner can emit U+FFFD for a split multi-byte character; mend it from the page's text.
-            captions = [repair_replacement_chars(c, t) for c, t in zip(captions, texts, strict=True)]
-            # Appended after any verify step, so `verify_text` checks only the prose's own
-            # quotes, never the verbatim line.
-            lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
-
-            def with_text(caption_text: str, line: str, kind: str) -> str:
-                caption_text = f"{caption_text.rstrip()} {line}" if line else caption_text
-                return f"{kind} {caption_text}" if kind else caption_text
-
             if not verify_text:
-                return [with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
+                return [caption_with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
 
             regioned = app.florence2.ocr_with_regions(images)
             results = []
@@ -332,7 +291,7 @@ def register(mcp: MCPServer) -> None:
                 fused = fuse_caption_ocr(caption_text, text_regions)
                 for key in ("caption", "caption_corrected"):
                     if isinstance(fused.get(key), str):
-                        fused[key] = with_text(fused[key], line, kind)
+                        fused[key] = caption_with_text(fused[key], line, kind)
                 results.append(fused)
             return results
 

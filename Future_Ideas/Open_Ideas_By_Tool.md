@@ -6,11 +6,11 @@ at the top of `Future_Ideas/`; when that plan is done it moves to `archive/` and
 
 Live improvement plans in `Future_Ideas/`:
 
-- **Master orchestration (the 4 `🔻` rows):** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)
-  - `query_image`: [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) (supersedes [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) post-`ROUND34`)
+- **Master orchestration (the 4 `🔻` rows):** [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md)
+  - `query_image`: [Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md) (supersedes [Query_Image_Improvement_Plan_2.md](archive/Query_Image_Improvement_Plan_2.md) post-`ROUND34`)
   - `ocr` (TextVQA photos): [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md)
   - `ocr` (real blur): [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md)
-  - `count_objects`: [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) (supersedes [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) post-C1)
+  - `count_objects`: [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) (supersedes [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md) post-C1)
 - `caption` (`≈ near par`): [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md)
 
 Standing rules that shape every line below: no Chinese-developed models in new work, and no heavy tuning on
@@ -26,7 +26,7 @@ file, "What good means").
 
 ## `ocr`
 
-- **Live v2 plans ([OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md), [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md), orchestrated by [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)):** `_lfm_extra` dedup/min-chars audit (`OT0`/`OB0`), native-res `LFM3-VL-2B-ONNX` `lfm_read` + contextual thinking (`OT1`/`OB1`), two-signal `PP-OCR == ""` gate (`OT2`/`OB2`), unseen `round 22` confirm (`154`) + Frontier `M` transcription (`OT-Gate`), and conditional `Restormer` MIT ONNX crop deblurring (`OB3`, behind Wave 1).
+- **Live v2 plans ([OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md), [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md), orchestrated by [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md)):** `_lfm_extra` dedup/min-chars audit (`OT0`/`OB0`), native-res `LFM3-VL-2B-ONNX` `lfm_read` + contextual thinking (`OT1`/`OB1`), two-signal `PP-OCR == ""` gate (`OT2`/`OB2`), unseen `round 22` confirm (`154`) + Frontier `M` transcription (`OT-Gate`), and conditional `Restormer` MIT ONNX crop deblurring (`OB3`, behind Wave 1).
 - **`LFM3-VL-2B` non-inferiority gate for `ocr(lfm_read=true)`** before retiring `LFM2.5-VL-3B-ONNX` (if Stage 0 and Plans A–C pass; measured via VisionBench `ocr_blur_lfm_confirm.py`). Tracked in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md).
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
@@ -56,7 +56,7 @@ file, "What good means").
 
 ## `query_image`
 
-- **Live v3 plan ([Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md), post-`ROUND34`):** C1 `LFM3` box count routing + qualifier preservation (`Q0`/`Q1`), presence by grounding (`Q2`), photo empty-OCR fallback fix (`Q3`), `SAM 3` top-box crop zoom (`Q4a`), and conditional `Ministral-3-3B` / `MolmoE-1B` Stage 0 behind Wave 1 (`Q4b`).
+- **Live v3 plan ([Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md), post-`ROUND34`):** C1 `LFM3` box count routing + qualifier preservation (`Q0`/`Q1`), presence by grounding (`Q2`), photo empty-OCR fallback fix (`Q3`), `SAM 3` top-box crop zoom (`Q4a`), and conditional `Ministral-3-3B` / `MolmoE-1B` Stage 0 behind Wave 1 (`Q4b`).
 - Prior plan done 2026-11-05 ([archive/Query_Image_Improvement_Plan.md](archive/Query_Image_Improvement_Plan.md)). Routing multiple-choice questions to `classify_image` was closed 2026-11-05 without a gate: only 62 of the 3,789 seen questions offer a choice (mostly "left or right"), the shipped tool already gets 55 of them right, and most of the 7 misses have "yes" as their label, which a pick among the options cannot give. At most 2-3 were winnable.
 
 ## `measure_framing`

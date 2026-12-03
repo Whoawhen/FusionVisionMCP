@@ -398,3 +398,22 @@ def test_structured_analysis_detects_hand_once_and_changes_nothing_else():
     old_obs = old_obs + probe_obs + [o for o in obs if o.source == "vqa"]
     assert [o.as_dict() for o in obs] == [o.as_dict() for o in old_obs]
     assert [a.as_dict() for a in anomalies] == [a.as_dict() for a in old_anomalies + probe_anomalies]
+
+
+def test_no_person_skips_the_other_parts_and_changes_nothing_else():
+    """Without a person, `_check_anatomy` stops after `person`; the probe detects `hand` and `face` itself."""
+    boxes = {"hand": _inside(1), "face": [[10.0, 10.0, 40.0, 40.0]], "arm": _inside(2)}
+    detector = _RecordingDetector(boxes)
+    obs, anomalies = analyze_inspection(_StubApp(detector), _image(), ["A hand."])
+    assert detector.parts == ["person", "hand", "face"]
+
+    # Same output as running every part (what shipped before): only the wasted queries are gone.
+    from fusion_vision_mcp.inspection import _check_defect_probe
+
+    old_detector = _RecordingDetector(boxes)
+    old_app = _StubApp(old_detector)
+    for part in ("person", "arm", "leg", "hand", "head", "finger"):
+        old_detector.detect_objects([_image()], part, adaptive_threshold=True)
+    probe_obs, probe_anomalies = _check_defect_probe(old_app, _image())
+    assert [o.as_dict() for o in obs if o.source != "vqa"] == [o.as_dict() for o in probe_obs]
+    assert [a.as_dict() for a in anomalies] == [a.as_dict() for a in probe_anomalies]

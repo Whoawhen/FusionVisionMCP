@@ -133,8 +133,9 @@ passed (same prompts, same decisions on cached replies).
 - **`_lfm_extra`'s merge is OT0** (Wave 1, 2026-11-28 gate, shipped 2026-11-29): a reply line is a repeat only when its
   words appear consecutively in the reading (`_word_run_in`), and lines of 2+ alphanumerics or all digits are kept
   (`OCR_LFM_MIN_CHARS` 2). It is a superset of the old letter-substring merge, so recall cannot fall. VisionBench
-  `step3_ot_gate.py`; parity on all 625 cached replies (`tests/ot0_replay.json` keeps 30). Changing the merge means a
-  fresh round.
+  `step3_ot_gate.py`; parity on all 625 cached replies (`tests/ot0_replay.json` keeps 30). Since Wave 0A (2026-12-02)
+  `lfm_extra_lines` also drops a later line with the same words as one it already kept (28 lines on 15 of the 625
+  pages, no score changed: VisionBench `wave0a_lfm_extra_dedup_replay.py`). Changing the merge means a fresh round.
 - **EasyOCR stays installed.** `query_image(structured_analysis=true)`'s 0.20 gibberish threshold is calibrated to
   EasyOCR's scores, and non-English `--ocr-languages` route `ocr` to EasyOCR (no second passes there). easyocr
   needs `opencv-python-headless` and rapidocr `opencv-python`, so `[tool.uv] override-dependencies` drops
@@ -162,7 +163,10 @@ passed (same prompts, same decisions on cached replies).
 - **The prose describes text, it does not transcribe it** (the banner came back "FusionVisionMP"). `verify_text`
   cross-checks with Florence-2's `<OCR_WITH_REGION>`, the one place Florence-2 still reads text.
 - **`deep=true`** is LFM2.5-VL-3B in bf16 with 4 tiles (`lfm.LfmCaptioner`, revision `35a118d`, ~35 s): it adds
-  detail, not accuracy per word. Its Moondream2 fallback keeps the loop stop (`repetition.py`) and the crop rule.
+  detail, not accuracy per word. Seeded with `CAPTION_SEED` per image since 2026-12-02 (same sampling, now repeatable).
+  Its Moondream2 fallback keeps the loop stop (`repetition.py`) and the crop rule. **Do not add `cut_loop` to the LFM
+  captioners**: on ~2,100 cached shipped LFM captions it found no real loop, and all 7 hits it did find were documents
+  whose rows legitimately repeat (a table, a form, a packing list), where it would cut real content (Wave 0A check).
 - **`region=[x1, y1, x2, y2]`** crops before captioning (`images.crop_region`: 15% pad each side, at least 32 px).
   Changing the pad means re-running gate R on fresh questions.
 - Florence-2 runs in bf16 on CPU for every consumer and still backs `verify_text`, `dense_region_caption`, flat-image
@@ -199,7 +203,11 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
   limit -1.0) and shipped on the user's decision: quote -1.7 as the measured figure. Control questions start
   "Looking", so `check_consistency` never checks them.
 - **`check_consistency`** asks a rephrased control question, sharing one OCR reading with the answer, and judges
-  agreement by question kind (`analysis._answers_agree`, `VQA_AGREE_COVER`). It carries no signal on absent-object
+  agreement by question kind (`analysis._answers_agree`, `VQA_AGREE_COVER`). The control is routed as the question it
+  rephrases (`vqa_answers(route_as=question)`, Wave 0A 2026-12-02): before, a What/Which/Who/Where text lookup's control
+  ("Looking carefully ...") missed the start-anchored lookup pattern and went without the OCR reading, in Gate V5 too.
+  Re-measured on round 29 (`wave0a_consistency_ocr_control.py`, 89 controls re-asked): flags 12.1 -> 8.7%, quiet on
+  right 92.5 -> 96.7%, catches wrong 30.8% (same), error ratio 3.2 -> 4.65x. It carries no signal on absent-object
   questions, and an unflagged answer is not a checked one.
 - **`verify_presence`** (opt-in, Q2-F, shipped 2026-12-01; `analysis.verify_presence`): on a question
   `question.presence_target` parses ("Is/Are there X?", not one `VQA_TEXT_QUESTION` routes to OCR) answered yes,
@@ -209,8 +217,12 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
   by the user 2026-11-30 to one fresh round**; VisionBench `q2f_gate.py` passed on round 39 (false yes 17.6 -> 6.9%,
   drop CI 7.3 to 14.5; recall 100 -> 99.6%; scenes/materials 100%; +11.2 s median on a yes). Round 39 was easier than
   C4 (shipped 17.6% vs 41.9% false yes): quote the drop. The parser and decision are the gate's verbatim; parity on all
-  518 recorded rows (`tests/q2f_replay.json`). Not measured with `check_consistency` (whose `consistent` still compares
-  the model's own answers) or on flat images; changing the parser, order or either tool's defaults needs a fresh round.
+  518 recorded rows (`tests/q2f_replay.json`). Not measured with `check_consistency` or on flat images. With
+  `check_consistency`, an overturned yes reports `consistent`/`confidence` for the answer given (re-judged against the
+  control answer) and keeps the model's own agreement in `presence.model_consistency` (Wave 0A). After a SAM 3
+  `detect_objects` miss, its `count_objects` step passes `sam3_count=0` to `crowd_range` instead of calling SAM 3 at 0.3
+  (same output: the floor, NMS and envelope filter are monotone), saving ~7 s when `possibly_more.upper >= 3`.
+  Changing the parser, order or either tool's defaults needs a fresh round.
 - The cross-check counts with `analysis.count_image`: `count_objects`' steps at its defaults **without** C1's LFM3 boxes
   or `count_agreement` (C1 was not measured inside `query_image`).
   `question.py` extracts count nouns (whole-word fillers; a verb that is also a noun ends the noun only before a
@@ -264,7 +276,7 @@ stays, and a prose gain needs a different approach than re-prompting LFM.
 ### `count_objects`
 
 The first plan is closed (archived); C1 and C2-under-C1 shipped from
-[Future_Ideas/Counting_Improvement_Plan_2.md](Future_Ideas/Counting_Improvement_Plan_2.md) on 2026-11-27. What ships, in order:
+[Future_Ideas/archive/Counting_Improvement_Plan_2.md](Future_Ideas/archive/Counting_Improvement_Plan_2.md) on 2026-11-27. What ships, in order:
 
 - **Grounding DINO on photos at 0.425** (`COUNT_BOX_THRESHOLD`); `DEFAULT_BOX_THRESHOLD` 0.15 stays for every other
   Grounding DINO caller, which were not re-measured. **Florence-2 on flat images** (`drop_group_box=True`).
@@ -362,6 +374,9 @@ inverted on real photos, and validate every new metric against a negative contro
 - **Opt-in flags surface unreliability rather than hiding it** (`verify_text`, `check_consistency`, `consensus`,
   `style_context`). A flag meant to catch a known failure must be tested against that exact failure: two shipped
   wrong once because their tests only checked the value's shape.
+- **`batch_analyze_images` shares the tools' code** (Wave 0A, 2026-12-02): "caption" calls `analysis.caption_parts` /
+  `caption_with_text` (the `caption` tool's default), "count" calls `analysis.count_report` (`count_objects` up to the
+  silhouette), "detect" adds `add_box_trust`. Change the tool through those helpers, or the batch drifts again.
 - **The reasoner is retired** (2026-11-06, Tool_Assertions_Plan step D): `reasoner.py`, `--reasoner-provider` and
   `score_aesthetics`' `artistic_judgment` are gone. Interpreting a measurement is the calling model's job.
 - **Every tool description opens with what it can and cannot assert**, with a figure (step A, 2026-11-06). A change
@@ -448,8 +463,8 @@ Two things to know. **The cache name is the table key**: a new `_lazy(factory, "
 peaks, measured** (2026-10-25, one fresh process per model, one call): the private-bytes delta the server logs after
 each load misses what a call adds (SAM 3 +3.2 GB loaded, 6.5 GB peak; Grounding DINO 0.7 / 1.9; SAM2 0.2 / 1.3) and
 reads ~0 for PP-OCRv6, EasyOCR and ImageQuality, which load on first call, so a logged size only ever raises a figure.
-Moondream2 peaks at 4.5 GB on CPU here, not the ~7.5 GB fp32 quoted elsewhere in this file; LFM ONNX 7.9, LFM bf16
-6.4, LFM3 ONNX 5.0 (VisionBench `lfm3_stage0.py memory`, 2026-11-27). Everything loaded at once would peak near 45 GB.
+`constants.MODEL_MEMORY_GB` / `MODEL_RESIDENT_GB` are the current figures (Moondream 5.0 / 4.1, LFM2.5-VL bf16 7.0 / 6.6,
+LFM2.5-VL ONNX 8.7 / 7.7, LFM3 ONNX 5.0 / 4.4); the 4.5 / 6.4 / 7.9 GB quoted here before were earlier readings. Everything loaded at once would peak near 45 GB.
 
 **Heavy calls are checked too, not only loads.** `MODEL_RESIDENT_GB` is what a model holds between calls; a call needs
 `MODEL_MEMORY_GB` minus that on top, on every call. A call adding at least `CALL_CHECK_MIN_GB` reserves its extra

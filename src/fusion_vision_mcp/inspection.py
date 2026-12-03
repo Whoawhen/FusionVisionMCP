@@ -256,6 +256,7 @@ def _check_anatomy(
     `detected`, when given, is filled with each part's raw detection so `_check_defect_probe` can reuse the `hand` one.
     """
     detections = {}
+    person_boxes: list[list[float]] = []
     for part in _PARTS:
         result = app.counter.detect_objects([image], part, adaptive_threshold=True)[0]
         if detected is not None:
@@ -264,11 +265,12 @@ def _check_anatomy(
             [[float(v) for v in box] for box in result.get("bboxes", [])],
             [float(s) for s in result.get("scores", [])],
         )
-
-    person_boxes_raw, person_scores = detections["person"]
-    person_boxes = _merge_duplicate_boxes(person_boxes_raw, person_scores)
-    if not person_boxes:
-        return [], []
+        if part == "person":
+            # No person: nothing to associate parts with, so the other five queries (~11 s on CPU) would be thrown
+            # away. `_check_defect_probe` detects `hand` itself when it is not in `detected`, with the same arguments.
+            person_boxes = _merge_duplicate_boxes(*detections["person"])
+            if not person_boxes:
+                return [], []
 
     observations: list[Observation] = []
     anomalies: list[Anomaly] = []
@@ -327,7 +329,7 @@ def _check_anatomy(
                 claim=(
                     f"unassociated_count: {unassociated_count} part detection(s) belong to no person the "
                     f"detector found ({len(person_boxes)} person box(es) after dedup, "
-                    f"from {len(person_boxes_raw)} raw). Detection coverage, not anatomy: excluded from "
+                    f"from {len(detections['person'][0])} raw). Detection coverage, not anatomy: excluded from "
                     f"every ratio above."
                 ),
                 source="detector",

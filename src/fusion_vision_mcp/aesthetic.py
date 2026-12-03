@@ -95,6 +95,14 @@ _STYLE_PROMPTS: Final[list[str]] = [
 ]
 
 
+def _strip_article(prompt: str) -> str:
+    """The style named by a prompt, without its leading "a "/"an " ("an oil painting" -> "oil painting")."""
+    for article in ("a ", "an "):
+        if prompt.startswith(article):
+            return prompt[len(article) :]
+    return prompt
+
+
 class Aesthetic:
     """Wraps CLIP ViT-L/14 plus a small trained head to score an image's aesthetic quality.
 
@@ -237,13 +245,13 @@ class Aesthetic:
             ranked = sorted(zip(prompts, row.tolist()), key=lambda kv: kv[1], reverse=True)
             top_style, _ = ranked[0]
             # Strip the leading article ("a "/"an ") for a cleaner reported style.
-            style = top_style[2:] if top_style.startswith(("a ", "an ")) else top_style
+            style = _strip_article(top_style)
             results.append(
                 {
                     "style": style,
                     "distribution": [
                         {
-                            "style": p[2:] if p.startswith(("a ", "an ")) else p,
+                            "style": _strip_article(p),
                             "score": round(float(s), 4),
                         }
                         for p, s in ranked

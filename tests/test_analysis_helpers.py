@@ -350,6 +350,11 @@ class TestEnrichAesthetics:
         assert photo["photographic_aesthetic_applicable"] is True
         assert art["photographic_aesthetic_applicable"] is False
 
+    def test_a_digital_photograph_is_photographic(self) -> None:
+        result = {"score": 5.0}
+        _enrich_aesthetics(_EnrichApp(), _IMAGE, result, {"style": "digital photograph"})
+        assert result["photographic_aesthetic_applicable"] is True
+
 
 class TestDispatchRequiredArguments:
     """Operations that need a name or question must refuse without one, not guess."""

@@ -1,0 +1,70 @@
+"""`batch_analyze_images` runs the named tools' shipped pipelines (Wave 0A, 2026-12-02), without loading a model."""
+
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+from PIL import Image
+
+from fusion_vision_mcp import analysis
+from fusion_vision_mcp.constants import COUNT_BOX_THRESHOLD, COUNT_PRESENCE_NOTE, COUNT_RANGE_FLOOR
+
+IMG = Image.new("RGB", (8, 8))
+
+
+class _NoFlorence:
+    def caption(self, *a: Any, **k: Any) -> Any:
+        raise AssertionError("batch caption must not fall back to Florence-2 while LFM is available")
+
+
+class _Captioner:
+    def caption(self, images: list[Any]) -> list[str]:
+        return ["A shop window."] * len(images)
+
+
+def test_caption_matches_the_caption_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(analysis, "ocr_pages", lambda app, images, **k: [{"text": "SALE"} for _ in images])
+    monkeypatch.setattr(analysis, "image_type_lines", lambda app, images: ["Image type: photograph."] * len(images))
+    app: Any = SimpleNamespace(captioner=_Captioner(), deep_captioner=None, florence2=_NoFlorence())
+    out = analysis._dispatch(app, "caption", [IMG], question="", object_name="")
+    assert out == ['Image type: photograph. A shop window. Visible text: "SALE".']
+    assert out == [analysis.caption_with_text(*p) for p in zip(*analysis.caption_parts(app, [IMG]), strict=True)]
+
+
+def test_count_runs_the_count_objects_steps(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, Any] = {}
+
+    def detect(app: Any, images: list[Any], name: str, **kw: Any) -> list[dict[str, Any]]:
+        seen["detect"] = kw
+        return [{"detector": "grounding_dino", "count": 2, "bboxes": [[0, 0, 2, 2], [4, 4, 6, 6]]}]
+
+    def finish(app: Any, image: Any, name: str, result: dict[str, Any], **kw: Any) -> None:
+        seen["finish"] = kw
+
+    monkeypatch.setattr(analysis, "execute_detection", detect)
+    monkeypatch.setattr(analysis, "finish_count", finish)
+    out = analysis._dispatch(object(), "count", [IMG], question="", object_name="cup")  # type: ignore[arg-type]
+    assert seen["detect"] == {
+        "backend_preference": "auto",
+        "threshold": COUNT_BOX_THRESHOLD,
+        "adaptive_threshold": True,
+        "candidates_floor": COUNT_RANGE_FLOOR,
+        "drop_group_box": True,
+    }
+    assert seen["finish"]["agreement"] is True and seen["finish"]["box_count"] is True
+    assert seen["finish"]["lfm_check"] is True
+    assert out[0]["presence_note"] == COUNT_PRESENCE_NOTE
+    assert out[0]["count_reliability"] is not None
+    assert out[0]["separable"] == "yes"
+    assert "silhouette" not in out[0]
+
+
+def test_detect_adds_trust(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        analysis,
+        "execute_detection",
+        lambda *a, **k: [{"detector": "sam3", "bboxes": [[0, 0, 4, 4], [1, 1, 3, 3]], "scores": [0.9, 0.3]}],
+    )
+    out = analysis._dispatch(object(), "detect", [IMG], question="", object_name="cat")  # type: ignore[arg-type]
+    assert out[0]["trust"] == ["top", "candidate"]
+    assert "top_box_reliability" in out[0]

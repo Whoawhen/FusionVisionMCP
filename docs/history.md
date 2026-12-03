@@ -625,6 +625,48 @@ No check errored.
 Read it with one caveat: today's `query_image` said yes to only 17.6% of round 39's absent things, against 41.9% on C4,
 so this set was easier, and its absolute 20% bar was met before the check. The bar that decided it was the paired drop.
 
+## Wave 0A repairs (Lagging_Tools_Improvement_Plan, 2026-12-02)
+
+Repairs, not adjustments: each was checked on existing images or cached replies, never a fresh round. Plan:
+`Future_Ideas/Lagging_Tools_Improvement_Plan.md` §3.1 as corrected by its §0.5.
+
+- **`check_consistency` control routed as its question.** The control, "Looking carefully at this image, answer
+  precisely: {q}", never matched `_VQA_TEXT_LOOKUP` (anchored at the start: What/Which/Who/Where), so a lookup-routed
+  question's control went without the OCR reading the answer had. Gate V5 had the same bug (all 89 such controls on
+  round 29 asked bare). `vqa_answers(route_as=question)` fixes it. VisionBench `wave0a_consistency_ocr_control.py`
+  re-asked those 89 controls on round 29's images (Gate V5's OCR and seed; every other answer cached), decision fixed
+  before the run (ships as a repair; figures replaced; stop if any Track 5 bar fails). All 917: flagged 12.1 -> 8.7%,
+  quiet on right 92.5 -> 96.7%, catches wrong 30.8 -> 30.8%, error ratio 3.23 -> 4.65x, unflagged accuracy +4.2 -> +4.8.
+  On the 89: flagged 40.4 -> 5.6%, error ratio 0.49x (anti-informative) -> 5.6x. Median 4.9 s per control.
+- **`verify_presence` + `check_consistency`**: an overturned yes now reports `consistent`/`confidence` for the answer
+  given (re-judged against the control) and keeps the model's own in `presence.model_consistency`. Not measured
+  together; unit-tested.
+- **`verify_presence` skips a redundant SAM 3 call.** After `detect_objects` (SAM 3 at 0.125) boxes nothing, its
+  `count_objects` step passes `sam3_count=0` to `crowd_range` instead of running SAM 3 at 0.3. Exact: SAM 3's floor, NMS
+  and envelope filter are monotone in the floor, so the output is identical; only when the detector was `sam3` (not
+  the Grounding DINO or Florence-2 fallbacks). Saves ~7 s on calls where `possibly_more.upper >= 3`.
+- **`crowd_range.reliability`** said 85.9% (the always-on figure); it now quotes the gated ~80% (80.4% / 80.6%).
+- **`_lfm_extra` drops repeated lines** (`lfm_extra_lines`): a later line with the same words as one kept. Replayed on
+  OT-Gate's 625 cached replies (`wave0a_lfm_extra_dedup_replay.py`): 28 of 1,612 added lines dropped on 15 pages, the
+  new lines exactly OT0's minus repeats, no score changed on any set (r22 confirm, controls, text-free).
+- **`structured_analysis`**: `_check_anatomy` stops after `person` when there is none (the probe detects `hand` itself):
+  same output, five Grounding DINO queries saved on person-free images.
+- **`caption(deep=true)` is seeded** (`CAPTION_SEED`, under `torch.random.fork_rng`): two calls on `tests/sample.jpg`
+  returned identical captions, global RNG untouched. Sampling unchanged, so the measured figures stand.
+  **`cut_loop` on the LFM captioners was not shipped**: on ~2,100 cached shipped LFM captions (default and `deep`) it
+  found no real loop; all 7 hits were documents whose rows repeat (a financial table, a Japanese form, a packing list,
+  a French table), where it would cut real content.
+- **`geometry._radial_lobes` solidity stays nan on elongated masks.** Computing it there was tried and reverted: the hull
+  of boundary pixel centres under-reads a thin shape's area (a 10 px rod gave solidity 1.12), so nan ("not measured")
+  is the honest value. Nothing reads it for a decision.
+- **`score_aesthetics`**: style names lost only two characters, so "an oil painting" came back " oil painting"; and
+  "digital photograph" was marked not photographic. Both fixed.
+- **`batch_analyze_images` runs the tools' pipelines**: "caption" was Florence-2 alone, "count" Grounding DINO's tally
+  alone, "detect" lacked `trust`. Now `caption_parts`/`caption_with_text`, `count_report` and `add_box_trust`, shared
+  with the tools (count without the SAM2 silhouette).
+- `count_image`'s docstring and `query_image`'s text no longer claim its count matches `count_objects` (it skips C1,
+  `count_agreement` and C3). `domain_router.py` (SigLIP2, never on a served path) removed with its test.
+
 ## Wave 1 Step #3: OT0 and C3 ship, C-Crowd is dropped (2026-11-28 / 29)
 
 Three candidates from `Future_Ideas/Wave1_Peer_Review_Package.md` (revision 7, peer-reviewed twice) went to single-shot

@@ -189,6 +189,41 @@ def test_consistency_shares_one_ocr_reading(
     ]
 
 
+def test_lookup_question_control_gets_the_ocr_reading(
+    ocr_calls: list[int], tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Wave 0A: a What/Which/Who/Where lookup routes by its start, which the control's "Looking carefully ..." hid."""
+    ans = _Answerer()
+    query = _query_image_tool(_app(ans), monkeypatch)
+    question = "What brand of watch is he wearing?"
+    control = f"Looking carefully at this image, answer precisely: {question}"
+    assert not analysis._TEXT_QUESTION_RE.search(control) and analysis._TEXT_QUESTION_RE.search(question)
+    query(_png(tmp_path), question, check_consistency=True, structured_analysis=False)
+    assert ocr_calls == [1]
+    reading = "OPEN\n 24 HOURS"
+    assert ans.prompts == [lfm_vqa_prompt(question, reading), lfm_vqa_prompt(control, reading)]
+
+
+def test_overturned_yes_reports_consistency_of_the_answer_given(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """verify_presence turns a yes to "No ..."; the control said yes too, so the reported answer disagrees with it."""
+    from fusion_vision_mcp.tools import vqa
+
+    monkeypatch.setattr(
+        vqa,
+        "_verify_presence",
+        lambda app, image, q, a: {"answer": "No, there is no cat.", "presence": {"verified": False}},
+    )
+    monkeypatch.setattr(vqa, "vqa_answers", lambda *a, **k: ["Yes, there is a cat."])
+    query = _query_image_tool(_app(_Answerer()), monkeypatch)
+    out = query(
+        _png(tmp_path), "Is there a cat?", check_consistency=True, verify_presence=True, structured_analysis=False
+    )[0]
+    assert out["answer"] == "No, there is no cat."
+    assert (out["consistent"], out["confidence"]) == (False, "low")
+    assert out["presence"]["model_consistency"] == {"consistent": True, "confidence": "normal"}
+    assert out["presence"]["verified"] is False
+
+
 def test_unrouted_question_makes_no_ocr_call_under_consistency(
     ocr_calls: list[int], tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

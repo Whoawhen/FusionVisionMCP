@@ -1,9 +1,9 @@
 # `count_objects` Improvement Plan 3
 
-> **Status:** Live plan (created 2026-11-27; zero `src/` edits until VisionBench gates pass). Supersedes [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) after C1 + C2-under-C1 shipped `2026-11-27` (commits `630f55f`, `4102ea4`).
-> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)
+> **Status:** Live plan (created 2026-11-27; zero `src/` edits until VisionBench gates pass). Supersedes [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md) after C1 + C2-under-C1 shipped `2026-11-27` (commits `630f55f`, `4102ea4`).
+> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md)
 > **Target files:** [`src/fusion_vision_mcp/tools/detection.py`](../src/fusion_vision_mcp/tools/detection.py), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/geometry.py`](../src/fusion_vision_mcp/geometry.py), [`src/fusion_vision_mcp/lfm3_boxes.py`](../src/fusion_vision_mcp/lfm3_boxes.py), [`src/fusion_vision_mcp/lfm3_onnx.py`](../src/fusion_vision_mcp/lfm3_onnx.py), [`src/fusion_vision_mcp/constants.py`](../src/fusion_vision_mcp/constants.py)
-> **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md), [C1_LFM3_Count_Handoff.md](C1_LFM3_Count_Handoff.md)
+> **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md), [C1_LFM3_Count_Handoff.md](C1_LFM3_Count_Handoff.md)
 
 ---
 

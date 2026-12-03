@@ -2,7 +2,7 @@
 
 > **Status:** Live plan (created 2026-11-23 on branch `feat/lfm3-improvement-plans`). Derived from `temporal-stirring-truffle.md` with implementation review revisions applied. **No server source edits and no runs until Stage 0 is approved separately.**
 > **Target tool:** `caption` ([`src/fusion_vision_mcp/tools/text.py`](../src/fusion_vision_mcp/tools/text.py)), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/lfm_onnx.py`](../src/fusion_vision_mcp/lfm_onnx.py), [`src/fusion_vision_mcp/lfm.py`](../src/fusion_vision_mcp/lfm.py), [`src/fusion_vision_mcp/sam3.py`](../src/fusion_vision_mcp/sam3.py)
-> **Companion plans (share Stage 0):** [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) (Plan B), [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) (Plan C)
+> **Companion plans (share Stage 0):** [Query_Image_Improvement_Plan_2.md](archive/Query_Image_Improvement_Plan_2.md) (Plan B), [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md) (Plan C)
 > **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md)
 
 ---

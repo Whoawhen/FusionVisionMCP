@@ -1,4 +1,4 @@
-"""FusionVisionMCP: local vision models behind eleven MCP tools.
+"""FusionVisionMCP: local vision models behind thirteen MCP tools (twelve vision tools and `server_status`).
 
 This module is the entry point: it builds the server, owns the per-session model
 lifetimes in `app_lifespan`, and delegates the tool definitions to

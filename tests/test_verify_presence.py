@@ -59,6 +59,7 @@ class _Calls:
 
     def finish(self, app: Any, image: Any, name: str, res: dict[str, Any], **kw: Any) -> None:
         self.log.append("finish_count")
+        self.finish_kwargs = kw
         if isinstance(self.count, Exception):
             raise self.count
         res["count"] = self.count
@@ -117,3 +118,22 @@ def test_no_check_without_a_yes_to_an_is_there_question(
     calls = _Calls(boxes=[], count=0)
     assert _run(monkeypatch, calls, question, answer) is None
     assert calls.log == []
+
+
+@pytest.mark.parametrize(("detector", "expected"), [("sam3", 0), ("grounding_dino", None), ("florence2", None)])
+def test_crowd_range_sam3_call_skipped_only_after_sam3(
+    monkeypatch: pytest.MonkeyPatch, detector: str, expected: int | None
+) -> None:
+    calls = _Calls(boxes=[], count=0)
+    real_detect = calls.detect
+
+    def detect(app: Any, images: Any, name: str, **kw: Any) -> list[dict[str, Any]]:
+        out = real_detect(app, images, name, **kw)
+        if not kw.get("adaptive_threshold"):
+            out[0]["detector"] = detector
+        return out
+
+    monkeypatch.setattr(analysis, "execute_detection", detect)
+    monkeypatch.setattr(analysis, "finish_count", calls.finish)
+    verify_presence(object(), Image.new("RGB", (8, 8)), "Is there a cat in this image?", "Yes.")  # type: ignore[arg-type]
+    assert calls.finish_kwargs["sam3_count"] == expected

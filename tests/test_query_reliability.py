@@ -102,6 +102,7 @@ def test_query_image_returns_a_dict_per_image_and_keeps_the_answer(
 from types import SimpleNamespace
 from typing import cast
 
+from fusion_vision_mcp import analysis
 from fusion_vision_mcp.analysis import add_box_trust, count_reliability
 from fusion_vision_mcp.tools import detection
 
@@ -143,7 +144,7 @@ def test_box_trust_marks_the_first_box_top_and_the_rest_candidates() -> None:
 
 def _tools(monkeypatch: pytest.MonkeyPatch, result: dict[str, Any]) -> Any:
     monkeypatch.setattr(detection, "execute_detection", lambda *a, **k: [dict(result)])
-    monkeypatch.setattr(detection, "finish_count", lambda *a, **k: None)
+    monkeypatch.setattr(analysis, "finish_count", lambda *a, **k: None)  # behind count_report since 2026-12-02
     monkeypatch.setattr(detection, "_add_silhouette", lambda *a, **k: None)
     monkeypatch.setattr(detection, "check_semantic_ambiguity", lambda r: (SimpleNamespace(ambiguous=False), "x"))
     tools: dict[str, Any] = {}

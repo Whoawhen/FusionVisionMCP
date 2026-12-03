@@ -705,6 +705,12 @@ Run one operation across many images in a single call — the batch form of `cap
 once for the whole run. Each image reports its own success or failure, so one bad file does not abort the batch;
 results come back in the order given.
 
+Each operation runs its named tool's default pipeline (since 2026-12-02; before that `caption` was Florence-2 alone
+and `count` Grounding DINO's tally alone): `caption` includes the `Image type:` and `Visible text:` lines, `detect`
+carries `trust`, and `count` is `count_objects` at its defaults (LFM checks, LFM3 boxes, `count_agreement`,
+`crop_check`, `count_reliability`) without the SAM2 silhouette check, so there are no `silhouette`, `consensus` or
+`estimates` fields and `separable` is `"unknown"` for a count of 1.
+
 For a single image, call the named tool directly: its arguments are checked up front rather than depending on
 `operation`.
 

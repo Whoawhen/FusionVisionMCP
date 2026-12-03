@@ -1,7 +1,7 @@
 # `ocr` on Photos (TextVQA) Improvement Plan 2
 
 > **Status:** Live plan (created 2026-11-27; zero `src/` edits until VisionBench gates pass). Builds on [archive/OCR-TextVQA_Improvement_Plan.md](archive/OCR-TextVQA_Improvement_Plan.md) and the shipped `lfm_read` pass ([archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md)).
-> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)
+> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md)
 > **Shared Wave 1 CPU pass & controls:** [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md)
 > **Target files:** [`src/fusion_vision_mcp/tools/text.py`](../src/fusion_vision_mcp/tools/text.py), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/ppocr_engine.py`](../src/fusion_vision_mcp/ppocr_engine.py), [`src/fusion_vision_mcp/constants.py`](../src/fusion_vision_mcp/constants.py), [`src/fusion_vision_mcp/lfm3_onnx.py`](../src/fusion_vision_mcp/lfm3_onnx.py)
 > **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [archive/OCR-TextVQA_Improvement_Plan.md](archive/OCR-TextVQA_Improvement_Plan.md)

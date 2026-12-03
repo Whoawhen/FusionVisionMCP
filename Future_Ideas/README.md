@@ -6,15 +6,11 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 | File | What it is |
 | --- | --- |
-| [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md) | **Approved master plan (`2026-12-02`)** for the 4 lagging tools (`ocr`, `count_objects`, `query_image`, `caption`); covers Wave 0A codebase bug fixes, Wave 0B `IOBinding`/`SAM 3` caching, and Waves 1–4 VisionBench gates (supersedes `Frontier_Gaps_Orchestration_Plan.md`) |
-| [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md) | Prior orchestration plan (`2026-11-27`, Waves 0–1 complete; superseded by `Lagging_Tools_Improvement_Plan.md`, ready to archive in Wave 0A) |
-| [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) | `query_image` v3 plan (post-`ROUND34`: C1 count routing, grounding presence, empty-OCR photo fix, `SAM 3` zoom; `Ministral-3-3B`/`MolmoE-1B` behind Wave 1) |
+| [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md) | **Approved master plan (`2026-12-02`)** for the 4 lagging tools (`ocr`, `count_objects`, `query_image`, `caption`); covers Wave 0A codebase bug fixes, Wave 0B `IOBinding`/`SAM 3` caching, and Waves 1–4 VisionBench gates (supersedes `Frontier_Gaps_Orchestration_Plan.md`); Wave 0A done 2026-12-02 (see its §0.5) |
 | [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md) | `ocr` TextVQA photos v2 plan (`_lfm_extra` dedup audit, native-res `LFM3` `lfm_read`, two-signal empty-page gate, unseen `round 22` confirm + Frontier `M` baseline) |
 | [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md) | `ocr` real-blur v2 plan (blur miss audit, native-res `LFM3` + contextual thinking, two-signal empty-page gate; `Restormer` MIT ONNX deblurring behind Wave 1) |
 | [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) | `count_objects` v3 plan (post-C1: Frontier `M` on rounds 33/35, `neg_spotted_ball` part-fragmentation guard, disagreement-gated C3 look-alike crop check, 3-way `crowd_range`) |
 | [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) | `caption` v2 plan (`LFM3-VL-2B` ONNX, CLIP-routed prompts, `verify_objects`, `deep`, `ocr(lfm_read)` retirement gate); A1/A1b/A2/A5 screens run |
-| [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) | `query_image` v2 plan (`ROUND34` failed confirm 2026-11-26; superseded by `Query_Image_Improvement_Plan_3.md`, ready to archive) |
-| [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) | `count_objects` v2 plan (C1 + C2-under-C1 shipped 2026-11-27; superseded by `Counting_Improvement_Plan_3.md`, ready to archive) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
@@ -57,3 +53,7 @@ Finished, superseded or parked. Older commits, VisionBench scripts and notes cit
 | Tool_Assertions_Plan.md | `Future_Ideas/` | all | Done 2026-11-07: scorer v2, assertion-first descriptions, per-output reliability, `count_agreement`, reasoner retirement; no rename (step E closed) |
 | Tool_Assertions_B_handoff.md | `Future_Ideas/` | all | Run (step B shipped) |
 | [gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md](archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md) | `Future_Ideas/` | all VLMs | Retired 2026-11-24 after Stage 0 pass (2.68/3.1 GB, 11.05s): A1 caption `-13.2` matched / 15 loops, C0 fail (`3/8` neg, `0.17` IoU), B1 `7/20` parse errors |
+| [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md) | `Future_Ideas/` | `count_objects` | C1 + C2-under-C1 shipped 2026-11-27; superseded by Counting_Improvement_Plan_3.md |
+| [Query_Image_Improvement_Plan_2.md](archive/Query_Image_Improvement_Plan_2.md) | `Future_Ideas/` | `query_image` | `ROUND34` failed confirm 2026-11-26; superseded by plan 3 |
+| [Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md) | `Future_Ideas/` | `query_image` | Closed 2026-12-01: Q2-F `verify_presence` shipped; Q1, Q3, Q4a, Q4b failed; no open steps |
+| [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md) | `Future_Ideas/` | all lagging | Waves 0-1 done; superseded 2026-12-02 by Lagging_Tools_Improvement_Plan.md |

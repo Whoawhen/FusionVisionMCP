@@ -11,6 +11,7 @@ from PIL.Image import Image
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
 from .constants import (
+    CAPTION_SEED,
     DEEP_CAPTION_MAX_NEW_TOKENS,
     DEEP_CAPTION_MAX_TILES,
     DEEP_CAPTION_PROMPT,
@@ -56,7 +57,11 @@ class LfmCaptioner:
                 inputs = self.processor.apply_chat_template(
                     conv, add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors="pt"
                 ).to(self.device)
-            with torch.inference_mode():
+            # Seeded per image (since 2026-12-02), so the same call returns the same caption; the sampling itself is
+            # unchanged. `fork_rng` keeps the seed from touching the process's global RNG.
+            devices = [torch.device(self.device).index or 0] if str(self.device).startswith("cuda") else []
+            with torch.random.fork_rng(devices=devices), torch.inference_mode():
+                torch.manual_seed(CAPTION_SEED)
                 out = self.model.generate(**inputs, max_new_tokens=DEEP_CAPTION_MAX_NEW_TOKENS, **_DECODING)
             new = out[0, inputs["input_ids"].shape[1] :]
             res.append(self.processor.decode(new, skip_special_tokens=True).strip())

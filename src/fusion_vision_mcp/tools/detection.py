@@ -14,13 +14,11 @@ from fusion_vision_mcp.analysis import (
     _region_label_consensus,
     _separability,
     add_box_trust,
-    count_reliability,
-    finish_count,
+    count_report,
     vqa_count_estimate,
 )
 from fusion_vision_mcp.constants import (
     COUNT_BOX_THRESHOLD,
-    COUNT_PRESENCE_NOTE,
     COUNT_RANGE_FLOOR,
     DETECT_BOX_THRESHOLD,
     MASK_DECODE_RESOLUTION,
@@ -450,7 +448,7 @@ def register(mcp: MCPServer) -> None:
             for image, result in zip(images, results, strict=True):
                 # C1 was measured on the router's own choice; `clip_art` forcing Florence-2 onto a photo was not.
                 measured_path = not clip_art or choose_count_backend(image).backend == "florence2"
-                finish_count(
+                count_report(
                     app,
                     image,
                     object_name,
@@ -458,14 +456,8 @@ def register(mcp: MCPServer) -> None:
                     threshold=threshold,
                     adaptive_threshold=adaptive_threshold,
                     lfm_check=lfm_check,
-                    agreement=True,
-                    box_count=measured_path,
+                    measured_path=measured_path,
                 )
-                if lfm_check and measured_path and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
-                    reliability = count_reliability(result)
-                    if reliability is not None:
-                        result["count_reliability"] = reliability
-                result["presence_note"] = COUNT_PRESENCE_NOTE
                 if verify_silhouette:
                     _add_silhouette(app, image, result)
                 if consensus:

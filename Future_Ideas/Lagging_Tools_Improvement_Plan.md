@@ -1,7 +1,7 @@
 # Improvement Plan: Closing the Gaps in FusionVisionMCP's 4 Lagging Tools
 
-> **Status:** Approved live master plan (`2026-12-02`; zero `src/` or `tests/` edits yet — implementation awaits explicit start).
-> **Supersedes:** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md) (post-Wave 1/2, post-`Q2-F` & `Q4b` outcomes through `2026-12-01`) and coordinates next waves across [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md), [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md), [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md), [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md), and [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md).
+> **Status:** Approved live master plan (`2026-12-02`; zero `src/` or `tests/` edits yet — implementation awaits explicit start). Reviewed against `src/` the same day: see **§0.5**, which overrides later sections where they disagree.
+> **Supersedes:** [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md) (post-Wave 1/2, post-`Q2-F` & `Q4b` outcomes through `2026-12-01`) and coordinates next waves across [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md), [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md), [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md), [Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md), and [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md).
 > **Evaluation repo:** `C:\AI\Projects\VisionBench` (per [10-visionbench-testing.md](../.clinerules/10-visionbench-testing.md) — zero benchmark scripts in this repo, zero accuracy-altering `src/` changes before VisionBench gates pass).
 
 ---
@@ -21,6 +21,100 @@
 
 ---
 
+## 0.5 Review (Claude, `2026-12-02`): what was checked against `src/`, and what changed
+
+Every Wave 0A claim was checked against the code at `07f6865`. Where this section and a later one disagree, this
+section wins; the later sections have been corrected inline where the fix was short.
+
+**Confirmed real (the plan is right):**
+- `check_consistency` control question: `"Looking carefully at this image, answer precisely: …"` never matches
+  `_VQA_TEXT_LOOKUP` (anchored `^\s*(?:what|which|who|where)`), so a lookup-routed question's control is asked
+  **without** the OCR reading it was given (`vqa_answers` re-tests the control text at `analysis.py:1496`).
+- `crowd_range`'s returned `reliability` string still says 85.9% (`analysis.py:636`); every description says ~80%.
+- `_lfm_extra` never adds accepted lines to `have` (`analysis.py:1312-1320`), so a reply repeating a line adds it twice.
+- `aesthetic.py:240/246`: `"an oil painting"[2:]` is `" oil painting"`; and `_enrich_aesthetics` (`analysis.py:455`)
+  marks `"digital photograph"` as not photographic.
+- `caption(deep=true)` samples (`do_sample=True`, `lfm.py:23`) with no seed: not repeatable.
+- `batch_analyze_images` `caption` runs Florence-2 and `count` runs Grounding DINO + `drop_nested` only — neither is
+  what the single tools ship. (`detect` already uses `execute_detection`; only `trust` is missing.)
+- `inspection._check_anatomy` runs all six parts before returning on no person.
+- `domain_router.py` is imported only by `tests/test_domain_router.py`.
+
+**Corrected:**
+1. **Wave 0A is not all "zero model gate".** Split it:
+   - *0A-i, no measured output moves* (unit tests suffice): `crowd_range` string; `aesthetic.py` leading space;
+     `verify_presence` `crowd_range` skip; `inspection` early exit (keep `hand` detected for the probe);
+     `_lfm_extra` exact-duplicate drop **plus an offline replay of the 625 cached OT0 replies** showing key-phrase
+     recall unchanged (CLAUDE.md: changing that merge otherwise means a fresh round); `batch_analyze_images` parity
+     with the gated single-tool pipelines; `domain_router.py` removal; docs.
+   - *0A-ii, a measured output moves* (each needs a replay or re-measure before its figure is quoted):
+     the `check_consistency` OCR routing fix changes the shipped consistency figures (flags 12%, quiet on 92.5%,
+     catches 31%) — **re-fit/replay on round 32's cached answers** before shipping, and keep the old figures out of
+     the description until then; seeding and `cut_loop` on `deep` change the 74.8% / CHAIR 16.5% outputs —
+     re-run the `deep` caption set (or at least a loop/length check) before quoting; `"digital photograph"` as
+     photographic changes a reported field (contract fix, unit test + note in history).
+2. **`verify_presence` skip must be conditioned on `det["detector"] == "sam3"`.** On the Grounding DINO fallback
+   (SAM 3 gated) and on flat images (Florence-2) an empty `detect_objects` says nothing about SAM 3 at 0.30.
+   `crowd_range` never changes `count`, so the presence decision is unchanged by construction either way; the saving
+   is ~7 s **only when `possibly_more.upper >= 3`**, not on every `verify_presence` call.
+3. **`geometry._radial_lobes` NaN `solidity` is by design, not a counting bug.** The elongated branch returns the
+   documented `unmeasured` dict; no code reads `solidity` for a decision (it is only reported). It is a cosmetic
+   0A-ii item at most, it is **not** a `count_objects` bottleneck, and fixing it does not make `MiDaS`/`C-Part`
+   any more viable (that Wave 2 note's premise is removed).
+4. **`Florence-2` is not freed by `CAP-1`.** It still backs `dense_region_caption`, flat-image detection and
+   counting, `measure_framing`'s subject box and `process`. `CAP-1` stops `verify_text` from *loading* it (and saves
+   the `<OCR_WITH_REGION>` call); it does not remove 2.9 GB from the server. Also, `caption` only computes
+   `ocr_pages` when `read_text` is on (default) or Moondream `deep` is the fallback; with `read_text=false` and
+   `verify_text=true` CAP-1 must run `ocr_pages` itself. The "`9.9 GB` freed" headline is therefore
+   "up to 7.0 GB if `CAP-4` ships, plus one fewer Florence-2 load".
+5. **`OCR-1a` sub-item 1 is not text-free-safe by construction.** `_sharpened_extra` runs on **every** page, empty
+   ones included (`ocr_pages`, `analysis.py:1270`); accepting 2-digit spans there can make a text-free image
+   non-empty. Only sub-item 2 (LFM zoom, which runs only on non-empty pages) has that guarantee. Screen the two
+   sub-items as **separate arms** with the `0` newly non-empty control bar applied to each.
+6. **`S1` equivalence gate is 20/20, not 19/20.** IOBinding and pre-allocated KV buffers do not change the
+   arithmetic, and the decode is seeded; any divergent reply is a bug to explain, not a tolerance.
+7. **`VQA-1` is three levers under one pooled gate.** Score each arm alone (`2D excerpt`, `sharpened=True`,
+   `256 tok + suffix`) on `all3789`, then the combination; ship only arms that pass alone. `GUARDED_TEXT_SUFFIX`'s
+   +4.5 / +6.6 came from the failed `ROUND34` package on sets that are now seen — a screen, not evidence.
+8. **`VQA-2` latency:** a `<10%` fire rate keeps the median flat by definition; add a bar on the **triggered**
+   items' median (4 tiles cost ~3-4x the 256-token call) so the slow path is visible.
+9. **Line references:** `_lfm_extra` is at `analysis.py:1300-1321`, not `634-638` (that is `crowd_range`).
+10. **Memory table:** `constants.py` (`Moondream` 5.0 / 4.1, `LFM2.5-VL` bf16 7.0 / 6.6) is what this plan quotes;
+    CLAUDE.md's 4.5 GB Moondream2 and 6.4 GB bf16 figures are the stale ones — add to the 0A docs sync.
+
+**User answers (`2026-12-02`):** Decision 3 is the user's own call and stands (Grounding DINO score triggers and
+PP-OCRv6 medium are allowed). The whole plan runs in **Opus 5.5**. Wave 0A fixes are repairs, verified on existing
+images and cached replays; if a step needs new images or captions, the user is asked first, with a Gemini worker
+prompt proposed. The original questions are kept below for the record.
+
+**Wave 0A done (`2026-12-02`, Opus 5.5; record in [docs/history.md](../docs/history.md), "Wave 0A repairs").**
+Shipped: items 1 (control routed as its question; re-measured on round 29: flagged 12.1 → 8.7%, quiet on right
+92.5 → 96.7%, catches 30.8% held, error ratio 3.2 → 4.65x, all Gate V5 bars held), the `verify_presence` coherence
+fix, 2 (SAM 3 skip, exact; inspection early exit), 4 (`_lfm_extra` repeats: 28 lines on 15 of 625 cached pages, no
+score changed; `crowd_range` string), 5 (seed only), 6 (batch parity), 7 (aesthetics; `domain_router.py` removed),
+8 (four plans archived, `__init__` tool count). **Not shipped, with the reason:** `cut_loop` on the LFM captioners
+(no real loop in ~2,100 cached captions; all 7 hits were repeating document rows it would have cut) and item 3's
+solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` moves to Wave 0B with `CNT-0`.
+**Next: Wave 0B** (`S1`, `S2`, `CNT-0`, `CAP-0`), after the user's go-ahead.
+
+**Needed the user's confirmation (answered above):**
+- **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
+  PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and
+  detector-specific heuristics. `OCR-1b` (PP-OCRv6 medium) fits the PP-OCR amendment; `CNT-2`'s
+  "max Grounding DINO score `< 0.55`" trigger is a Grounding-DINO-specific heuristic. If Decision 3 is the user's
+  own 2026-12-02 call it supersedes that; if it was drafted for them, confirm it, or drop the GD-score half of
+  `CNT-2`'s trigger and keep the `SAM 3 == 0` half.
+- **Model per step.** Per the standing rule, label each step when it starts: offline audits, gate design and result
+  reading in Opus 5.5 (this kind of session); mechanical Wave 0A-i fixes with unit tests in Sonnet 5.5 (new session
+  + handoff file); benchmark runs stay in whichever session starts them.
+- **Pacing.** One wave (Wave 1: one tool) per sprint, with a stop for the user's go-ahead between sprints.
+
+**Scope note.** Wave 1 holds ~13 screens. Recommended order by expected value per CPU-hour: `CNT-0`/`CAP-0`
+(offline, minutes) → `CNT-2` (cached replay) → `VQA-3` → `OCR-1a` → `CAP-1` → the rest. Drop any screen whose
+offline audit bucket is under the plan's own `>= 8` item bar rather than running it anyway.
+
+---
+
 ## 1. Executive Synthesis: The 4 Lagging Tools Today
 
 Across FusionVisionMCP's 13 MCP endpoints (12 vision tools + `server_status`), 8 vision tools sit at `⭐ beats` or `✅ par` against frontier vision (`detect_objects`, `dense_region_caption`, `classify_image`, `spatial_relations`, `score_aesthetics`, `measure_framing`, `process`, plus `batch_analyze_images` as fan-out).
@@ -30,7 +124,7 @@ The remaining gaps sit in **4 tools**, spanning all **4 `🔻` rows** on [fronti
 | Lagging Tool | Shipped Stack (`v0.8.2` + Nov/Dec Merges) | Current Measured Standing | Frontier Reference | Remaining Gap & Primary Bottlenecks | Prior Plan Status (`2026-12-01`) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1. `ocr`** *(holds **2** `🔻` rows)* | `PP-OCRv6` EN (`0.4` det / `0.75` rec) + `reading_blocks` + `UnsharpMask` pass + `LFM2.5-VL-3B-ONNX` (`lfm_read`, `OT0` word-run dedup) | **TextVQA photos:** `78.6%` (`r22` confirm)<br>**Real blur:** `62.2%` (`89` images)<br>*(Clean docs `97.3%` ✅; rotation `-5.7` ✅)* | **Sonnet 5.5:** `85.7%` (**M**, same `154` `r22` items)<br>**Blur:** Sonnet `84.4%`, Opus `96.2%` (**M**) | **🔻 `−7.1 pts` photos** (`256`-token `~512 px` limit on small brands/keys; `_sharpened_extra` still uses pre-OT0 substring dedup & skips layout/rotation; `PP-OCR == ""` skips `lfm_read`; `5.2%` LFM self-repeats)<br>**🔻 `−22 to −34 pts` blur** (heavy blur gets `+0` from classical filters) | `OT0` shipped; `OT1` TextVQA & `OT2` empty-gate stopped; **`OB3` (`Restormer` ONNX) still unrun** |
-| **2. `count_objects`** | `Grounding DINO` (`0.425`) / `Florence-2` + `LFM2.5` `lfm_check` + **`C1` `LFM3-VL-2B-ONNX` boxes** (`512/1536`) + `count_agreement` + **`C3` `crop_check`** (photos `1–2` disagreed) | **Photos:** `55.4%` C1 (`~62.8%` C3 replay on `r33`; `r38` absent `0`-rate `63.0%`)<br>**Flat:** `78.0%` (`r35`), absent `88.0%` | **Sonnet 5.5:** Photos `72.3%` (**M**, `1–3`: `83.3%`, absent `70.1%`); Flat `95.7%` (**M**, `6+`: `88.9%`, charts `94.1%`) | **🔻 `−17.7 pts` flat:** **flat `6+` (`40.0%` vs `88.9%`, `−48.9`)** & **vector charts (`51.5%` vs `94.1%`, `−42.6`)**<br>**🔻 `−9.5` est. photos:** absent (`−14.9`), `6+` crowds (`47.6%`), `sample.jpg` flower zeroed by `C3`, `geometry.py` `NaN` solidity bug, `neg_spotted_ball = 19` *(photo `1–3` present is level at `81.2%` ✅)* | `C-M` & `C3` shipped; `C-Part` & `C-Crowd` stopped; **flat crowds & vector charts had 0 candidates in Plan 3** |
+| **2. `count_objects`** | `Grounding DINO` (`0.425`) / `Florence-2` + `LFM2.5` `lfm_check` + **`C1` `LFM3-VL-2B-ONNX` boxes** (`512/1536`) + `count_agreement` + **`C3` `crop_check`** (photos `1–2` disagreed) | **Photos:** `55.4%` C1 (`~62.8%` C3 replay on `r33`; `r38` absent `0`-rate `63.0%`)<br>**Flat:** `78.0%` (`r35`), absent `88.0%` | **Sonnet 5.5:** Photos `72.3%` (**M**, `1–3`: `83.3%`, absent `70.1%`); Flat `95.7%` (**M**, `6+`: `88.9%`, charts `94.1%`) | **🔻 `−17.7 pts` flat:** **flat `6+` (`40.0%` vs `88.9%`, `−48.9`)** & **vector charts (`51.5%` vs `94.1%`, `−42.6`)**<br>**🔻 `−9.5` est. photos:** absent (`−14.9`), `6+` crowds (`47.6%`), `sample.jpg` flower zeroed by `C3`, `neg_spotted_ball = 19` *(photo `1–3` present is level at `81.2%` ✅)* | `C-M` & `C3` shipped; `C-Part` & `C-Crowd` stopped; **flat crowds & vector charts had 0 candidates in Plan 3** |
 | **3. `query_image`** *(+ `structured_analysis`)* | `LFM2.5-VL-3B-ONNX` (`256` tokens) + OCR `NE` context (`sharpened=False, lfm_read=False`) + Wh `presence_check` + opt-in **`verify_presence`** (`Q2-F`) | **Overall:** `84.6%` (`grader v2`, `240` `r29`; `79.3%` on `r32` `n=916`)<br>`verify_presence`: false yes `17.6% → 6.9%` (`r39`)<br>Defect probe: `44.8% / 84.1%` (`r10`) | **Sonnet 5.5:** `91.3%` (**M**, `grader v2`, same `240` `r29` items) | **🔻 `−6.7 pts` overall:** `count` (`−20`), `object` (`−16`), false premise (`−15` default), `text` (`−11`, `55.6%` on empty-OCR photos); **bugs:** `check_consistency` drops OCR context on `_VQA_TEXT_LOOKUP` controls & lacks `C1`/`C3`/silhouette in `count_image`; `verify_presence` re-runs redundant `~7.3 s` `SAM 3` pass | `Q2-F` shipped opt-in `2026-12-01`; `Q1`, `Q3`, `Q4a`, `Q4b` failed/closed — **Plan 3 had 0 open steps left** |
 | **4. `caption`** | Default: `LFM2.5-VL-3B-ONNX` (`256` tokens) + CLIP `Image type:` + `400`-word `Visible text:`<br>`deep`: `LFM2.5-VL-3B` bf16 (`4` tiles, `7.0 GB` peak)<br>`verify_text`: `Florence-2` `<OCR_WITH_REGION>` | **Default:** `73.2%` (`280` held-out; `~70.9%` est. `p11`), CHAIR-i `12.4%`, `~14.1 s`<br>**`deep`:** `75.0%`, CHAIR-i `16.5%`, `~34.7 s` | **Label ceiling:** `~77.1%` (**L**) | **`≈ −4 to −6 pts`:** AI images (`48%`), game UI (`54%`), charts (`62%`), docs (`66%`); `12.4–16.5%` CHAIR inventions; `Image type:` wrong `~31%` & omitted on `deep`; `verify_text` loads `2.9 GB` `Florence-2`; `deep` unseeded & holds separate `7.0 GB` model; `batch_analyze_images` calls `Florence-2` | [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) live; **0 steps shipped in `src/`**, `A1/A1b/A2/A5` screen figures unrecorded in plan |
 
@@ -86,11 +180,11 @@ flowchart TD
    - `vqa.py:180` constructs `control_question = f"Looking carefully at this image, answer precisely: {question}"` and passes shared `readings` to `vqa_answers(..., control_question, ocr_readings=readings)`. Inside `vqa_answers` (`analysis.py:1496`), `_TEXT_QUESTION_RE.search(control_question)` fails on every `_VQA_TEXT_LOOKUP`-routed question (`brand`, `price`, `date`, `year`, `score`, `version`, `code`, `menu`, `button`, `header`, `warning`, etc.) because `_VQA_TEXT_LOOKUP` (`constants.py:344`) is anchored with `^\s*(?:what|which|who|where)\b`! Route `control_question` using the original `question`'s OCR routing decision when `ocr_readings` is supplied.
    - When `verify_presence=True` and `check_consistency=True` are both enabled and `verify_presence` flips `"Yes"` to `VERIFY_PRESENCE_NO`, compute `_vqa_consistency` and `answer_reliability` coherently (preserving `raw_model_consistent` in `presence` while ensuring `confidence` is not reported `"normal"` against a `"Yes"` `control_answer` when `answer` became `"No..."`).
 2. **Eliminate redundant detector passes in `verify_presence` & `structured_analysis` ([`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L1651-L1692), [`src/fusion_vision_mcp/inspection.py`](../src/fusion_vision_mcp/inspection.py#L258-L271)):**
-   - In `verify_presence`, `finish_count` runs **only** when `SAM 3 @ 0.125` already returned `0` boxes (`detect_found is False`). Skip `crowd_range`'s redundant `SAM 3 @ 0.30` call (`0.30 > 0.125` is guaranteed `0` boxes), saving `~7.3 s` CPU while keeping `518/518` `tests/q2f_replay.json` parity identical.
+   - In `verify_presence`, `finish_count` runs **only** when `detect_objects` already returned `0` boxes (`detect_found is False`). **When that detector was `sam3`** (not the Grounding DINO / Florence-2 fallbacks), skip `crowd_range`'s redundant `SAM 3 @ 0.30` call, saving `~7.3 s` CPU on the calls where `possibly_more.upper >= 3`; `crowd_range` never changes `count`, so `518/518` `tests/q2f_replay.json` parity holds by construction (§0.5 item 2).
    - In `inspection._check_anatomy`, query `"person"` and `"hand"` first and return `[], []` immediately when `person_boxes` is empty—saving `4` wasted Grounding DINO passes (`arm, leg, head, finger`, `~11 s` CPU) on person-free images while still caching `"hand"` for `_check_defect_probe`.
-3. **Fix `geometry._radial_lobes` `NaN` `solidity` early-exit ([`src/fusion_vision_mcp/geometry.py`](../src/fusion_vision_mcp/geometry.py#L518-L537)):**
+3. **(Demoted, §0.5 item 3: by-design `unmeasured`, cosmetic only.)** **Fix `geometry._radial_lobes` `NaN` `solidity` early-exit ([`src/fusion_vision_mcp/geometry.py`](../src/fusion_vision_mcp/geometry.py#L518-L537)):**
    - Compute convex-hull `solidity` (`mask_area / hull_area`) independently of `_MAX_ROSETTE_ELONGATION (1.6)` so elongated masks (`> 1.6`, rods, ribbons, tall items) return real finite `solidity` instead of `NaN`.
-4. **Fix `_lfm_extra` intra-reply duplicate lines & stale `crowd_range` `"85.9%"` string ([`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L634-L638), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L1312-L1321)):**
+4. **Fix `_lfm_extra` intra-reply duplicate lines & stale `crowd_range` `"85.9%"` string ([`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L1300-L1321), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L614-L638)):**
    - Extend `have` / track accepted normalized word-runs in `_lfm_extra` so exact intra-reply duplicate lines (`5.2%` of added lines, `constants.py:231`) are dropped (`0.0%` recall impact by construction).
    - Update `crowd_range`'s returned `reliability` string from `"85.9% of the time"` to the gated `~80%` (`80.4%` Gate K, `80.6%` fresh round 36), matching `tools/detection.py:276` and `manifest.json:73`.
 5. **Seed `caption(deep=true)` & apply loop-stopper ([`src/fusion_vision_mcp/lfm.py`](../src/fusion_vision_mcp/lfm.py#L23-L65), [`src/fusion_vision_mcp/lfm_onnx.py`](../src/fusion_vision_mcp/lfm_onnx.py#L141)):**
@@ -104,13 +198,13 @@ flowchart TD
    - In [`src/fusion_vision_mcp/aesthetic.py`](../src/fusion_vision_mcp/aesthetic.py#L240-L247), fix `p[2:]` slicing only 2 chars off `"an "` prompts (which emitted `" oil painting"` / `" anime drawing"` with a leading space), and in [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py#L452-L456) accept `"digital photograph"` alongside `"photograph"` so `photographic_aesthetic_applicable` is not falsely `False` on photos.
    - Remove or quarantine unused [`src/fusion_vision_mcp/domain_router.py`](../src/fusion_vision_mcp/domain_router.py) (dead `SigLIP2` cache outside `MemoryManager` and `MODEL_MEMORY_GB`, superseded by `routing.py`).
 8. **Archive & documentation sync:**
-   - `git mv` superseded [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md), [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md), and closed [Query_Image_Improvement_Plan_3.md](Query_Image_Improvement_Plan_3.md) into `Future_Ideas/archive/`, log `A1/A1b/A2/A5` screen figures in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md), and update stale v0.6 sections in [README_DETAILED.md](../README_DETAILED.md), [cli.py](../src/fusion_vision_mcp/cli.py), and [`__init__.py`](../src/fusion_vision_mcp/__init__.py#L1).
+   - `git mv` superseded [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md), [Query_Image_Improvement_Plan_2.md](archive/Query_Image_Improvement_Plan_2.md), and closed [Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md) into `Future_Ideas/archive/`, log `A1/A1b/A2/A5` screen figures in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md), and update stale v0.6 sections in [README_DETAILED.md](../README_DETAILED.md), [cli.py](../src/fusion_vision_mcp/cli.py), and [`__init__.py`](../src/fusion_vision_mcp/__init__.py#L1).
 
 ### 3.2 Shared Runtime Multipliers (`Wave 0B` — Equivalence-Gated)
 
 | Step | Target Module | Change | Expected Impact & Equivalence Gate |
 | :--- | :--- | :--- | :--- |
-| **`S1`** | [`src/fusion_vision_mcp/lfm_onnx.py`](../src/fusion_vision_mcp/lfm_onnx.py#L96-L142) | **Port ORT `IOBinding` + pre-allocated `OrtValue` KV cache** (matching `CachedDecoder` in [`lfm3_onnx.py`](../src/fusion_vision_mcp/lfm3_onnx.py#L159-L207)) and `session.set_denormal_as_zero = "1"`. Eliminates per-token numpy KV allocation/copy overhead in `LfmOnnxCaptioner.generate`. | **Cuts CPU decode time by `~15–30%` across all 4 lagging tools** (`caption`, `query_image`, `ocr(lfm_read)`, `count_objects` `lfm_check`). **Gate:** `>= 19/20` greedy captions token-identical + `20/20` seeded VQA replies verified on VisionBench `stratified_probe_items(20)`. |
+| **`S1`** | [`src/fusion_vision_mcp/lfm_onnx.py`](../src/fusion_vision_mcp/lfm_onnx.py#L96-L142) | **Port ORT `IOBinding` + pre-allocated `OrtValue` KV cache** (matching `CachedDecoder` in [`lfm3_onnx.py`](../src/fusion_vision_mcp/lfm3_onnx.py#L159-L207)) and `session.set_denormal_as_zero = "1"`. Eliminates per-token numpy KV allocation/copy overhead in `LfmOnnxCaptioner.generate`. | **Cuts CPU decode time by `~15–30%` across all 4 lagging tools** (`caption`, `query_image`, `ocr(lfm_read)`, `count_objects` `lfm_check`). **Gate:** `20/20` seeded captions token-identical + `20/20` seeded VQA replies verified on VisionBench `stratified_probe_items(20)`. |
 | **`S2`** | [`src/fusion_vision_mcp/sam3.py`](../src/fusion_vision_mcp/sam3.py#L45-L55) | **Cache image vision features / `_raw` outputs across multiple text prompts on the same `PIL.Image`** (1-item LRU keyed by image dimensions + pixel digest). `Sam3Model`'s 1008px ViT encode dominates its `~7.3 s` CPU cost. | Cuts `N`-noun verification on one image from `N × 7.3 s` to `~7.3 s + N × ~0.4 s`, enabling `caption(verify_objects=true)` and `CNT-1`/`CNT-2` checks. **Gate:** `20/20` byte-identical boxes and scores vs `Sam3Detector.detect_objects`. |
 
 ---
@@ -127,7 +221,7 @@ flowchart TD
 
 | Step | Wave | What Changes / Runs | Why It Avoids Past Failures | Pre-Registered VisionBench Gate |
 | :--- | :---: | :--- | :--- | :--- |
-| **`OCR-1a`** *(Non-Chinese photo high-res & `_sharpened_extra` parity)* | **1** | **Screen on `r22_tune` (`146`) + `b4` sets:**<br>1. **`_sharpened_extra` OT0 + upright/layout parity:** Apply contiguous word-run dedup (`_word_run_in`), 2-digit acceptance, and upright orientation to `_sharpened_extra`.<br>2. **High-res `LFM2.5` `_lfm_extra` (`text_cluster_zoom` vs `2-tile`):** Keep full-page `PP-OCRv6 + USM` untouched (never cropping before `PP-OCR`), and when `PP-OCR` spans cover `< 35%` of a `> 768 px` photo, pass the `25%`-padded union bounding box of `PP-OCR` spans (or `max_tiles=2` in `lfm_onnx.py`) to `LFM2.5`. | Full-page `PP-OCRv6 >= 0.75` still gates non-emptiness, so **all `165` text-free controls stay `100%` unchanged by construction** while small labels/keys get `2–4×` resolution. | `r22_tune` (`146`) `>= +3` net items, `ge3` & `written` non-negative; clean `b4` `lines` (`49`), `rendered` (`60`), `rendered_jpeg` (`12`), `p11_text` (`160`), `rotate_90` (`25`) within `-0.5 pt`; `0` newly non-empty text-free images; median `<= 8.0 s` (with `S1`). |
+| **`OCR-1a`** *(Non-Chinese photo high-res & `_sharpened_extra` parity)* | **1** | **Screen on `r22_tune` (`146`) + `b4` sets:**<br>1. **`_sharpened_extra` OT0 + upright/layout parity:** Apply contiguous word-run dedup (`_word_run_in`), 2-digit acceptance, and upright orientation to `_sharpened_extra`.<br>2. **High-res `LFM2.5` `_lfm_extra` (`text_cluster_zoom` vs `2-tile`):** Keep full-page `PP-OCRv6 + USM` untouched (never cropping before `PP-OCR`), and when `PP-OCR` spans cover `< 35%` of a `> 768 px` photo, pass the `25%`-padded union bounding box of `PP-OCR` spans (or `max_tiles=2` in `lfm_onnx.py`) to `LFM2.5`. | For sub-item 2, full-page `PP-OCRv6 >= 0.75` still gates non-emptiness, so text-free controls stay unchanged by construction while small labels/keys get `2–4×` resolution. **Sub-item 1 has no such guarantee** (`_sharpened_extra` runs on empty pages too): screen it as a separate arm against the same control bar (§0.5 item 5). | `r22_tune` (`146`) `>= +3` net items, `ge3` & `written` non-negative; clean `b4` `lines` (`49`), `rendered` (`60`), `rendered_jpeg` (`12`), `p11_text` (`160`), `rotate_90` (`25`) within `-0.5 pt`; `0` newly non-empty text-free images; median `<= 8.0 s` (with `S1`). |
 | **`OCR-1b`** *(Approved existing-engine fallback if `OCR-1a` `< +4` items)* | **1** | **Non-empty-gated `PP-OCRv6` medium rescue:** Under Owner Decision 3 (`2026-12-02`), run `PP-OCRv6` medium recognizer/detector **only** on photo pages where `PP-OCRv6_small` already confirmed text (`text.strip() != ""`), keeping only ASCII/Latin spans `>= 0.85` corroborated by `LFM2.5` or `>= 3` chars. | Reclaims `Track 4`'s `+8` net TextVQA items while structurally preventing blank text-free strays (since empty pages never invoke medium). | Same `r22_tune` + control bars as `OCR-1a`, with **`0` newly non-empty text-free images** and `dup_exact_norm_line_pct <= 10%`. |
 | **`OCR-2`** *(Empty-`PP-OCR` rescue)* | **1** | **Two-VLM verbatim intersection (`LFM2.5 ∩ LFM3`) on `PP-OCR == ""` photos:** Trigger **only** when `SAM 3("text")` `@ 0.125` boxes a region, run both `LFM2.5` and `LFM3@512` (`think=off`), and emit **only lines (`>= 3` alnum chars) whose normalized words appear verbatim in BOTH independent models' replies**. | Directly fixes `OT2`'s `s068dd84ed5` (`"allonul"`) failure: two distinct non-Chinese VLM families do not independently hallucinate the exact same multi-char token on a blank texture, while both read `"STOP"` or `"EXIT"`. | **Controls first:** `0` newly non-empty across all `165` sharp + `G2` + `G3` text-free controls (`s068dd84ed5` verified empty!), else stop immediately. Advance if `>= +2` items on `r22_tune + pool_tune`. |
 | **`OCR-3`** *(Heavy real blur — `OB3`)* | **2** | **Execute pre-registered `OB3`: `swz30/Restormer` (MBZUAI UAE + Google Research, MIT, `26.1M` params) ONNX INT8/FP16 on text-band crops:** Run `Restormer` ONNX strictly on low-sharpness `PP-OCR` / `SAM 3("text")` band crops, feeding restored crops to `PP-OCRv6` + `lfm_read` (also re-testing `OB1`'s `lfm3_1024_off`, which gained `+4.0 pts` on `pool_tune`, against the clean `49`-item `b4` `lines` set). | Non-Chinese MIT learned restoration model; crop-only ONNX execution keeps CPU RAM `< 1.0 GB` and latency `<= 1.5 s` where 12 classical arms scored `+0` on heavy blur. | Stage 0 CPU smoke (`<= 1.5 s`, `< 1.0 GB` RAM) → `pool_tune` (`32`) + heavy-blur synthetic ladder (`>= +5.0 pts` on heavy blur) + **`0` newly non-empty** across all sharp & blurred text-free controls. |
@@ -153,7 +247,7 @@ flowchart TD
 | **`CNT-2`** *(Photo absent + rosette order fix)* | **1** | **1. Reorder `_add_silhouette` before `crop_check` & guard collapsed rosettes:** Run `_add_silhouette` when `count == 1` prior to `crop_check`, and skip `crop_check` when `_separability` is `"no"` (`by_radial > 1`), plus enforce a `>= 24 px` min-box guard before cropping.<br>**2. `SAM 3 == 0` / GD-score look-alike trigger:** On photos (`grounding_dino`), also run `crop_check` (capped at top `3` boxes, updating `count_basis: "crop_check"` when boxes drop) when `count in (1, 2)` with `agree is True` **and** (`SAM 3 @ 0.125 == 0` or max Grounding DINO box score `< 0.55`, per Decision 3), or `count in (3, 4)` with `agree is False` and `SAM 3 == 0` (reusing `S2` cached `SAM 3` features). | Restores `tests/sample.jpg` `"petal"` (`count: 1, separable: "no", estimates.outline: 8`) AND catches shared `LFM2.5`/`LFM3` look-alike hallucinations and `3–4` tumbler/mule cases. | Screen on cached `r33 + r38` (seen): `truth=0` zero-rate up `>= +5 pts`, `present -> 0 <= 1` item, `sample.jpg` `"petal"` restored to `1`, all `18` C0 controls held. |
 | **`CNT-Gate`** | **3** | **Fresh Flat Chart/Crowd Round (`Round 42`, `n >= 200`) & Fresh Photo Look-Alike Slice (`Round 43`, `n >= 150`) + Blind Sonnet 5.5 `M` Check:** Score frozen `CNT-1` / `CNT-2` winners **once** after user blind spot-check (`>= 80%`). Refresh `COUNT_RELIABILITY_LFM3` & `COUNT_AGREEMENT_FUSED` if `count` moves. | Uncontaminated single-shot confirm (`r33, f35, r36–r38` are all seen). | Paired 95% CI `> 0` on target slices, `present -> 0 <= 2.0%` and `<= 15%` of `truth0 -> 0`, C0 controls held. |
 
-*(Optional Wave 2 note: with `geometry.py`'s `NaN` `solidity` bug fixed in Wave 0A, `MiDaS` 3D depth discontinuity or `C-Part` may be revisited **only** on a purpose-built patterned-singleton + container-tray dataset requiring strict `net > 0` on real data; `Falcon-Perception` `C5` stays parked until a Triton-free Windows ONNX/CPU runtime exists.)*
+*(Optional Wave 2 note: `MiDaS` 3D depth discontinuity or `C-Part` may be revisited **only** on a purpose-built patterned-singleton + container-tray dataset requiring strict `net > 0` on real data; `Falcon-Perception` `C5` stays parked until a Triton-free Windows ONNX/CPU runtime exists.)*
 
 ---
 
@@ -175,7 +269,7 @@ flowchart TD
 
 ---
 
-### Tool 4: `caption` — Closing the Ceiling Gap (`≈ −4 to −6`), Cutting Inventions, & Freeing `9.9 GB` Peak RAM
+### Tool 4: `caption` — Closing the Ceiling Gap (`≈ −4 to −6`), Cutting Inventions, & Retiring the `7.0 GB` `deep` Copy
 
 **Root-cause diagnosis from [`tools/text.py`](../src/fusion_vision_mcp/tools/text.py#L277-L338), archive audit, and [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md):**
 1. **`caption(verify_text=true)` wastes `2.9 GB` RAM and `~4–6 s` on `Florence-2` `<OCR_WITH_REGION>`** (`tools/text.py:325`) even though `ocr_pages` (`PP-OCRv6`) already computed verbatim `text_regions` (`{text, confidence, box}`) 40 lines earlier at `tools/text.py:285` and discarded them!
@@ -185,7 +279,7 @@ flowchart TD
 | Step | Wave | What Changes / Runs | Expected Gain & Resource Saving | Pre-Registered VisionBench Gate |
 | :--- | :---: | :--- | :--- | :--- |
 | **`CAP-0`** *(Audit & log)* | **0A** | **Record existing `A1/A1b/A2/A5` VisionBench screen results verbatim in [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md)** (referenced in [README.md](README.md#L14)) + offline `A0` miss sort on the `120` tune images. | Prevents repeating any already-run `LFM3` caption screen and locks surviving vs closed arms transparently. | Pure documentation & cache audit (`0` model calls). |
-| **`CAP-1`** *(Free `2.9 GB` on `verify_text` + `Visible text` polish)* | **1** | **1. Migrate `caption(verify_text=true)` from `Florence-2` `<OCR_WITH_REGION>` to `ocr_pages`'s already-computed `PP-OCRv6` `text_regions`** ([`tools/text.py`](../src/fusion_vision_mcp/tools/text.py#L285-L336), [`ocr_fusion.py`](../src/fusion_vision_mcp/ocr_fusion.py#L49)).<br>**2. Test `sharpened=True` on `caption`'s `ocr_pages`** (paired with `S1` `IOBinding`) and count only real words (`word != "/"`) against `CAPTION_TEXT_WORDS = 400`. | **`0 ms` extra latency** for `verify_text=true` (saves `~4–6 s`), **frees `2.9 GB` `Florence-2` load**, `0` hallucinations on `sample.jpg`, exact banner fix (`"FusionVisionMP" -> "FusionVisionMCP"`), ~15–20% more real words on dense pages. | Verify `FusionVisionMCP-Dark.jpg` banner, `sample.jpg` (`0` regions), `60` Phase 11 text images (`fuse_caption_ocr` precision `>= Florence-2`), and Round 20 key-phrase recall (`CI >= 0`, median `<= 15.0 s`). |
+| **`CAP-1`** *(Free `2.9 GB` on `verify_text` + `Visible text` polish)* | **1** | **1. Migrate `caption(verify_text=true)` from `Florence-2` `<OCR_WITH_REGION>` to `ocr_pages`'s already-computed `PP-OCRv6` `text_regions`** ([`tools/text.py`](../src/fusion_vision_mcp/tools/text.py#L285-L336), [`ocr_fusion.py`](../src/fusion_vision_mcp/ocr_fusion.py#L49)).<br>**2. Test `sharpened=True` on `caption`'s `ocr_pages`** (paired with `S1` `IOBinding`) and count only real words (`word != "/"`) against `CAPTION_TEXT_WORDS = 400`. | Expected (to be measured, not assumed): saves `~4–6 s` and the `Florence-2` load on `verify_text=true` when `read_text` is on (with `read_text=false` it must run `ocr_pages` itself); `0` regions on `sample.jpg`; the banner read as `"FusionVisionMCP"`; more real words on dense pages. | Verify `FusionVisionMCP-Dark.jpg` banner, `sample.jpg` (`0` regions), `60` Phase 11 text images (`fuse_caption_ocr` precision `>= Florence-2`), and Round 20 key-phrase recall (`CI >= 0`, median `<= 15.0 s`). |
 | **`CAP-2`** *(Text-aware prompt + calibrated `Image type:` + `deep`)* | **1** | **1. Complete the parked text-aware prompt gate** (`>= 10` OCR words -> fuller prompt; `< 10` words -> `CAPTION_PROMPT`, `0%` fire rate on textless COCO photos so CHAIR holds!).<br>**2. Offline CLIP `Image type:` probability floor check** on round 21 (`194`) + `280` cached embeddings, and measure **`Image type:` on `deep=true`**. | Targets game UI (`54%`), app/web (`68%`), charts (`62%`), and docs (`66%`) at `0 ms` extra model cost, while bringing `Image type:`'s `+2.4 pt` boost to `deep=true`. | Tune (`120`) + 100-item blind precision check (`>= 90%` right on text-heavy additions) → fresh caption confirm (`raw` & `matched-length` `CI > 0`, COCO CHAIR-i/s `<= +1.0 pt`, median `<= 15.0 s`). |
 | **`CAP-3`** *(Plan 2 `A3` — `verify_objects`)* | **1** | **Opt-in `caption(verify_objects=true)` via `S2` (`Sam3Detector` single-encode cache):** Deterministic boxable-noun extractor checks named nouns against `SAM 3 @ 0.125`, returning `{caption, unverified_objects, verified_objects}` (`~8–9 s` total via `S2`; graceful `"unavailable"` note if gated `SAM 3` cannot load—never Grounding DINO). | Surfaces the `12.4–16.5%` CHAIR object inventions without rewriting prose, matching `verify_text` and `verify_presence`. | COCO CHAIR (`300`): flagged nouns are invented **`>= 15 pts` more often** than unflagged (`n >= 20` each); report false-flag rate on generalist UI/screenshots. |
 | **`CAP-4`** *(Plan 2 `A4/A5` — `deep` consolidation)* | **1 → 3** | **Consolidate `caption(deep=true)` onto `LFM3-VL-2B-ONNX` (`1024` tokens + thinking, `A5`) OR `SAM 3`-verified second-pass additions (`A4`):** Advance any surviving arm from `CAP-0`'s `A1/A5` audit to the fresh confirm round. | If `A5` passes, **retires the separate `7.0 GB` peak / `6.6 GB` resident bf16 `LfmCaptioner` ([`lfm.py`](../src/fusion_vision_mcp/lfm.py))** in favor of already-resident `LFM3-VL-2B-ONNX`! *(Bonus Wave 2 follow-up: Gate K3 with `LFM3` on `measure_framing` can also retire `5.0 GB` `Moondream2` + `pyvips`.)* | Fresh caption confirm (`n >= 200` generalist + `300` fresh Open Images / COCO CHAIR): key-fact recall `>= 75.0%`, CHAIR-i `<= 16.5%`, `0` 8-gram loops, median `<= 35.0 s`. |
@@ -212,7 +306,7 @@ Multiple historical confirm sets were consumed during Waves 0–2 and **must be 
 | **`CNT-1 / CNT-2`** | None | `0.0 GB` | `0 ms` on `1–3` agreed photo counts; `+2–4 s` only on flat `0`-rescue / `1024`-tok charts or `SAM 3 == 0` look-alikes |
 | **`VQA-1 / VQA-2 / VQA-3`** | None | `0.0 GB` | `0 ms` on 2D spatial OCR excerpt & `< 10%` selective 4-tile; blended median **`<= 8.0 s`** |
 | **`VQA-5` (`DINOv2-base` probe)** | Smaller checkpoint | **`−1.0 GB` saved** (`1.4 GB → ~0.4 GB`) | `~3–4×` faster hand/face crop embedding |
-| **`CAP-1` + `CAP-4` (`PP-OCR` `verify_text` + `LFM3` `deep`)** | None | **`−2.9 GB`** (`Florence-2` skipped on `verify_text`) & **`−7.0 GB` peak / `−6.6 GB` res** (`lfm.py` retired if `A5` ships) | `−4 to −6 s` on `verify_text=true`; `deep` held `<= 35 s` |
+| **`CAP-1` + `CAP-4` (`PP-OCR` `verify_text` + `LFM3` `deep`)** | None | One fewer `Florence-2` load on `verify_text` (it stays resident for its other consumers, §0.5 item 4) & **`−7.0 GB` peak / `−6.6 GB` res** (`lfm.py` retired if `A5` ships) | `−4 to −6 s` on `verify_text=true`; `deep` held `<= 35 s` |
 
 ### 5.3 Mandatory Execution Order & `src/` Merge Checklist
 

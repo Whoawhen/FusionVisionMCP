@@ -34,6 +34,7 @@ from fusion_vision_mcp.constants import (
     COUNT_CHECK_PRESENCE,
     COUNT_CHECK_WEAK,
     COUNT_CROP_CHECK_CLIP_PROMPTS,
+    COUNT_PRESENCE_NOTE,
     COUNT_RANGE_FLOOR,
     COUNT_RANGE_VETO,
     COUNT_RELIABILITY_BASIS,
@@ -98,6 +99,7 @@ from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import crop_region
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
+from fusion_vision_mcp.textmatch import repair_replacement_chars
 
 #: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
 #: n(n-1)/2, so an over-broad detection could otherwise return a huge payload.
@@ -309,8 +311,10 @@ def _vqa_consistency(answer: str, control_answer: str, question: str = "") -> di
 
     Agreement is judged by the question's kind (`_answers_agree`): a yes/no question by the answers' polarity, a
     "how many" by their numbers, one answer saying the thing is absent and the other not as disagreement, otherwise
-    by shared content words (VQA_AGREE_COVER). On round 29 (Gate V5) it flagged 12.1% of answers, stayed quiet on
-    92.5% of right ones and caught 30.8% of wrong ones; a flagged answer was wrong 3.2x as often as an unflagged one.
+    by shared content words (VQA_AGREE_COVER). On round 29 (Gate V5's 917 questions, re-measured 2026-12-02 once a text
+    lookup's control got the OCR reading: VisionBench `wave0a_consistency_ocr_control.py`) it flagged 8.7% of answers,
+    stayed quiet on 96.7% of right ones and caught 30.8% of wrong ones; a flagged answer was wrong 4.65x as often as an
+    unflagged one (12.1% / 92.5% / 30.8% / 3.2x before the fix).
     On a question about an object that is not there its flag carried no signal (0.84x).
     """
     consistent = _answers_agree(question, answer, control_answer)
@@ -450,7 +454,8 @@ def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], st
     result["photographic_aesthetic"] = result["score"]
 
     is_photo = True
-    if style is not None and style.get("style") != "photograph":
+    # Both photographic prompts ("a photograph", "a digital photograph") read the score in the medium it was trained on.
+    if style is not None and style.get("style") not in ("photograph", "digital photograph"):
         is_photo = False
 
     result["photographic_aesthetic_applicable"] = is_photo
@@ -611,19 +616,25 @@ def possibly_more(counted: Sequence[Sequence[float]], candidates: Sequence[dict[
     }
 
 
-def crowd_range(app: AppContext, image: Image, object_name: str, count: int) -> dict[str, Any] | None:
+def crowd_range(
+    app: AppContext, image: Image, object_name: str, count: int, *, sam3_count: int | None = None
+) -> dict[str, Any] | None:
     """`[low, high]` from Grounding DINO's `count` (runs low on crowds) and SAM 3's (runs high), as a hedged hint.
 
     None when neither reaches `CROWD_RANGE_SHOW`, or when SAM 3 is not available (gated on Hugging Face).
+    `sam3_count`, when the caller already knows SAM 3's count at `CROWD_RANGE_SAM3_FLOOR` for this image and name,
+    stands in for the call (`verify_presence`: SAM 3 boxed nothing at the lower `LOCATE_BOX_THRESHOLD`, so it boxes
+    nothing at 0.3 either, since the floor, NMS and envelope filter are monotone in the floor).
     """
     locator = getattr(app, "locator", None)
     if locator is None:
         return None
-    try:
-        sam3_count = int(locator.detect_objects([image], object_name, threshold=CROWD_RANGE_SAM3_FLOOR)[0]["count"])
-    except OSError as exc:
-        logger.warning(f"SAM 3 unavailable ({exc}); count_objects has no crowd_range")
-        return None
+    if sam3_count is None:
+        try:
+            sam3_count = int(locator.detect_objects([image], object_name, threshold=CROWD_RANGE_SAM3_FLOOR)[0]["count"])
+        except OSError as exc:
+            logger.warning(f"SAM 3 unavailable ({exc}); count_objects has no crowd_range")
+            return None
     low, high = min(count, sam3_count), max(count, sam3_count)
     if high < CROWD_RANGE_SHOW:
         return None
@@ -632,9 +643,10 @@ def crowd_range(app: AppContext, image: Image, object_name: str, count: int) -> 
         "high": high,
         "sam3_count": sam3_count,
         "reliability": (
-            "a hint, not a tally: on 92 fresh photos of 4-30 objects the true count lay inside "
-            "[low, high] 85.9% of the time (possibly_more's range: 65.2%); count itself tends to "
-            "run low on crowds and sam3_count high"
+            "a hint, not a tally: with SAM 3 run only when possibly_more.upper >= 3, the true count lay "
+            "inside [low, high] on about 80% of crowds (80.4% on Gate K's 92 photos of 4-30 objects, "
+            "80.6% on 72 fresh ones; possibly_more's range: 65.2%); count itself tends to run low on "
+            "crowds and sam3_count high"
         ),
     }
 
@@ -977,13 +989,15 @@ def finish_count(
     lfm_check: bool = True,
     agreement: bool = False,
     box_count: bool = False,
+    sam3_count: int | None = None,
 ) -> None:
     """`count_objects`' per-image steps after detection, in place: nested boxes dropped, `possibly_more`, `crowd_range`
     and the LFM2.5-VL check. `result` came from `execute_detection(..., candidates_floor=COUNT_RANGE_FLOOR,
     drop_group_box=True)`. The crowd range and LFM check apply at the default threshold only (what their gates measured).
     `agreement` adds `count_agreement` (step C2; one more LFM call, never changes the count). `box_count` adds C1's LFM3
     box count after the LFM check, on the paths the gates measured (photos at the defaults; flat images with `lfm_check`);
-    `count_image` (the `query_image` cross-check) leaves it off, since C1 was not measured there."""
+    `count_image` (the `query_image` cross-check) leaves it off, since C1 was not measured there. `sam3_count` is
+    passed on to `crowd_range` (a count SAM 3 is already known to give at its floor)."""
     default = threshold == COUNT_BOX_THRESHOLD and adaptive_threshold
     drop_nested(result)
     candidates = result.pop("candidates_below", None)
@@ -992,7 +1006,7 @@ def finish_count(
         # Gate K measured the range against the default Grounding DINO count only; SAM 3 is skipped
         # unless Grounding DINO itself sees room for 3 or more (`CROWD_RANGE_RUN_UPPER`).
         if default and result["possibly_more"]["upper"] >= CROWD_RANGE_RUN_UPPER:
-            span = crowd_range(app, image, object_name, int(result.get("count") or 0))
+            span = crowd_range(app, image, object_name, int(result.get("count") or 0), sam3_count=sam3_count)
             if span is not None:
                 result["crowd_range"] = span
         # Gates 1b/1c/2 measured these after the detector's count, at the default threshold only.
@@ -1020,8 +1034,42 @@ def finish_count(
                 fused_count_agreement(app, image, object_name, result, reply)
 
 
+def count_report(
+    app: AppContext,
+    image: Image,
+    object_name: str,
+    result: dict[str, Any],
+    *,
+    threshold: float = COUNT_BOX_THRESHOLD,
+    adaptive_threshold: bool = True,
+    lfm_check: bool = True,
+    measured_path: bool = True,
+) -> None:
+    """`count_objects`' steps after detection up to the silhouette, in place: `finish_count` (with `count_agreement`,
+    and C1's LFM3 boxes on a `measured_path`), `count_reliability` at the defaults, and `presence_note`. Shared by the
+    `count_objects` tool and `batch_analyze_images`' "count"."""
+    finish_count(
+        app,
+        image,
+        object_name,
+        result,
+        threshold=threshold,
+        adaptive_threshold=adaptive_threshold,
+        lfm_check=lfm_check,
+        agreement=True,
+        box_count=measured_path,
+    )
+    if lfm_check and measured_path and threshold == COUNT_BOX_THRESHOLD and adaptive_threshold:
+        reliability = count_reliability(result)
+        if reliability is not None:
+            result["count_reliability"] = reliability
+    result["presence_note"] = COUNT_PRESENCE_NOTE
+
+
 def count_image(app: AppContext, image: Image, object_name: str) -> dict[str, Any]:
-    """One image counted exactly as `count_objects` does with its defaults (no silhouette, no consensus)."""
+    """One image counted for `query_image`'s cross-check: `count_objects`' detection, `possibly_more`, `crowd_range` and
+    LFM check at its defaults, but **not** C1's LFM3 boxes, `count_agreement` or the C3 crop check (none was measured
+    inside `query_image`), and no silhouette or consensus. So it can differ from `count_objects`' `count`."""
     result = execute_detection(
         app,
         [image],
@@ -1309,15 +1357,27 @@ def _lfm_extra(app: AppContext, image: Image, text: str) -> list[dict[str, Any]]
     except (OSError, ImportError, MemoryError) as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); ocr returns PP-OCRv6's reading alone")
         return []
+    return [{"text": line, "confidence": None, "box": None, "source": "lfm"} for line in lfm_extra_lines(reply, text)]
+
+
+def lfm_extra_lines(reply: str, text: str) -> list[str]:
+    """The lines of LFM2.5-VL's `reply` that `ocr` appends to the reading `text` (OT0): a line is kept when it has 2+
+    alphanumerics (or is all digits) and its words do not appear consecutively in `text`. A later line with the same
+    words as one already kept is a repeat and is dropped (Wave 0A; VisionBench `wave0a_lfm_extra_dedup_replay.py`)."""
     have = _words(text)
+    kept: set[tuple[str, ...]] = set()
     extra = []
     for line in reply.splitlines():
         key = re.sub(r"[^0-9a-z ]+", "", line.lower()).strip()
         if not key or _LFM_NO_TEXT_RE.match(key):
             continue
         norm = _alnum(line)
-        if (len(norm) >= OCR_LFM_MIN_CHARS or norm.isdigit()) and not _word_run_in(_words(line), have):
-            extra.append({"text": line.strip(), "confidence": None, "box": None, "source": "lfm"})
+        words = _words(line)
+        if (len(norm) >= OCR_LFM_MIN_CHARS or norm.isdigit()) and not _word_run_in(words, have):
+            if tuple(words) in kept:
+                continue
+            kept.add(tuple(words))
+            extra.append(line.strip())
     return extra
 
 
@@ -1486,14 +1546,17 @@ def vqa_answers(
     *,
     ocr_readings: Sequence[dict[str, Any]] | None = None,
     presence_check: bool = True,
+    route_as: str | None = None,
 ) -> list[str]:
     """`query_image`'s answers: LFM2.5-VL-3B ONNX (`app.answerer`), a text question carrying the `ocr` reading, an
     unrouted What/Which/Who/Where question the presence check first (`presence_prompts`, unless `presence_check` is
     false); Moondream2 (`app.vqa`) without an answerer or when LFM cannot load or is refused for memory. `ocr_readings`,
-    one per image, stands in for the reading a text question would otherwise run."""
+    one per image, stands in for the reading a text question would otherwise run. `route_as` routes `question` as that
+    question would be routed (`check_consistency`'s control, "Looking carefully ...: {q}", is routed as `q`: the
+    What/Which/Who/Where lookup pattern is anchored at the start, so the control itself never matched it)."""
     if app.answerer is not None:
         try:
-            if _TEXT_QUESTION_RE.search(question):
+            if _TEXT_QUESTION_RE.search(route_as if route_as is not None else question):
                 if ocr_readings is None:
                     ocr_readings = ocr_pages(app, images, sharpened=False, lfm_read=False)
                 english = _english_ocr(app)
@@ -1543,10 +1606,64 @@ def visible_text_line(text: str, max_words: int = CAPTION_TEXT_WORDS) -> str:
     return f'Visible text: "{shown}".'
 
 
+def caption_parts(
+    app: AppContext, images: Sequence[Image], *, deep: bool = False, image_type: bool = True, read_text: bool = True
+) -> tuple[list[str], list[str], list[str]]:
+    """`caption`'s pieces per image: the prose, the `Visible text:` line and the `Image type:` prefix (each "" when
+    absent). Shared by the `caption` tool and `batch_analyze_images`' "caption", so both run the shipped pipeline.
+    `image_type` should be false for a cropped `region`: the type line was measured on whole images."""
+    images = list(images)
+    types = [""] * len(images)
+    lfm_default = False
+    # Moondream2's `deep` (the fallback) reads the text first: a text-heavy page keeps 12 crops (DEEP_CROPS).
+    moondream_deep = deep and app.deep_captioner is None
+    page_texts = (
+        [page["text"] for page in ocr_pages(app, images, sharpened=False, lfm_read=False)]
+        if read_text or moondream_deep
+        else [""] * len(images)
+    )
+    if deep and app.deep_captioner is not None:
+        captions = app.deep_captioner.caption(images)
+    elif deep:
+        crops = [deep_crops(t) for t in page_texts]
+        captions = app.vqa.caption(images, length="long", max_crops=crops)
+    elif app.captioner is not None:
+        try:
+            captions = app.captioner.caption(images)
+            lfm_default = True
+        except (OSError, ImportError) as exc:
+            # No network for the first download, or no onnxruntime: the caption before 2026-10-23.
+            logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); caption falls back to Florence-2")
+            captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
+    else:
+        captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
+    # The type line was measured on this caption only (not `deep`, a region or Florence-2's). A CLIP that
+    # cannot load drops the line, never the caption.
+    if lfm_default and image_type:
+        try:
+            types = image_type_lines(app, images)
+        except (OSError, ImportError) as exc:
+            logger.warning(f"CLIP unavailable ({exc}); caption without the image type line")
+    texts = page_texts if read_text else [""] * len(captions)
+    # A captioner can emit U+FFFD for a split multi-byte character; mend it from the page's text.
+    captions = [repair_replacement_chars(c, t) for c, t in zip(captions, texts, strict=True)]
+    # Appended after any verify step, so `verify_text` checks only the prose's own
+    # quotes, never the verbatim line.
+    lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
+    return captions, lines, types
+
+
+def caption_with_text(caption_text: str, line: str, kind: str) -> str:
+    """One caption as `caption` returns it: `Image type:` prefix, prose, then the `Visible text:` line."""
+    caption_text = f"{caption_text.rstrip()} {line}" if line else caption_text
+    return f"{kind} {caption_text}" if kind else caption_text
+
+
 def _dispatch(app: AppContext, operation: str, images: list[Image], *, question: str, object_name: str) -> Any:
     """Routes a `batch_analyze_images` operation to the right processor call."""
     if operation == "caption":
-        return app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
+        # The `caption` tool's default pipeline (since 2026-12-02; Florence-2 alone before).
+        return [caption_with_text(*parts) for parts in zip(*caption_parts(app, images), strict=True)]
     if operation == "ocr":
         # Must match the `ocr` tool exactly -- see `ocr_pages`.
         return [page["text"] for page in ocr_pages(app, images)]
@@ -1554,7 +1671,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         if not object_name:
             raise ValueError("object_name is required for the 'detect' operation")
         # Same policy as the `detect_objects` tool, or a batch returns different boxes.
-        return execute_detection(
+        detections = execute_detection(
             app,
             images,
             object_name,
@@ -1563,6 +1680,9 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             adaptive_threshold=False,
             locate=True,
         )
+        for result in detections:
+            add_box_trust(result)
+        return detections
     if operation == "dense_caption":
         return app.florence2.dense_region_caption(images)
     if operation == "query":
@@ -1572,10 +1692,24 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
     if operation == "count":
         if not object_name:
             raise ValueError("object_name is required for the 'count' operation")
-        # No silhouette check here: batching is the throughput path, and the check
-        # would pull SAM2 in behind the caller's back once per collapsed image.
-        # Same floor as the `count_objects` tool, or a batch counts differently.
-        return [drop_nested(r) for r in app.counter.detect_objects(images, object_name, threshold=COUNT_BOX_THRESHOLD)]
+        # The `count_objects` tool at its defaults (since 2026-12-02; Grounding DINO's tally alone before), without the
+        # silhouette check: batching is the throughput path, and the check would pull SAM2 in behind the caller's back
+        # once per collapsed image. So no `silhouette`, `consensus`, `estimates` or semantic-ambiguity fields, and
+        # `separable` is "unknown" for a count of 1.
+        counts = execute_detection(
+            app,
+            images,
+            object_name,
+            backend_preference="auto",
+            threshold=COUNT_BOX_THRESHOLD,
+            adaptive_threshold=True,
+            candidates_floor=COUNT_RANGE_FLOOR,
+            drop_group_box=True,
+        )
+        for image, result in zip(images, counts, strict=True):
+            count_report(app, image, object_name, result)
+            result["separable"] = _separability(result)
+        return counts
     raise ValueError(f"Unknown operation: {operation!r}")
 
 
@@ -1689,6 +1823,8 @@ def verify_presence(app: AppContext, image: Image, question_text: str, answer: s
                 lfm_check=True,
                 agreement=True,
                 box_count=True,
+                # SAM 3 boxed nothing at 0.125 just now, so crowd_range's SAM 3 call at 0.3 would too: skip it.
+                sam3_count=0 if info["detect_objects"].get("detector") == "sam3" else None,
             )
             count = int(res.get("count") or 0)
             info["count_objects"] = {"count": count, "count_basis": res.get("count_basis")}
