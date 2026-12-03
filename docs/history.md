@@ -693,7 +693,7 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
-## Wave 1 (Lagging_Tools), sprint 2: `query_image` VQA-3 and VQA-2 dropped offline (2026-12-03)
+## Wave 1 (Lagging_Tools), sprint 2: `query_image` VQA-1, VQA-2 and VQA-3 all fail; nothing ships (2026-12-03)
 
 **VQA-3 (route physical "how many" through `count_objects`) cannot pass.** On a count of 1+ the tool's answer is C1's
 LFM3 box count, which plan 3's Q1 cached on all 311 `all3789` count questions (-7.1, 34 gains / 56 losses). Detector
@@ -704,7 +704,12 @@ bar (VisionBench `wave1_vqa3_bound.py`). `count_image` keeps its pre-C1 count; i
 **VQA-2 (selective 4-tile on empty-OCR photos)**: the cached `vqa_premise.py` single vs 4-tile rows (Phase 11, 325
 routed questions) hold 47 on VQA-2's trigger set; 4 tiles changed one answer (+1 / -0), under the +2 net fixed before
 reading it (`wave1_vqa2_t4_prescreen.py`). **VQA-1**: 256 tokens dropped (1 routed answer at the 128 cap, right); the
-2D excerpt (278 questions), sharpened reading and `GUARDED_TEXT_SUFFIX` screen is `wave1_vqa1_screen.py`, not yet run.
+2D excerpt (278 questions), sharpened reading and `GUARDED_TEXT_SUFFIX` were screened by `wave1_vqa1_screen.py` on
+the 1,712 routed `all3789` questions (rules fixed in its docstring; parity held, 957/957 OCR and 20/20 answers). No arm
+passes; pooled text + no_text (n=1,332): spatial neighbours +0.2 (CI -0.2 to +0.5, 5 / 1), sharpened +0.5 (CI -0.2
+to +1.1, 15 / 11, median 6.97 s of a 7.0 cap), guarded suffix -2.4 (CI -4.2 to -0.6, 65 / 245; +10.8 on no_text and
++5.9 on no_object, paid for by refusing real text). The two OCR-context levers are too small to see on seen sets, and
+the guarded suffix's ROUND34 gains were LFM3's, not LFM2.5's.
 
 ## Wave 1 (Lagging_Tools), sprint 1: two `count_objects` screens fail (2026-12-02 / 03)
 

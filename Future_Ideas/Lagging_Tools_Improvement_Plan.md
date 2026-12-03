@@ -154,8 +154,13 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   the 128-token cap and it is right; lever 1 (2D excerpt) acts on 278 questions (64 wrong); levers 2 (sharpened) and
   3b (`GUARDED_TEXT_SUFFIX`, untested on LFM2.5: its +4.5 / +6.6 were LFM3 in ROUND34) need a model run. Screen
   script `wave1_vqa1_screen.py`, rules fixed in its docstring before the run (the plan's bars per arm; 20-prompt
-  parity first). About 4-4.5 h of CPU (957 images' OCR, ~2,500 LFM2.5 calls): **waiting for the user to say when to
-  start it.**
+  parity first).
+- **`VQA-1` screen: no arm passes** (run 2026-12-03, 10:33-15:12; parity held: 957/957 OCR readings matched the cache,
+  20/20 base answers identical; VisionBench `results/wave1_vqa1_screen.json`). Pooled routed text + no_text, n=1,332:
+  `D2` (2D neighbours) +0.2 (CI -0.2 to +0.5; 101 changed, 5 / 1); `SH` (sharpened) +0.5 (CI -0.2 to +1.1; 711
+  changed, 15 / 11; median 6.97 s against the 7.0 cap); `GS` (`GUARDED_TEXT_SUFFIX`) -2.4 (CI -4.2 to -0.6; 65 / 245),
+  though +10.8 on no_text and +5.9 on no_object: it buys premise refusals by refusing real text. Only rule 1 (CI lower
+  bound > 0) failed for D2 and SH; no combination run. **Sprint 2 ships nothing**; `query_image` is unchanged.
 
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
