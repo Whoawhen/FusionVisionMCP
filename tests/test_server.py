@@ -170,6 +170,9 @@ async def test_caption_verify_text_returns_caption_and_text_regions(mcp_client_s
     for region in page["text_regions"]:
         assert "text" in region and "box" in region
         assert len(region["box"]) == 4
+    # The spans are the `ocr` engine's first reading, which finds no text on the sample flower (Wave 1 CAP-1, V2;
+    # Florence-2's <OCR_WITH_REGION> returned one span here).
+    assert page["text_regions"] == []
 
 
 @pytest.mark.anyio
@@ -1094,6 +1097,8 @@ async def test_caption_verify_text_returns_corrections_and_corrected_caption(
         assert "verbatim_from_ocr" in correction
         assert "box" in correction
         assert "similarity" in correction
+    # The banner's name is read exactly by the `ocr` engine's spans (Wave 1 CAP-1, V1).
+    assert "FusionVisionMCP" in [r["text"] for r in data["text_regions"]]
 
 
 @pytest.mark.anyio

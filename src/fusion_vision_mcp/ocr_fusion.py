@@ -1,4 +1,5 @@
-"""OCR Fusion: checks the text a caption quotes against Florence-2's OCR regions (`verify_text`).
+"""OCR Fusion: checks the text a caption quotes against the `ocr` engine's spans (`verify_text`;
+Florence-2's OCR regions before 2026-12-04).
 
 Measures agreement between each token the caption quotes and the closest OCR span, warns when
 they differ, and produces an auditable corrected caption.

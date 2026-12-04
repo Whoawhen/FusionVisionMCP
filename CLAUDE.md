@@ -161,7 +161,11 @@ passed (same prompts, same decisions on cached replies).
   (repeated and one-character lines dropped), at most 400 words (`CAPTION_TEXT_WORDS`), a cut line saying how many
   words it left out. A text-free image gets no line. It is appended after any `verify_text` work.
 - **The prose describes text, it does not transcribe it** (the banner came back "FusionVisionMP"). `verify_text`
-  cross-checks with Florence-2's `<OCR_WITH_REGION>`, the one place Florence-2 still reads text.
+  cross-checks the prose against the `ocr` engine's first-reading spans (`analysis.caption_parts_with_regions`, the
+  reading the text line is built from; Wave 1 CAP-1, 2026-12-04: key phrases in the spans 54.9 -> 74.2% against
+  Florence-2's `<OCR_WITH_REGION>`, correction precision level, 1.9 s vs 12.4 s; parity on the 62 screen items). The
+  banner (`FusionVisionMCP` exact) and `sample.jpg` (no spans) are pinned in `tests/test_server.py`. Florence-2 no
+  longer reads text anywhere except `process`.
 - **`deep=true`** is LFM2.5-VL-3B in bf16 with 4 tiles (`lfm.LfmCaptioner`, revision `35a118d`, ~35 s): it adds
   detail, not accuracy per word. Seeded with `CAPTION_SEED` per image since 2026-12-02 (same sampling, now repeatable).
   Its Moondream2 fallback keeps the loop stop (`repetition.py`) and the crop rule. **Do not add `cut_loop` to the LFM
@@ -169,7 +173,7 @@ passed (same prompts, same decisions on cached replies).
   whose rows legitimately repeat (a table, a form, a packing list), where it would cut real content (Wave 0A check).
 - **`region=[x1, y1, x2, y2]`** crops before captioning (`images.crop_region`: 15% pad each side, at least 32 px).
   Changing the pad means re-running gate R on fresh questions.
-- Florence-2 runs in bf16 on CPU for every consumer and still backs `verify_text`, `dense_region_caption`, flat-image
+- Florence-2 runs in bf16 on CPU for every consumer and still backs `dense_region_caption`, flat-image
   detection and counting, the composition subject box and `process`. Anything re-measured against an fp32 figure has
   to be re-measured in bf16.
 - LFM weights are under the LFM Open License v1.0, downloaded on first use, not redistributed.

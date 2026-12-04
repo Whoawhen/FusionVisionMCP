@@ -1645,16 +1645,40 @@ def caption_parts(
     """`caption`'s pieces per image: the prose, the `Visible text:` line and the `Image type:` prefix (each "" when
     absent). Shared by the `caption` tool and `batch_analyze_images`' "caption", so both run the shipped pipeline.
     `image_type` should be false for a cropped `region`: the type line was measured on whole images."""
+    captions, lines, types, _ = caption_parts_with_regions(
+        app, images, deep=deep, image_type=image_type, read_text=read_text
+    )
+    return captions, lines, types
+
+
+def caption_parts_with_regions(
+    app: AppContext,
+    images: Sequence[Image],
+    *,
+    deep: bool = False,
+    image_type: bool = True,
+    read_text: bool = True,
+    regions: bool = False,
+) -> tuple[list[str], list[str], list[str], list[list[dict[str, Any]]]]:
+    """`caption_parts` plus each page's `ocr` first-reading spans (`[{text, box}, ...]`; empty lists unless
+    `regions`). `caption(verify_text=true)` checks the prose against these spans: the reading the text line is built
+    from, so with `read_text` on it costs nothing more (Wave 1 CAP-1, VisionBench `wave1_cap1_screen.py`: key phrases
+    in the spans 54.9 -> 74.2% against Florence-2's `<OCR_WITH_REGION>`, correction precision level, 1.9 s vs 12.4 s)."""
     images = list(images)
     types = [""] * len(images)
     lfm_default = False
     # Moondream2's `deep` (the fallback) reads the text first: a text-heavy page keeps 12 crops (DEEP_CROPS).
     moondream_deep = deep and app.deep_captioner is None
-    page_texts = (
-        [page["text"] for page in ocr_pages(app, images, sharpened=False, lfm_read=False)]
-        if read_text or moondream_deep
-        else [""] * len(images)
+    pages: list[dict[str, Any]] = (
+        ocr_pages(app, images, sharpened=False, lfm_read=False)
+        if read_text or moondream_deep or regions
+        else [{"text": "", "text_regions": []} for _ in images]
     )
+    page_texts: list[str] = [page["text"] for page in pages]
+    page_regions = [
+        [{"text": r["text"], "box": [int(v) for v in r["box"]]} for r in page["text_regions"]] if regions else []
+        for page in pages
+    ]
     if deep and app.deep_captioner is not None:
         captions = app.deep_captioner.caption(images)
     elif deep:
@@ -1683,7 +1707,7 @@ def caption_parts(
     # Appended after any verify step, so `verify_text` checks only the prose's own
     # quotes, never the verbatim line.
     lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
-    return captions, lines, types
+    return captions, lines, types, page_regions
 
 
 def caption_with_text(caption_text: str, line: str, kind: str) -> str:

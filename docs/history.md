@@ -693,6 +693,21 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## `caption(verify_text=true)` reads its spans with the `ocr` engine, not Florence-2 (Wave 1 CAP-1, shipped 2026-12-04)
+
+Shipped on the user's go after the CAP-1 screen passed V1-V5 (VisionBench `wave1_cap1_screen.py`, rules `6e0c14c`,
+result `8cd66dd`; figures in the sprint 4 section below). `analysis.caption_parts_with_regions` returns the first
+reading's spans (`ocr_pages(sharpened=False, lfm_read=False)`, the reading the `Visible text:` line is built from) and
+`tools/text.py` passes them to the unchanged `ocr_fusion.fuse_caption_ocr`; with `read_text=false` the reading is made
+for `verify_text` alone. Florence-2's `<OCR_WITH_REGION>` is no longer called and Florence-2 no longer loads for
+`verify_text`. Parity: on all 62 screen items the new path's spans and fused output equal the screen's VP rows (62/62,
+the captioner stubbed with the cached prose). Tests pin V1 (the banner's spans include "FusionVisionMCP") and V2
+(`sample.jpg` gives no spans; Florence-2 gave one).
+
+Also decided 2026-12-04: the sharpened `Visible text:` line gated on blur (LSB, `wave1_cap1b_blur_line.py`, rules
+committed first; step C3's Laplacian test at 118.89, unchanged) fails L1: it flags 1 of 150 round 20 pages and 4 of
+300 COCO photos, gain 0.0. LS's +1.2 comes from dense text on sharp pages, not from blur. Nothing ships for the line.
+
 ## Wave 1 (Lagging_Tools), sprint 4: `caption` CAP-1 verify_text and CAP-3 pass their screens, CAP-2 fails; nothing ships yet (2026-12-04)
 
 Four screens on seen sets, each with rules committed in VisionBench before its run (Opus 5.5).

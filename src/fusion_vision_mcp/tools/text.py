@@ -11,7 +11,7 @@ from typing import Annotated, Any
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
-from fusion_vision_mcp.analysis import caption_parts, caption_with_text, ocr_pages
+from fusion_vision_mcp.analysis import caption_parts_with_regions, caption_with_text, ocr_pages
 from fusion_vision_mcp.images import crop_region, get_images
 from fusion_vision_mcp.ocr_fusion import fuse_caption_ocr
 from fusion_vision_mcp.params import CustomPrompt, ImagePath
@@ -113,12 +113,13 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true, also run Florence-2's OCR-with-region head and return, alongside "
-                    "the caption, the verbatim text spans it read (`text_regions`: {text, box}[]), "
+                    "When true, also return, alongside the caption, the verbatim text spans the `ocr` "
+                    "engine read, the reading the `Visible text:` line is built from (`text_regions`: "
+                    "{text, box}[]), "
                     "a `corrections` list of the close misses it fixed, and a `caption_corrected` "
                     "copy with each verbatim OCR span substituted in. The caption head paraphrases "
                     "text and misspells names/brands (it rendered this project's own 'FusionVisionMCP' "
-                    "logo as 'FusionVisionMP'); the OCR head transcribes verbatim, so any text the "
+                    "logo as 'FusionVisionMP'); the OCR engine transcribes verbatim, so any text the "
                     "caption quotes can be confirmed against `text_regions` and the corrected caption "
                     "used directly. Default false keeps the original list[str] return shape; true "
                     "returns one dict per page ({caption, text_regions, corrections, caption_corrected, "
@@ -250,8 +251,9 @@ def register(mcp: MCPServer) -> None:
         printed text, rather than quoting this.
 
         Set `verify_text=true` to have this confirmation done for you: the tool
-        also runs the OCR-with-region head and returns each verbatim text span
-        alongside its box, so a name the caption quoted can be checked against
+        also returns each verbatim text span the `ocr` engine read (PP-OCRv6,
+        the reading the text line comes from, so it adds no model) alongside
+        its box, so a name the caption quoted can be checked against
         what was actually read without a second call. It then goes further and
         corrects the close misses: any caption token that is similar to (but
         not identical to) a verbatim OCR span is substituted with the verbatim
@@ -275,19 +277,21 @@ def register(mcp: MCPServer) -> None:
         app = ctx.request_context.lifespan_context
         with get_images(src) as pages:
             images = [crop_region(page, region) for page in pages] if region is not None else pages
-            captions, lines, types = caption_parts(
-                app, images, deep=deep, image_type=image_type and region is None, read_text=read_text
+            captions, lines, types, regioned = caption_parts_with_regions(
+                app,
+                images,
+                deep=deep,
+                image_type=image_type and region is None,
+                read_text=read_text,
+                regions=verify_text,
             )
             if not verify_text:
                 return [caption_with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
 
-            regioned = app.florence2.ocr_with_regions(images)
+            # The `ocr` engine's first reading, the one the text line is built from (Florence-2's
+            # <OCR_WITH_REGION> before Wave 1 CAP-1, 2026-12-04).
             results = []
-            for caption_text, page_regions, line, kind in zip(captions, regioned, lines, types, strict=True):
-                text_regions = [
-                    {"text": text, "box": [int(v) for v in box]}
-                    for text, box in zip(page_regions.get("labels", []), page_regions.get("bboxes", []))
-                ]
+            for caption_text, text_regions, line, kind in zip(captions, regioned, lines, types, strict=True):
                 fused = fuse_caption_ocr(caption_text, text_regions)
                 for key in ("caption", "caption_corrected"):
                     if isinstance(fused.get(key), str):
