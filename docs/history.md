@@ -693,6 +693,30 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## Wave 1 (Lagging_Tools), sprint 3: `ocr` OCR-1a and OCR-1b fail, OCR-2 passes its screen; nothing ships yet (2026-12-04)
+
+All three on seen sets (r22_tune 146 TextVQA photos, the OT gate's controls, 165 text-free pages), rules committed in
+each script before it ran; scored against today's shipped reading (r22_tune any-answer 82.2%).
+
+- **OCR-1a** (`wave1_ocr1a_screen.py`; parity 8/8 regenerated LFM2.5 replies, every SHIP reading equal to its cache).
+  A1, the sharpened reading turned like the first with OT0's word-run dedup and 2+ characters: +1 net, and one
+  text-free page made non-empty. A2, LFM2.5 reading a padded crop around the text instead of the whole page (91 of 146
+  pages zoomed): -4 net (1 gained / 5 lost). Both fail; the zoom loses context more than it gains pixels.
+- **OCR-1b** (`wave1_ocr1b_screen.py`): PP-OCRv6 det + rec medium on photo pages already read non-empty, keeping Latin
+  spans >= 0.85 that are 3+ characters or in LFM2.5's reply. +1 net (an answer "s" matched by stray letters), median
+  7.36 -> 9.98 s, 18.3% of the 300 added lines repeat a line already read. Track 4's +8 (2026-10-25) was against the
+  reading before `lfm_read` and the sharpened pass; those now find what the medium models added.
+- **OCR-2 passes its screen** (`wave1_ocr2_screen.py`): on a photo page read empty, SAM 3 "text" at 0.125 gates;
+  LFM2.5 (shipped `lfm_read` call) and LFM3 (512 tokens, thinking off) both read it, and only LFM2.5 lines of 3+
+  characters whose words appear consecutively in LFM3's reply are emitted. Controls: 0 of 165 text-free pages made
+  non-empty, but SAM 3 boxed only 2 of the ~140 empty text-free photos and LFM3 was asked on 1, so the safety shown is
+  mostly SAM 3's gate, not the two-model agreement. Tune: r22 +2 ("CYCLONES", "CZECH AIRLINES"), pool_tune +1 phrase
+  ("59/100"), +3 net against a +2 bar; one p11_text page gained "2018". Its reach is small: 9 of 146 r22 pages and 3
+  of 32 blurred photos are read empty. Cost: SAM 3 on every empty photo page (median +6.7 s on the 20 empty tune
+  photos), plus both VLMs when it boxes text.
+- A passing screen does not ship: OCR-2 needs a fresh confirm round, with enough empty-reading text photos (they are
+  rare) and fresh text-free photos to test the agreement rule itself.
+
 ## Lagging_Tools P2 ships: `count_objects`' crop check on agreeing low-confidence counts (2026-12-04)
 
 Sprint 1's CNT-2 screen failed as a package, but its P2 half (+7.7 on seen round 38) got a fresh round from the user.

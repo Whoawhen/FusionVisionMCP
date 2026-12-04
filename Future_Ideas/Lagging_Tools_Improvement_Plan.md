@@ -173,6 +173,17 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
 - Shipped on the user's decision, cost accepted (`analysis._agreeing_trigger`, `COUNT_P2_SCORE_TRIGGER`). Parity: 81/81
   cached rows replay, 71/71 live source vs gate; +14.8 s median where it does not fire (SAM 3), +12.4 s where it does.
 
+**Wave 1, sprint 3 (`ocr`, 2026-12-04, Opus 5.5; VisionBench `b96d079`, `28abda1`, OCR-2 result after `c00972f`).**
+- **`OCR-1a` fails** (`wave1_ocr1a_screen.py`, rules `b14a1c9`): A1 +1 net and one text-free page made non-empty;
+  A2 (LFM2.5 on a zoomed text crop) -4 net. Neither reaches +4, so OCR-1b ran.
+- **`OCR-1b` fails** (`wave1_ocr1b_screen.py`, rules `f7f857e`): +1 net (stray letters), median 9.98 s (cap 8.0),
+  18.3% repeated lines (cap 10%). The medium models' October +8 is already covered by `lfm_read` and the sharpened pass.
+- **`OCR-2` passes its screen** (`wave1_ocr2_screen.py`, rules `c00972f`): 0 of 165 text-free pages made non-empty; +3
+  net (r22 +2, pool_tune +1) against +2. Caveats: SAM 3 "text" boxed only 2 empty text-free photos, so the two-model
+  agreement was tested on 1 of them; reach is 9 of 146 r22 and 3 of 32 blur pages; SAM 3 adds ~6.7 s to every empty
+  photo page. **Next step is the user's:** a fresh confirm round (needs new images: empty-reading text photos and fresh
+  text-free photos, via the worker), or stop here. Sprint 4 (`caption` CAP-1..4) waits on the user's go-ahead.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and
