@@ -184,6 +184,30 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   photo page. **Next step is the user's:** a fresh confirm round (needs new images: empty-reading text photos and fresh
   text-free photos, via the worker), or stop here. Sprint 4 (`caption` CAP-1..4) waits on the user's go-ahead.
 
+**Wave 1, sprint 4 (`caption`, 2026-12-04, Opus 5.5; VisionBench `8cd66dd`, CAP-2 result after `eab0206`, CAP-3 after
+`f383ea5`).** Rules for each screen were committed before its run. Nothing ships yet.
+- **`CAP-1` V, `verify_text` on PP-OCR, passes** (`wave1_cap1_screen.py`, rules `6e0c14c`; 60 phase 11 text images +
+  banner + `sample.jpg`): banner read "FusionVisionMCP" exactly, 0 spans on `sample.jpg` (Florence-2: 1); key phrases in
+  spans 54.9 -> 74.2%; correction precision level (7 right, 2 wrong each); key phrases in `caption_corrected` level
+  (39.3%); reading 1.9 s vs Florence-2's 12.4 s. **Ready to build** (wrapper + parity), on the user's go.
+- **`CAP-1` L, the `Visible text:` line:** LW (400 real words, " / " not counted) passes but is near nothing (+0.1,
+  CI 0.0 to 0.3, 15 r20 lines changed). LS (sharpened reading) gains +1.2 (CI 0.6 to 2.0), CHAIR level, 0 new text-free
+  lines, but **fails L5 on time** (median 16.8 -> 20.1 s, limit +1.5 s). LS+LW +1.3, same time. Shipping LS despite
+  the time is the user's call.
+- **`CAP-2` fails** (`wave1_cap2_screen.py`). Text-aware prompt ("Describe this image in detail." when the first reading
+  has 10+ words): tune +1.1 (CI -0.7 to 2.9; bar +1.5, CI > 0), r20 -0.1, median +5.0 s (16.1 -> 21.1); CHAIR level,
+  0 text-free pages fire. It writes ~50% more words without naming more key phrases; the llama-server +2.9 does not
+  carry over to the ONNX path. CLIP floor under `Image type:`: no floor passes (0.4 hides 39.1% of kind-disagreeing
+  lines, bar 40, and 8.6% of agreeing ones). Both closed.
+- **`CAP-3` passes** (`wave1_cap3_screen.py`; coco_chair 300 cached shipped captions, 606 named COCO nouns, 71
+  invented): nouns SAM 3 boxes nothing for at 0.125 are invented 81.2% of the time vs 7.8% for boxed ones (gap 73.4,
+  CI 58.7 to 86.2; bar 15). It flags 32 nouns, catching 36.6% of inventions and 1.1% of present objects; counting only
+  unflagged nouns, CHAIR-i would be 7.8% vs 11.7%. SAM 3 7.2 s median per caption. Round 21 report (no truth): flag
+  rates are high on charts (3 of 4), signage (33%) and documents (32%), so a flag there is weaker. **Next:** a fresh
+  confirm on `coco_chair3` (never captioned), then build `caption(verify_objects=true)`, on the user's go.
+- **`CAP-4`:** CAP-0 closed A5 (LFM3 `deep`), so what remains is the `Image type:` line on `deep` (+0.9 on seen tune).
+  Its fresh round needs new labelled generalist images (worker) or a reuse of round 21: the user's call.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and

@@ -693,6 +693,38 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## Wave 1 (Lagging_Tools), sprint 4: `caption` CAP-1 verify_text and CAP-3 pass their screens, CAP-2 fails; nothing ships yet (2026-12-04)
+
+Four screens on seen sets, each with rules committed in VisionBench before its run (Opus 5.5).
+
+**CAP-1, `verify_text` on PP-OCR** (`wave1_cap1_screen.py`, rules `6e0c14c`, result `8cd66dd`). Shipped `verify_text`
+reads text with Florence-2 `<OCR_WITH_REGION>`; the arm passes `ocr_pages(sharpened=False, lfm_read=False)`'s spans
+(the reading the text line already makes) to the same `ocr_fusion.fuse_caption_ocr`. On the 60 phase 11 text images
+plus the banner and `tests/sample.jpg` all five rules held: banner "FusionVisionMCP" exact, 0 spans on `sample.jpg`
+(Florence-2 1), key phrases in spans 54.9 -> 74.2%, correction precision 0.78 both (7 right, 2 wrong each; 15 and 17 unjudged),
+key phrases in `caption_corrected` 39.3% both. Reading 1.9 s vs 12.4 s. Not built yet.
+
+**CAP-1, the `Visible text:` line.** LS (line from the sharpened reading): round 20 key phrases 67.8 -> 69.0% (+1.2,
+CI 0.6 to 2.0), absent named level, COCO CHAIR-i/-s level (11.7 / 20.0), 0 new lines on 165 text-free pages, but the
+median rose 16.8 -> 20.1 s against a +1.5 s limit: fail. LW (cap counted in real words): +0.1 (CI 0.0 to 0.3), passes,
+changes 15 r20 lines. Neither shipped yet; LS on the user's decision.
+
+**CAP-2** (`wave1_cap2_screen.py`, rules `eab0206`). The parked text-aware prompt (2026-10-22, +2.9 on tune under
+llama-server) re-measured on the shipped ONNX path, "Describe this image in detail." on pages whose first reading has
+10+ words (63 of 120 tune, 149 of 150 r20, 12 of 300 COCO, 0 of 165 text-free): tune 74.5 -> 75.6% (+1.1, CI -0.7 to
+2.9), matched -0.7, r20 68.9 -> 68.8%, median 16.1 -> 21.1 s, CHAIR 11.7 -> 11.5 / 20.0 -> 20.0. Fails T1, T3, T7.
+The longer prose (162 vs 110 words on r20) does not name more. Closed. The CLIP probability floor under
+`Image type:` (0.2-0.5, on round 21 + the 280 confirm images, re-made probabilities matching the cached top picks
+474/474) failed too: no floor both hid 40% of kind-disagreeing lines and kept 85% of agreeing ones.
+Note: live shipped prose on r20 matched the older cached rows on only 6 of 150 (they were made with another seed);
+both CAP-2 arms were generated live in this run, so the comparison is paired.
+
+**CAP-3** (`wave1_cap3_screen.py`, rules `f383ea5`). Each COCO category CHAIR's matcher finds in a cached shipped
+caption (coco_chair, 300 photos, 606 nouns, 71 invented) queried with SAM 3 at 0.125: unboxed nouns invented 81.2% vs
+boxed 7.8% (gap 73.4, CI 58.7 to 86.2; bar 15, n 32 / 574). Catches 36.6% of inventions; flags 1.1% of present
+objects. Round 21 (generalist, no truth) flag rates by kind: photos 13.9%, charts 3/4, documents 31.6%, signage 33.3%.
+Next would be a fresh confirm on `coco_chair3`.
+
 ## Wave 1 (Lagging_Tools), sprint 3: `ocr` OCR-1a and OCR-1b fail, OCR-2 passes its screen; nothing ships yet (2026-12-04)
 
 All three on seen sets (r22_tune 146 TextVQA photos, the OT gate's controls, 165 text-free pages), rules committed in
