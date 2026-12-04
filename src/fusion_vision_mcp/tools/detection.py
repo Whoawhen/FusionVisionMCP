@@ -277,7 +277,11 @@ def register(mcp: MCPServer) -> None:
         is dropped when CLIP agrees. On 92 fresh photos of a look-alike absent object (a llama asked for as "alpaca",
         tumblers as "wine glass"), counts of 0 went from 43.5% to 63.0%; on 114 present objects no count went to 0 and
         one count of 2 became 1. It ran on 9% of present-object and 24% of absent-object photo counts there, adding
-        about 4 s (median) when it does. `crop_check`
+        about 4 s (median) when it does. Since 2026-12-04 it also runs on an *agreeing* photo count of 1 or 2 when
+        Grounding DINO's best counted box scores under 0.55 or SAM 3 boxes nothing (`trigger` says which): on 192 fresh
+        look-alike photos counts of 0 went from 55.7% to 72.9% (+17.2, CI +12.0 to +22.4), and on 118 present objects
+        exact counts went from 93.2% to 92.4% (one count of 1 sent to 0). Checking that trigger asks SAM 3 on most
+        agreeing counts of 1 or 2: about 12-15 s more (median) on those counts. `crop_check`
         records each reply; `count_agreement` and `count_basis` describe the count before it.
         Every result carries `presence_note`. A count of 0 is the best local sign that something is absent, but not
         proof: before LFM3's boxes and the crop check (which can only lower it) it counted 30% of absent objects that

@@ -693,6 +693,20 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## Lagging_Tools P2 ships: `count_objects`' crop check on agreeing low-confidence counts (2026-12-04)
+
+Sprint 1's CNT-2 screen failed as a package, but its P2 half (+7.7 on seen round 38) got a fresh round from the user.
+Round 40: 320 Commons photos from the labelling worker (look-alike absent and present 1-2), 318 past the Commons API,
+blind-counted by Sonnet 5.5 (7 disagreements) and checked by the owner (36/40 random agreed): 192 absent, 118 present.
+The gate (VisionBench `wave1_p2_gate.py`, rules committed before any tool ran on the set) runs the crop check on a
+Grounding DINO count of 1-2 that `count_agreement` agrees with when the best counted box scores under 0.55 or SAM 3
+boxes nothing. Look-alike absent counted 0: 55.7 -> 72.9% (+17.2, CI 12.0 to 22.4); present exact 93.2 -> 92.4% (one
+tractor 1 -> 0). The SAM 3 half made 23 of the 33 fixes, so the cheaper score-only trigger would have lost most of it.
+Overall effect depends on the query mix: P2 only lowers counts of 1-2, so it helps look-alike absences and costs
+present 1-2 counts a little; crowds and flat images are untouched. Shipped on the user's decision with its cost: SAM 3
+on most agreeing 1-2 photo counts, +14.8 s median where P2 does not fire and +12.4 s where it does (parity 71/71 live,
+81/81 cached, `wave1_p2_src_parity.py`, `tests/p2_replay.json`).
+
 ## Wave 1 (Lagging_Tools), sprint 2: `query_image` VQA-1, VQA-2 and VQA-3 all fail; nothing ships (2026-12-03)
 
 **VQA-3 (route physical "how many" through `count_objects`) cannot pass.** On a count of 1+ the tool's answer is C1's

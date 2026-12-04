@@ -327,6 +327,17 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   present 1-2 -1.4, no present object to 0. Latency 4.36 s median when it runs, over the 3.5 s budget (accepted by
   the user). Photos only (flat images lost presence on the screen); `count_image` does not run it; the C0 controls
   never trigger it, so test a change on round 38, not the controls.
+- **P2, the crop check on agreeing counts** (Lagging_Tools Wave 1, shipped 2026-12-04, `analysis._agreeing_trigger`):
+  the same check also runs on a `grounding_dino` count of 1 or 2 with `count_agreement.agree is True` when the highest
+  Grounding DINO score among the counted boxes (`detector_boxes.scores` after C1, else `scores`) is under
+  `COUNT_P2_SCORE_TRIGGER` 0.55, or SAM 3 at `LOCATE_BOX_THRESHOLD` boxes nothing (asked only when the score does not
+  fire; SAM 3 unavailable leaves only the score half). `crop_check.trigger` says `disputed`, `agreeing_low_score` or
+  `agreeing_sam3_zero`. Fresh gate on round 40 (VisionBench `wave1_p2_gate.py`, rules fixed before the run, owner
+  blind-checked labels): look-alike absent zero rate 55.7 -> 72.9% (+17.2, CI 12.0 to 22.4) on 192, present 1-2 exact
+  93.2 -> 92.4% on 118 (one tractor sent to 0); the SAM 3 half made 23 of the 33 fixes. Shipped on the user's
+  decision (2026-12-04), its cost accepted: SAM 3 on most agreeing 1-2 counts. Parity: all 81 cached rows replay (`tests/p2_replay.json`),
+  live source vs gate 71/71 (`wave1_p2_src_parity.py`: +14.8 s median where it did not fire, +12.4 s where it did). The gate used the score from a separate Grounding DINO detect after
+  `drop_nested`; shipped reads it from the result (same boxes, same scores). Changing either trigger needs a fresh round.
 - **`count_reliability`**: round 26's table for a count C1 did not make; `COUNT_RELIABILITY_LFM3` (round 33 photos,
   round 35 flat, present objects, `plan_c1_reliability.py`) for one it did.
 - **`count_agreement`**: under C1 (`analysis.fused_count_agreement`), LFM2.5's `COUNT_CHECK_COUNT` reply (reusing the

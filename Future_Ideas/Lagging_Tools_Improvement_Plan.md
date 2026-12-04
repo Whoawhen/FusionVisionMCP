@@ -162,6 +162,17 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   though +10.8 on no_text and +5.9 on no_object: it buys premise refusals by refusing real text. Only rule 1 (CI lower
   bound > 0) failed for D2 and SH; no combination run. **Sprint 2 ships nothing**; `query_image` is unchanged.
 
+**P2 fresh round (round 40) — shipped 2026-12-04.**
+- Round 40: 320 Commons photos proposed by the worker (labelled "Gemini 4 Neon (High)", not the Gemini 3.8 Flash the
+  brief named), 318 passed the Commons API check (2 exact duplicates of round 16), Sonnet 5.5 counted all blind (7
+  disagreements, all absent 0 -> 1), the owner checked 59 (36/40 random agreed = 90%, bar 80%). Final: 192 look-alike
+  absent, 118 present (59 ones, 59 twos), 8 dropped (VisionBench `build_round40.py`, `round40_blind*.py`).
+- Gate `wave1_p2_gate.py` (rules committed `6f9db88` before any tool ran): look-alike absent counted 0 55.7 -> 72.9%
+  (+17.2, CI 12.0 to 22.4; 33 fixed, 23 of them by the SAM 3 half); present exact 93.2 -> 92.4% (one tractor sent to
+  0). All three rules pass. Trigger checked on 174 of 310 counts, fired on 51.
+- Shipped on the user's decision, cost accepted (`analysis._agreeing_trigger`, `COUNT_P2_SCORE_TRIGGER`). Parity: 81/81
+  cached rows replay, 71/71 live source vs gate; +14.8 s median where it does not fire (SAM 3), +12.4 s where it does.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and

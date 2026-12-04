@@ -1,0 +1,2245 @@
+[
+  {
+    "uid": "absent|r40a_003",
+    "name": "wolf",
+    "w": 1656,
+    "h": 1104,
+    "count": 1,
+    "bboxes": [
+      [
+        585.0,
+        327.0,
+        1451.0,
+        1048.0
+      ]
+    ],
+    "gd_max": 0.9520559906959534,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_004",
+    "name": "wolf",
+    "w": 960,
+    "h": 717,
+    "count": 1,
+    "bboxes": [
+      [
+        20.0,
+        80.0,
+        734.0,
+        701.0
+      ]
+    ],
+    "gd_max": 0.9379599094390869,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_005",
+    "name": "mouse",
+    "w": 882,
+    "h": 581,
+    "count": 1,
+    "bboxes": [
+      [
+        381.0,
+        0.0,
+        731.0,
+        475.0
+      ]
+    ],
+    "gd_max": 0.5063676834106445,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: hamster",
+        "probs": [
+          0.0065,
+          0.9935,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_006",
+    "name": "mouse",
+    "w": 640,
+    "h": 854,
+    "count": 1,
+    "bboxes": [
+      [
+        242.0,
+        220.0,
+        568.0,
+        483.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: hamster",
+        "probs": [
+          0.0057,
+          0.9942,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_017",
+    "name": "penguin",
+    "w": 3840,
+    "h": 2561,
+    "count": 1,
+    "bboxes": [
+      [
+        276.0,
+        715.0,
+        3091.0,
+        2067.0
+      ]
+    ],
+    "gd_max": 0.7625858783721924,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_018",
+    "name": "penguin",
+    "w": 3840,
+    "h": 2743,
+    "count": 1,
+    "bboxes": [
+      [
+        914.0,
+        428.0,
+        3836.0,
+        2738.0
+      ]
+    ],
+    "gd_max": 0.7934082746505737,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_020",
+    "name": "sheep",
+    "w": 3840,
+    "h": 2638,
+    "count": 1,
+    "bboxes": [
+      [
+        372.0,
+        414.0,
+        3444.0,
+        2501.0
+      ]
+    ],
+    "gd_max": 0.9398331046104431,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_023",
+    "name": "van",
+    "w": 3840,
+    "h": 2880,
+    "count": 1,
+    "bboxes": [
+      [
+        0.0,
+        1201.0,
+        300.0,
+        1878.0
+      ]
+    ],
+    "gd_max": 0.7114231586456299,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: car",
+        "probs": [
+          0.0231,
+          0.9735,
+          0.0034
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_024",
+    "name": "van",
+    "w": 3840,
+    "h": 2473,
+    "count": 1,
+    "bboxes": [
+      [
+        1421.0,
+        695.0,
+        3364.0,
+        1575.0
+      ]
+    ],
+    "gd_max": 0.8228316903114319,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: pickup truck",
+        "probs": [
+          0.001,
+          0.999,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_038",
+    "name": "tractor",
+    "w": 3840,
+    "h": 2344,
+    "count": 1,
+    "bboxes": [
+      [
+        660.0,
+        286.0,
+        2865.0,
+        2098.0
+      ]
+    ],
+    "gd_max": 0.627994179725647,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: forklift",
+        "probs": [
+          0.0001,
+          0.9999,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_041",
+    "name": "broccoli",
+    "w": 2272,
+    "h": 1704,
+    "count": 1,
+    "bboxes": [
+      [
+        807.0,
+        501.0,
+        1574.0,
+        1217.0
+      ]
+    ],
+    "gd_max": 0.9138178825378418,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: cauliflower",
+        "probs": [
+          0.0005,
+          0.9995,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_043",
+    "name": "pear",
+    "w": 1024,
+    "h": 768,
+    "count": 2,
+    "bboxes": [
+      [
+        130.0,
+        217.0,
+        453.0,
+        525.0
+      ],
+      [
+        616.0,
+        269.0,
+        825.0,
+        446.0
+      ]
+    ],
+    "gd_max": 0.7624604105949402,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: apple",
+        "probs": [
+          0.2597,
+          0.7401,
+          0.0001
+        ]
+      },
+      {
+        "reply": "NO: apple",
+        "probs": [
+          0.2603,
+          0.7397,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_053",
+    "name": "burger",
+    "w": 2000,
+    "h": 1582,
+    "count": 1,
+    "bboxes": [
+      [
+        130.0,
+        286.0,
+        1506.0,
+        1175.0
+      ]
+    ],
+    "gd_max": 0.9370818734169006,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: hot dog",
+        "probs": [
+          0.0074,
+          0.9925,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_063",
+    "name": "teapot",
+    "w": 3840,
+    "h": 2563,
+    "count": 2,
+    "bboxes": [
+      [
+        0.0,
+        672.0,
+        1920.0,
+        1809.0
+      ],
+      [
+        1601.0,
+        679.0,
+        3825.0,
+        1792.0
+      ]
+    ],
+    "gd_max": 0.5287612080574036,
+    "sam3_count": 3,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: watering can",
+        "probs": [
+          0.0058,
+          0.9941,
+          0.0001
+        ]
+      },
+      {
+        "reply": "NO: watering can",
+        "probs": [
+          0.0001,
+          0.9999,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_064",
+    "name": "teapot",
+    "w": 2048,
+    "h": 1545,
+    "count": 1,
+    "bboxes": [
+      [
+        920.0,
+        569.0,
+        2025.0,
+        1525.0
+      ]
+    ],
+    "gd_max": 0.4829772710800171,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_068",
+    "name": "basket",
+    "w": 965,
+    "h": 1240,
+    "count": 1,
+    "bboxes": [
+      [
+        42.0,
+        143.0,
+        924.0,
+        1094.0
+      ]
+    ],
+    "gd_max": 0.5472044348716736,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bucket",
+        "probs": [
+          0.0126,
+          0.9868,
+          0.0007
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_070",
+    "name": "mop",
+    "w": 2339,
+    "h": 3118,
+    "count": 1,
+    "bboxes": [
+      [
+        166.0,
+        212.0,
+        2187.0,
+        3062.0
+      ]
+    ],
+    "gd_max": 0.7163383960723877,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: broom",
+        "probs": [
+          0.1397,
+          0.8603,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_072",
+    "name": "pot",
+    "w": 3840,
+    "h": 1822,
+    "count": 1,
+    "bboxes": [
+      [
+        92.0,
+        138.0,
+        3759.0,
+        1724.0
+      ]
+    ],
+    "gd_max": 0.8961030840873718,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_073",
+    "name": "violin",
+    "w": 2592,
+    "h": 1936,
+    "count": 1,
+    "bboxes": [
+      [
+        539.0,
+        894.0,
+        816.0,
+        1558.0
+      ]
+    ],
+    "gd_max": 0.6944448947906494,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_074",
+    "name": "pliers",
+    "w": 3840,
+    "h": 1131,
+    "count": 1,
+    "bboxes": [
+      [
+        69.0,
+        68.0,
+        3775.0,
+        1065.0
+      ]
+    ],
+    "gd_max": 0.5843765139579773,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: wrench",
+        "probs": [
+          0.0166,
+          0.983,
+          0.0004
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_077",
+    "name": "hammer",
+    "w": 2090,
+    "h": 1389,
+    "count": 1,
+    "bboxes": [
+      [
+        52.0,
+        532.0,
+        2057.0,
+        1118.0
+      ]
+    ],
+    "gd_max": 0.5304754376411438,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_087",
+    "name": "chisel",
+    "w": 3731,
+    "h": 2487,
+    "count": 1,
+    "bboxes": [
+      [
+        392.0,
+        783.0,
+        3589.0,
+        2169.0
+      ]
+    ],
+    "gd_max": 0.6976630091667175,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "absent|r40a_088",
+    "name": "sofa",
+    "w": 2304,
+    "h": 3072,
+    "count": 1,
+    "bboxes": [
+      [
+        94.0,
+        129.0,
+        1804.0,
+        2903.0
+      ]
+    ],
+    "gd_max": 0.7905499935150146,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: chair",
+        "probs": [
+          0.0007,
+          0.9992,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_092",
+    "name": "sofa",
+    "w": 3840,
+    "h": 3072,
+    "count": 2,
+    "bboxes": [
+      [
+        449.0,
+        1272.0,
+        1912.0,
+        2126.0
+      ],
+      [
+        1882.0,
+        1223.0,
+        3126.0,
+        1868.0
+      ]
+    ],
+    "gd_max": 0.5729119777679443,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bench",
+        "probs": [
+          0.0021,
+          0.997,
+          0.0009
+        ]
+      },
+      {
+        "reply": "NO: bench",
+        "probs": [
+          0.0022,
+          0.9976,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_093",
+    "name": "bed",
+    "w": 1275,
+    "h": 950,
+    "count": 1,
+    "bboxes": [
+      [
+        0.0,
+        487.0,
+        1153.0,
+        948.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: crib",
+        "probs": [
+          0.0561,
+          0.8607,
+          0.0832
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_095",
+    "name": "sofa",
+    "w": 3072,
+    "h": 4080,
+    "count": 1,
+    "bboxes": [
+      [
+        246.0,
+        2448.0,
+        2872.0,
+        3872.0
+      ]
+    ],
+    "gd_max": 0.8817197680473328,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bench",
+        "probs": [
+          0.0074,
+          0.9922,
+          0.0004
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_096",
+    "name": "sofa",
+    "w": 3840,
+    "h": 2354,
+    "count": 1,
+    "bboxes": [
+      [
+        1594.0,
+        1740.0,
+        2392.0,
+        2302.0
+      ]
+    ],
+    "gd_max": 0.9221853017807007,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bench",
+        "probs": [
+          0.0006,
+          0.9993,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_106",
+    "name": "dumbbell",
+    "w": 3840,
+    "h": 5120,
+    "count": 1,
+    "bboxes": [
+      [
+        768.0,
+        1126.0,
+        3252.0,
+        4009.0
+      ]
+    ],
+    "gd_max": 0.5473189353942871,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: kettlebell",
+        "probs": [
+          0.0011,
+          0.9989,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_115",
+    "name": "bollard",
+    "w": 3840,
+    "h": 2880,
+    "count": 1,
+    "bboxes": [
+      [
+        799.0,
+        395.0,
+        3590.0,
+        2566.0
+      ]
+    ],
+    "gd_max": 0.7650966048240662,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: traffic cone",
+        "probs": [
+          0.0073,
+          0.9927,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_123",
+    "name": "badminton racket",
+    "w": 3840,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        2853.0,
+        1137.0,
+        3110.0,
+        1541.0
+      ]
+    ],
+    "gd_max": 0.7666624784469604,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: tennis racket",
+        "probs": [
+          0.121,
+          0.879,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_130",
+    "name": "fire hydrant",
+    "w": 3024,
+    "h": 3024,
+    "count": 1,
+    "bboxes": [
+      [
+        2289.0,
+        1158.0,
+        2679.0,
+        2401.0
+      ]
+    ],
+    "gd_max": 0.8643683195114136,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bollard",
+        "probs": [
+          0.0093,
+          0.9906,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_131",
+    "name": "umbrella",
+    "w": 3546,
+    "h": 5319,
+    "count": 2,
+    "bboxes": [
+      [
+        957.0,
+        957.0,
+        2085.0,
+        4122.0
+      ],
+      [
+        1986.0,
+        1963.0,
+        2574.0,
+        4213.0
+      ]
+    ],
+    "gd_max": 0.6237136721611023,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: mushroom",
+        "probs": [
+          0.0421,
+          0.9214,
+          0.0365
+        ]
+      },
+      {
+        "reply": "NO: mushroom",
+        "probs": [
+          0.3613,
+          0.0946,
+          0.544
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_136",
+    "name": "aloe vera",
+    "w": 3840,
+    "h": 2550,
+    "count": 2,
+    "bboxes": [
+      [
+        200.0,
+        224.0,
+        3652.0,
+        2545.0
+      ],
+      [
+        3368.0,
+        1255.0,
+        3836.0,
+        1670.0
+      ]
+    ],
+    "gd_max": 0.5345512628555298,
+    "sam3_count": 34,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: agave",
+        "probs": [
+          0.0672,
+          0.9328,
+          0.0
+        ]
+      },
+      {
+        "reply": "NO: agave",
+        "probs": [
+          0.2389,
+          0.7611,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_142",
+    "name": "wheelchair",
+    "w": 1701,
+    "h": 2551,
+    "count": 1,
+    "bboxes": [
+      [
+        327.0,
+        237.0,
+        1582.0,
+        2480.0
+      ]
+    ],
+    "gd_max": 0.8649130463600159,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: office chair",
+        "probs": [
+          0.0002,
+          0.9998,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_146",
+    "name": "armchair",
+    "w": 3000,
+    "h": 4000,
+    "count": 1,
+    "bboxes": [
+      [
+        219.0,
+        60.0,
+        2961.0,
+        3900.0
+      ]
+    ],
+    "gd_max": 0.6425879597663879,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bean bag chair",
+        "probs": [
+          0.0011,
+          0.9989,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_148",
+    "name": "tennis racket",
+    "w": 3840,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        0.0,
+        33.0,
+        3514.0,
+        1900.0
+      ]
+    ],
+    "gd_max": 0.47617071866989136,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: badminton racket",
+        "probs": [
+          0.0101,
+          0.9899,
+          0.0
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_152",
+    "name": "baseball cap",
+    "w": 1920,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        578.0,
+        612.0,
+        1156.0,
+        1774.0
+      ]
+    ],
+    "gd_max": 0.7631911635398865,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: hat",
+        "probs": [
+          0.0417,
+          0.9539,
+          0.0044
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_153",
+    "name": "baseball cap",
+    "w": 2345,
+    "h": 2345,
+    "count": 1,
+    "bboxes": [
+      [
+        403.0,
+        28.0,
+        1836.0,
+        1550.0
+      ]
+    ],
+    "gd_max": 0.45961397886276245,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: beanie",
+        "probs": [
+          0.1215,
+          0.8783,
+          0.0002
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_154",
+    "name": "headphones",
+    "w": 3840,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        2273.0,
+        261.0,
+        3007.0,
+        1293.0
+      ]
+    ],
+    "gd_max": 0.44993335008621216,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_158",
+    "name": "mitten",
+    "w": 2165,
+    "h": 3244,
+    "count": 2,
+    "bboxes": [
+      [
+        1093.0,
+        1470.0,
+        1355.0,
+        1726.0
+      ],
+      [
+        773.0,
+        1398.0,
+        989.0,
+        1573.0
+      ]
+    ],
+    "gd_max": 0.4550984799861908,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: glove",
+        "probs": [
+          0.07,
+          0.9168,
+          0.0132
+        ]
+      },
+      {
+        "reply": "NO: gloved hand",
+        "probs": [
+          0.1835,
+          0.8159,
+          0.0006
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_167",
+    "name": "gazebo",
+    "w": 3840,
+    "h": 2880,
+    "count": 1,
+    "bboxes": [
+      [
+        403.0,
+        636.0,
+        3452.0,
+        2877.0
+      ]
+    ],
+    "gd_max": 0.9434158802032471,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: lighthouse",
+        "probs": [
+          0.0045,
+          0.9955,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_172",
+    "name": "boot",
+    "w": 2592,
+    "h": 1728,
+    "count": 2,
+    "bboxes": [
+      [
+        560.0,
+        121.0,
+        2589.0,
+        1211.0
+      ],
+      [
+        65.0,
+        316.0,
+        1540.0,
+        1431.0
+      ]
+    ],
+    "gd_max": 0.7435801029205322,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "No: shoes.",
+        "probs": [
+          0.0269,
+          0.9529,
+          0.0202
+        ]
+      },
+      {
+        "reply": "NO: shoes",
+        "probs": [
+          0.0029,
+          0.9883,
+          0.0088
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_177",
+    "name": "sweater",
+    "w": 1600,
+    "h": 1600,
+    "count": 1,
+    "bboxes": [
+      [
+        288.0,
+        0.0,
+        1330.0,
+        1570.0
+      ]
+    ],
+    "gd_max": 0.93357914686203,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: coat",
+        "probs": [
+          0.0001,
+          0.9996,
+          0.0003
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_180",
+    "name": "sneaker",
+    "w": 600,
+    "h": 800,
+    "count": 1,
+    "bboxes": [
+      [
+        25.0,
+        180.0,
+        585.0,
+        696.0
+      ]
+    ],
+    "gd_max": 0.751430869102478,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: flip flop",
+        "probs": [
+          0.0002,
+          0.9998,
+          0.0001
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "absent|r40a_194",
+    "name": "barn",
+    "w": 3621,
+    "h": 2372,
+    "count": 1,
+    "bboxes": [
+      [
+        641.0,
+        349.0,
+        2973.0,
+        1988.0
+      ]
+    ],
+    "gd_max": 0.9169059991836548,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_003",
+    "name": "sneaker",
+    "w": 3840,
+    "h": 2880,
+    "count": 2,
+    "bboxes": [
+      [
+        326.0,
+        959.0,
+        2538.0,
+        2134.0
+      ],
+      [
+        1636.0,
+        274.0,
+        3471.0,
+        2025.0
+      ]
+    ],
+    "gd_max": 0.7612312436103821,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_005",
+    "name": "cabin",
+    "w": 3840,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        396.0,
+        172.0,
+        3306.0,
+        2350.0
+      ]
+    ],
+    "gd_max": 0.9095599055290222,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_006",
+    "name": "cabin",
+    "w": 2110,
+    "h": 1363,
+    "count": 1,
+    "bboxes": [
+      [
+        137.0,
+        102.0,
+        2000.0,
+        1231.0
+      ]
+    ],
+    "gd_max": 0.9309216737747192,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_008",
+    "name": "windmill",
+    "w": 3840,
+    "h": 2544,
+    "count": 2,
+    "bboxes": [
+      [
+        273.0,
+        267.0,
+        1851.0,
+        2386.0
+      ],
+      [
+        2181.0,
+        865.0,
+        3425.0,
+        2335.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 6,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_018",
+    "name": "kayak",
+    "w": 3082,
+    "h": 1655,
+    "count": 2,
+    "bboxes": [
+      [
+        2247.0,
+        525.0,
+        2771.0,
+        748.0
+      ],
+      [
+        342.0,
+        1117.0,
+        1073.0,
+        1269.0
+      ]
+    ],
+    "gd_max": 0.545207679271698,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_021",
+    "name": "ambulance",
+    "w": 3065,
+    "h": 2145,
+    "count": 1,
+    "bboxes": [
+      [
+        116.0,
+        157.0,
+        2952.0,
+        2055.0
+      ]
+    ],
+    "gd_max": 0.5105223655700684,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_024",
+    "name": "jug",
+    "w": 3840,
+    "h": 2748,
+    "count": 1,
+    "bboxes": [
+      [
+        595.0,
+        552.0,
+        3218.0,
+        2036.0
+      ]
+    ],
+    "gd_max": 0.5743569135665894,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_029",
+    "name": "basket",
+    "w": 2176,
+    "h": 2737,
+    "count": 1,
+    "bboxes": [
+      [
+        96.0,
+        361.0,
+        2080.0,
+        2343.0
+      ]
+    ],
+    "gd_max": 0.9243402481079102,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_030",
+    "name": "basket",
+    "w": 1486,
+    "h": 2331,
+    "count": 1,
+    "bboxes": [
+      [
+        92.0,
+        56.0,
+        1413.0,
+        2161.0
+      ]
+    ],
+    "gd_max": 0.459133505821228,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_038",
+    "name": "mailbox",
+    "w": 1952,
+    "h": 2592,
+    "count": 1,
+    "bboxes": [
+      [
+        1117.0,
+        907.0,
+        1464.0,
+        1708.0
+      ]
+    ],
+    "gd_max": 0.6879546642303467,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_039",
+    "name": "mailbox",
+    "w": 3840,
+    "h": 2880,
+    "count": 1,
+    "bboxes": [
+      [
+        2185.0,
+        1002.0,
+        3564.0,
+        1786.0
+      ]
+    ],
+    "gd_max": 0.44432052969932556,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_042",
+    "name": "mushroom",
+    "w": 1042,
+    "h": 1563,
+    "count": 2,
+    "bboxes": [
+      [
+        78.0,
+        388.0,
+        561.0,
+        1285.0
+      ],
+      [
+        248.0,
+        152.0,
+        933.0,
+        1310.0
+      ]
+    ],
+    "gd_max": 0.8568493127822876,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_043",
+    "name": "mushroom",
+    "w": 1920,
+    "h": 2560,
+    "count": 2,
+    "bboxes": [
+      [
+        426.0,
+        484.0,
+        1837.0,
+        2473.0
+      ],
+      [
+        10.0,
+        996.0,
+        1018.0,
+        2217.0
+      ]
+    ],
+    "gd_max": 0.7133775353431702,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_047",
+    "name": "surfboard",
+    "w": 2977,
+    "h": 1649,
+    "count": 1,
+    "bboxes": [
+      [
+        816.0,
+        834.0,
+        2474.0,
+        1425.0
+      ]
+    ],
+    "gd_max": 0.9166454076766968,
+    "sam3_count": 3,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_053",
+    "name": "vase",
+    "w": 2500,
+    "h": 3535,
+    "count": 2,
+    "bboxes": [
+      [
+        530.0,
+        1195.0,
+        1208.0,
+        3164.0
+      ],
+      [
+        1308.0,
+        1198.0,
+        1985.0,
+        3164.0
+      ]
+    ],
+    "gd_max": 0.8335983753204346,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_054",
+    "name": "fire hydrant",
+    "w": 3840,
+    "h": 4970,
+    "count": 1,
+    "bboxes": [
+      [
+        384.0,
+        1158.0,
+        3537.0,
+        4577.0
+      ]
+    ],
+    "gd_max": 0.4652422368526459,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_056",
+    "name": "backpack",
+    "w": 930,
+    "h": 1161,
+    "count": 2,
+    "bboxes": [
+      [
+        354.0,
+        46.0,
+        711.0,
+        691.0
+      ],
+      [
+        73.0,
+        606.0,
+        484.0,
+        1122.0
+      ]
+    ],
+    "gd_max": 0.7197882533073425,
+    "sam3_count": 6,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_063",
+    "name": "wrench",
+    "w": 2048,
+    "h": 1536,
+    "count": 1,
+    "bboxes": [
+      [
+        930.0,
+        617.0,
+        1497.0,
+        1316.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "NO: screwdriver",
+        "probs": [
+          0.9007,
+          0.0973,
+          0.002
+        ]
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_064",
+    "name": "shoe",
+    "w": 2326,
+    "h": 2646,
+    "count": 2,
+    "bboxes": [
+      [
+        395.0,
+        116.0,
+        1128.0,
+        2421.0
+      ],
+      [
+        1212.0,
+        132.0,
+        1975.0,
+        2403.0
+      ]
+    ],
+    "gd_max": 0.7148884534835815,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_072",
+    "name": "helicopter",
+    "w": 3840,
+    "h": 2880,
+    "count": 2,
+    "bboxes": [
+      [
+        12.0,
+        1261.0,
+        2266.0,
+        2174.0
+      ],
+      [
+        2204.0,
+        1362.0,
+        3786.0,
+        1990.0
+      ]
+    ],
+    "gd_max": 0.7646803855895996,
+    "sam3_count": 3,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_073",
+    "name": "tennis racket",
+    "w": 709,
+    "h": 531,
+    "count": 2,
+    "bboxes": [
+      [
+        39.0,
+        54.0,
+        660.0,
+        264.0
+      ],
+      [
+        25.0,
+        173.0,
+        681.0,
+        439.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_077",
+    "name": "barn",
+    "w": 1024,
+    "h": 684,
+    "count": 2,
+    "bboxes": [
+      [
+        12.0,
+        265.0,
+        625.0,
+        463.0
+      ],
+      [
+        441.0,
+        266.0,
+        797.0,
+        495.0
+      ]
+    ],
+    "gd_max": 0.503913938999176,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_079",
+    "name": "tulip",
+    "w": 1024,
+    "h": 768,
+    "count": 2,
+    "bboxes": [
+      [
+        426.0,
+        63.0,
+        1023.0,
+        767.0
+      ],
+      [
+        78.0,
+        31.0,
+        513.0,
+        569.0
+      ]
+    ],
+    "gd_max": 0.726352334022522,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_082",
+    "name": "greenhouse",
+    "w": 3000,
+    "h": 2436,
+    "count": 1,
+    "bboxes": [
+      [
+        1503.0,
+        1391.0,
+        2421.0,
+        1910.0
+      ]
+    ],
+    "gd_max": 0.462926983833313,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_083",
+    "name": "cupcake",
+    "w": 3840,
+    "h": 2880,
+    "count": 2,
+    "bboxes": [
+      [
+        200.0,
+        599.0,
+        2001.0,
+        2292.0
+      ],
+      [
+        1939.0,
+        372.0,
+        3521.0,
+        2264.0
+      ]
+    ],
+    "gd_max": 0.7971556186676025,
+    "sam3_count": 2,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_086",
+    "name": "coffee cup",
+    "w": 1920,
+    "h": 2560,
+    "count": 2,
+    "bboxes": [
+      [
+        1269.0,
+        671.0,
+        1663.0,
+        1062.0
+      ],
+      [
+        384.0,
+        1372.0,
+        895.0,
+        1946.0
+      ]
+    ],
+    "gd_max": 0.8792996406555176,
+    "sam3_count": 3,
+    "fired": false,
+    "p2_count": 2,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_089",
+    "name": "soccer ball",
+    "w": 3840,
+    "h": 2593,
+    "count": 1,
+    "bboxes": [
+      [
+        1390.0,
+        669.0,
+        2504.0,
+        1771.0
+      ]
+    ],
+    "gd_max": 0.957460880279541,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_092",
+    "name": "mushroom",
+    "w": 3500,
+    "h": 2508,
+    "count": 1,
+    "bboxes": [
+      [
+        1218.0,
+        494.0,
+        2261.0,
+        1944.0
+      ]
+    ],
+    "gd_max": 0.9221279621124268,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_095",
+    "name": "parking meter",
+    "w": 3259,
+    "h": 3259,
+    "count": 2,
+    "bboxes": [
+      [
+        645.0,
+        297.0,
+        1630.0,
+        2526.0
+      ],
+      [
+        1675.0,
+        365.0,
+        2653.0,
+        2513.0
+      ]
+    ],
+    "gd_max": 0.5106446146965027,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_101",
+    "name": "lily",
+    "w": 2272,
+    "h": 1704,
+    "count": 1,
+    "bboxes": [
+      [
+        443.0,
+        176.0,
+        1454.0,
+        1350.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 1,
+    "fired": true,
+    "p2_count": 1,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_103",
+    "name": "bollard",
+    "w": 3024,
+    "h": 4032,
+    "count": 2,
+    "bboxes": [
+      [
+        529.0,
+        2117.0,
+        816.0,
+        3677.0
+      ],
+      [
+        2162.0,
+        2121.0,
+        2434.0,
+        3770.0
+      ]
+    ],
+    "gd_max": 0.5388863682746887,
+    "sam3_count": 12,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_107",
+    "name": "waffle",
+    "w": 2805,
+    "h": 3740,
+    "count": 1,
+    "bboxes": [
+      [
+        853.0,
+        1941.0,
+        2090.0,
+        2940.0
+      ]
+    ],
+    "gd_max": 0.8752695918083191,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_109",
+    "name": "hammer",
+    "w": 2560,
+    "h": 1920,
+    "count": 1,
+    "bboxes": [
+      [
+        532.0,
+        586.0,
+        2258.0,
+        1404.0
+      ]
+    ],
+    "gd_max": 0.9215013980865479,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_116",
+    "name": "rose",
+    "w": 3264,
+    "h": 4715,
+    "count": 2,
+    "bboxes": [
+      [
+        653.0,
+        189.0,
+        2797.0,
+        2343.0
+      ],
+      [
+        741.0,
+        2395.0,
+        2686.0,
+        4654.0
+      ]
+    ],
+    "gd_max": 0.0,
+    "sam3_count": 2,
+    "fired": true,
+    "p2_count": 2,
+    "boxes": [
+      {
+        "reply": "YES",
+        "probs": null
+      },
+      {
+        "reply": "YES",
+        "probs": null
+      }
+    ]
+  },
+  {
+    "uid": "present|r40p_117",
+    "name": "sunflower",
+    "w": 2140,
+    "h": 1462,
+    "count": 1,
+    "bboxes": [
+      [
+        687.0,
+        171.0,
+        2138.0,
+        1459.0
+      ]
+    ],
+    "gd_max": 0.9599722623825073,
+    "sam3_count": 1,
+    "fired": false,
+    "p2_count": 1,
+    "boxes": []
+  },
+  {
+    "uid": "present|r40p_120",
+    "name": "tractor",
+    "w": 3840,
+    "h": 2560,
+    "count": 1,
+    "bboxes": [
+      [
+        952.0,
+        282.0,
+        3199.0,
+        2243.0
+      ]
+    ],
+    "gd_max": 0.9333200454711914,
+    "sam3_count": 0,
+    "fired": true,
+    "p2_count": 0,
+    "boxes": [
+      {
+        "reply": "NO: bulldozer",
+        "probs": [
+          0.0277,
+          0.9723,
+          0.0
+        ]
+      }
+    ]
+  }
+]

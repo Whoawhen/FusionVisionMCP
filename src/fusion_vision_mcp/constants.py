@@ -148,6 +148,15 @@ COUNT_CROP_CHECK_IMAGE_TOKENS: Final[int] = 256
 COUNT_CROP_CHECK_ANSWER_TOKENS: Final[int] = 32
 COUNT_CROP_CHECK_CLIP_PROMPTS: Final[tuple[str, str, str]] = ("a {name}", "a {alt}", "something else")
 
+#: P2 (Lagging_Tools Wave 1, shipped 2026-12-04): the crop check also runs on an *agreeing* Grounding DINO count of 1 or
+#: 2 when the highest Grounding DINO score among the counted boxes is under COUNT_P2_SCORE_TRIGGER, or SAM 3 at its
+#: 0.125 floor (`LOCATE_BOX_THRESHOLD`) boxes nothing (asked only when the score does not already fire). Screened on
+#: seen round 38 (+7.7, `wave1_cnt2_screen.py` arm `p2`); fresh gate on round 40 (VisionBench `wave1_p2_gate.py`, rules
+#: fixed before the run, 2026-12-03): look-alike absent counted 0 went 55.7 -> 72.9% (+17.2, CI 12.0 to 22.4) on 192
+#: photos, present 1-2 exact 93.2 -> 92.4% (one of 118 sent to 0). Shipped source matched the gate on 71 of 71 photos
+#: (`wave1_p2_src_parity.py`), adding a median 14.8 s where it did not fire (SAM 3) and 12.4 s where it did.
+COUNT_P2_SCORE_TRIGGER: Final[float] = 0.55
+
 #: `caption(region=...)`: the caller's box is widened by this share of its width and height on each side, to at
 #: least `REGION_MIN_SIDE` px each way, then clipped to the image. Exactly the crop VisionBench gate R measured
 #: (`region_inspect_gate.py`, 2026-10-15): on 528 questions about a worker-chosen region, the default caption of the

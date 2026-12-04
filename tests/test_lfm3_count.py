@@ -74,6 +74,12 @@ class _Counter:
             raise self.fail
         return {"answer": self.answer, "hit_token_cap": False, "seconds": 0.1}
 
+    def crop_check_reply(self, crop: Any, name: str) -> dict[str, Any]:
+        """The crop check (C3, and P2 on an agreeing count) uses the same model: an unloadable one fails here too."""
+        if self.fail is not None:
+            raise self.fail
+        return {"answer": "YES", "seconds": 0.1}
+
 
 def _gd(count: int) -> dict[str, Any]:
     boxes = [[10 * i, 0, 10 * i + 8, 8] for i in range(count)]
@@ -234,6 +240,8 @@ def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> 
     out = _finish(result, _Counter(fail=ImportError("no ort")), _Lfm25(count="2"))
     assert out["count"] == 2 and out["count_agreement"]["detector_count"] == 2
     assert [e["set"] for e in out["count_agreement"]["exact"]] == ["round 26", "round 27"]
+    # The counts agree on low scores, so P2 asks the crop check; LFM3 is unavailable there too and the count stands.
+    assert "skipped" in out["crop_check"]
 
 
 @pytest.mark.parametrize("detector", ["florence2", "grounding_dino"])

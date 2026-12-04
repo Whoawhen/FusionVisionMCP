@@ -379,7 +379,14 @@ accepted this one). If LFM3 cannot load, the count before it stands and `box_che
   they agreed, 29.8% (n 47) and 44.9% (n 69) when they did not (VisionBench `plan_c2_fused_agreement.py`, the original
   C2 rule fixed before the run). If LFM3 cannot load, photos fall back to the 2026-11-07 comparison with the
   detector's count (rounds 26 and 27: 89.7% / 97.8% agreeing, 35.7% / 27.6% not) and flat images get none. It never
-  changes the count; a disagreeing count is the one to check another way.
+  changes the count; a disagreeing count is the one to check another way. Last, on a photo count of 1 or 2 the crop
+  check (`crop_check`) crops each box, asks LFM3-VL whether it is `object_name`, and drops a box it calls something
+  else when CLIP agrees; it can only lower the count. It runs when `count_agreement` disagrees (C3, 2026-11-29:
+  look-alike absent objects counted 0 went 43.5% → 63.0% on 92 fresh photos, about 4 s more), and since 2026-12-04
+  also when the counts agree but Grounding DINO's best counted box scores under 0.55 or SAM 3 boxes nothing (P2: 55.7%
+  → 72.9% on 192 fresh look-alike photos, present exact 93.2% → 92.4% on 118, one sent to 0; checking it asks SAM 3 on
+  most agreeing counts of 1 or 2). `crop_check.trigger` says which (`disputed`, `agreeing_low_score`,
+  `agreeing_sam3_zero`).
 - **vqa_estimate**: When `true` and the detector has collapsed overlapping instances (`separable == "no"`), also
   ask LFM2.5-VL "how many `object_name` are in this image?" and attach its answer as `estimates.vqa` — a judgment
   estimate, clearly marked, not a tally (Moondream2 answers if LFM cannot load). Defaults to `false`.
