@@ -585,3 +585,27 @@ Use `--memory-mode persistent` where `--cache-model` used to appear.
 ## A note on where this lives
 
 This checkout used to live under OneDrive. `uv tool install` failed there with a hardlink error, and `uv run`/`uv sync` separately failed removing a `.dist-info/licenses` directory that OneDrive had turned into a cloud placeholder — neither error message mentions OneDrive. Moving the checkout to `C:\AI\MCP\FusionVisionMCP` (a plain local path, renamed from `C:\AI\MCP\mcp-florence2` on 2026-08-20) resolved both. Keep it out of any synced folder.
+
+## Files moved to D: or deleted to free C: (2026-12-04 and 2026-12-05)
+
+`D:\AI-Data` is a USB drive that may not be plugged in. It holds models and archived data, never anything this
+checkout needs in order to run or be tested. Its layout is described in `D:\AI-Data\Migration-Notes.md`, and the
+cleanup that is still in progress is in `D:\AI-Data\Storage-Plan-2-20261205.md`.
+
+- **`.venv-cuda` was deleted.** It was the CUDA build that VisionBench uses for GPU phases. Its exact package list
+  is in `D:\AI-Data\venv-freezes\MCP__FusionVisionMCP__.venv-cuda.txt`. To rebuild it:
+  `UV_PROJECT_ENVIRONMENT=.venv-cuda uv sync --frozen --extra cu130 --extra ocr-specialist --extra iqa`. VS Code's
+  Python extension had auto-selected it as this workspace's interpreter, so if a terminal still has
+  `.venv-cuda\Scripts` on its PATH, select `.venv` again.
+- **The `FusionVisionMCP-v0.8.1-dev` worktree is archived.** That September worktree's link to git was already
+  broken. Everything in it except its venv and caches is in `D:\AI-Data\FusionVisionMCP\v0.8.1-dev`.
+- **VisionBench data.** Moved benchmark folders are at
+  `D:\AI-Data\VisionBench\<checkout>\<same relative path>` and listed in
+  `D:\AI-Data\VisionBench\ARCHIVE_INDEX.csv`. Each emptied folder holds a `MOVED_TO.txt`. To use one, copy it
+  back to C: rather than running from D:, which is slow for many small files. The full note is in VisionBench's
+  README under "Archived data on D:".
+- **Hugging Face models that this code does not load** are in `D:\AI-Data\Models\hf-archive\hub\`. The models
+  the server uses stay in `%USERPROFILE%\.cache\huggingface` on C:.
+- **Deleting a uv venv frees almost nothing by itself.** uv hardlinks package files from
+  `%LOCALAPPDATA%\uv\cache`, so the space comes back only after `uv cache clean`. Run that with every Claude
+  session closed, because the DuckDB `uvx` servers lock the cache.
