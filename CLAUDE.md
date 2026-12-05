@@ -602,8 +602,9 @@ cleanup that is still in progress is in `D:\AI-Data\Storage-Plan-2-20261205.md`.
 - **VisionBench data.** Moved benchmark folders are at
   `D:\AI-Data\VisionBench\<checkout>\<same relative path>` and listed in
   `D:\AI-Data\VisionBench\ARCHIVE_INDEX.csv`. Each emptied folder holds a `MOVED_TO.txt`. To use one, copy it
-  back to C: rather than running from D:, which is slow for many small files. The full note is in VisionBench's
-  README under "Archived data on D:".
+  back to the same path on C: (`robocopy <D: path> <C: path> /E`), because scripts look for their data under the
+  checkout. Speed is not the reason: on D:, warm reads match C: and cold reads are about 1.3x slower. The full note
+  is in VisionBench's README under "Archived data on D:".
 - **Hugging Face models that this code does not load** are in `D:\AI-Data\Models\hf-archive\hub\`. The models
   the server uses stay in `%USERPROFILE%\.cache\huggingface` on C:.
 - **Deleting a uv venv frees almost nothing by itself.** uv hardlinks package files from
