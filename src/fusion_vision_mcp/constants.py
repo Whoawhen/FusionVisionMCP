@@ -704,3 +704,16 @@ DEFECT_PROBE_N_CLEAN: Final[int] = 145
 DEFECT_PROBE_BASIS: Final[str] = "round 10: 299 images from six generators the probe never trained on"
 DEFECT_NOT_FLAGGED: Final[str] = "not flagged (misses about half of defective images)"
 DEFECT_FLAGGED: Final[str] = "flagged for a look"
+
+#: `caption(verify_objects=true)`'s notes (Wave 1 CAP-3, 2026-12-04; VisionBench `wave1_cap3_confirm.py` on fresh
+#: coco_chair3). Only the COCO object types CHAIR's matcher finds are checked (`caption_objects.mentioned`).
+VERIFY_OBJECTS_NOTE: Final[str] = (
+    "Checked with SAM 3: on fresh photos an object it could not box was invented 92.7% of the time (6.7% for a boxed "
+    "one). It flags about half of invented objects, so an empty unverified list does not mean nothing was invented. "
+    "Only the 80 COCO object types are checked; other things the caption names are not."
+)
+VERIFY_OBJECTS_FLAT_NOTE: Final[str] = (
+    "Not checked: this looks like a flat image (clip art, chart, screenshot or document), where the check was not "
+    "measured."
+)
+VERIFY_OBJECTS_UNAVAILABLE_NOTE: Final[str] = "Not checked: SAM 3 could not load (it is gated on Hugging Face)."

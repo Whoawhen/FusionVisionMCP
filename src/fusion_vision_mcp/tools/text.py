@@ -12,6 +12,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
 from fusion_vision_mcp.analysis import caption_parts_with_regions, caption_with_text, ocr_pages
+from fusion_vision_mcp.analysis import verify_objects as verify_objects_check
 from fusion_vision_mcp.images import crop_region, get_images
 from fusion_vision_mcp.ocr_fusion import fuse_caption_ocr
 from fusion_vision_mcp.params import CustomPrompt, ImagePath
@@ -142,6 +143,21 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = False,
+        verify_objects: Annotated[
+            bool,
+            Field(
+                description=(
+                    "When true, check each COCO object type the prose names (person, car, dog, cup, ...) with "
+                    "SAM 3 and return `verified_objects` (boxed) and `unverified_objects` (nothing boxed) beside "
+                    "the unchanged caption. On fresh photos an unverified object was invented 92.7% of the time "
+                    "against 6.7% for a verified one; it flags about half of invented objects and 0.5% of real "
+                    "ones, so an empty unverified list is not proof. Other nouns are not checked "
+                    "(`objects_checked` lists what was). Photos only: on a flat image (clip art, chart, "
+                    "screenshot) nothing is checked and `verify_objects_note` says so. About 7 s per image. "
+                    "Returns one dict per page, with `verify_text`'s fields too when both are set."
+                )
+            ),
+        ] = False,
         read_text: Annotated[
             bool,
             Field(
@@ -161,13 +177,14 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true (the default), start the default caption with `Image type: <x>.`, CLIP's pick of "
+                    "When true (the default), start the caption with `Image type: <x>.`, CLIP's pick of "
                     "what kind of image it is among 24 types (photograph, screenshot of a website / mobile app / "
                     "desktop application, video game screenshot, chart or graph, scanned document, oil painting, "
                     "3D render, ...). Took key facts named from 64.6% to 67.0% on 194 fresh images (game UI +10, "
                     "app and web screenshots +6), adding ~0.35 s. It is a best guess, not a fact: it agreed with "
-                    "the image's labelled kind about 7 times in 10, and it has no 'AI-generated' type. Not added "
-                    "with `deep` or `region` (not measured there). Set false to leave it out."
+                    "the image's labelled kind about 7 times in 10, and it has no 'AI-generated' type. With `deep` "
+                    "it took key facts from 69.6% to 71.3% on the same 194 images. Not added with `region` (not "
+                    "measured there). Set false to leave it out."
                 )
             ),
         ] = True,
@@ -219,8 +236,8 @@ def register(mcp: MCPServer) -> None:
         painting, 3D render, ...). On 194 fresh images it took key facts named
         from 64.6% to 67.0% (game UI +10, app and web screenshots +6; 71.3% to
         73.2% on the 280 held-out images) for ~0.35 s. Treat it as a best guess:
-        it matched the image's labelled kind about 7 times in 10. Only the
-        default caption gets it, not `deep` or a `region`.
+        it matched the image's labelled kind about 7 times in 10. `deep` gets it
+        too (69.6% to 71.3% on the 194, game UI +14); a `region` does not.
 
         By default the caption ends with `Visible text: "..."`, the `ocr`
         engine's verbatim reading of any text in the image (`read_text`). On
@@ -285,18 +302,30 @@ def register(mcp: MCPServer) -> None:
                 read_text=read_text,
                 regions=verify_text,
             )
+            checked = (
+                [verify_objects_check(app, img, c) for img, c in zip(images, captions, strict=True)]
+                if verify_objects
+                else [{} for _ in images]
+            )
             if not verify_text:
-                return [caption_with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
+                if not verify_objects:
+                    return [caption_with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
+                return [
+                    {"caption": caption_with_text(c, line, k), **v}
+                    for c, line, k, v in zip(captions, lines, types, checked, strict=True)
+                ]
 
             # The `ocr` engine's first reading, the one the text line is built from (Florence-2's
             # <OCR_WITH_REGION> before Wave 1 CAP-1, 2026-12-04).
             results = []
-            for caption_text, text_regions, line, kind in zip(captions, regioned, lines, types, strict=True):
+            for caption_text, text_regions, line, kind, v in zip(
+                captions, regioned, lines, types, checked, strict=True
+            ):
                 fused = fuse_caption_ocr(caption_text, text_regions)
                 for key in ("caption", "caption_corrected"):
                     if isinstance(fused.get(key), str):
                         fused[key] = caption_with_text(fused[key], line, kind)
-                results.append(fused)
+                results.append(fused | v)
             return results
 
     @mcp.tool()

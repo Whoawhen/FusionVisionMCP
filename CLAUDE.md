@@ -155,7 +155,8 @@ passed (same prompts, same decisions on cached replies).
   one image of at most 256 tokens, "Describe only what is clearly visible in this image.", `CAPTION_SEED`).
   `--caption-model florence2` or a failed load falls back to Florence-2.
 - **`Image type: <x>.`** comes first (`image_type`, CLIP ViT-L/14 over `CAPTION_IMAGE_TYPES`): a best guess, on the
-  LFM default only (`deep`, `region` and the Florence-2 fallback were not measured). A CLIP that can't load drops the
+  LFM default and, since 2026-12-04, LFM `deep` (Wave 1 CAP-4, `wave1_cap4_deep_type.py`: round 21, reused, 69.6 ->
+  71.3%, CI 0.9 to 2.7, matched +1.3); not on `region`, the Florence-2 fallback or Moondream2's `deep` (not measured). A CLIP that can't load drops the
   line, never the caption.
 - **`Visible text: "..."`** comes last (`read_text`, `visible_text_line`): the `ocr` engine's first reading, cleaned
   (repeated and one-character lines dropped), at most 400 words (`CAPTION_TEXT_WORDS`), a cut line saying how many
@@ -166,6 +167,14 @@ passed (same prompts, same decisions on cached replies).
   Florence-2's `<OCR_WITH_REGION>`, correction precision level, 1.9 s vs 12.4 s; parity on the 62 screen items). The
   banner (`FusionVisionMCP` exact) and `sample.jpg` (no spans) are pinned in `tests/test_server.py`. Florence-2 no
   longer reads text anywhere except `process`.
+- **`verify_objects`** (opt-in, Wave 1 CAP-3, shipped 2026-12-04; `analysis.verify_objects`): each COCO category
+  `caption_objects.mentioned` finds in the prose (a verbatim port of VisionBench's CHAIR matcher) is queried by category
+  name with SAM 3 at `LOCATE_BOX_THRESHOLD`; no box = `unverified_objects`. Screen `wave1_cap3_screen.py` (coco_chair,
+  gap 73.4) and fresh confirm `wave1_cap3_confirm.py` (coco_chair3: invented 92.7% unverified vs 6.7% verified, gap CI
+  76.9 to 93.4; 46.9% of inventions flagged, 0.5% of present objects). Photos only (flat images get
+  `VERIFY_OBJECTS_FLAT_NOTE`: round 21 flagged a third of objects on charts, documents and signs, with no truth there);
+  never Grounding DINO; SAM 3 gated -> `VERIFY_OBJECTS_UNAVAILABLE_NOTE`. Changing the matcher, the query name or the
+  floor needs the confirm again.
 - **`deep=true`** is LFM2.5-VL-3B in bf16 with 4 tiles (`lfm.LfmCaptioner`, revision `35a118d`, ~35 s): it adds
   detail, not accuracy per word. Seeded with `CAPTION_SEED` per image since 2026-12-02 (same sampling, now repeatable).
   Its Moondream2 fallback keeps the loop stop (`repetition.py`) and the crop rule. **Do not add `cut_loop` to the LFM

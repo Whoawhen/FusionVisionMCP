@@ -114,6 +114,8 @@ async def test_caption_deep_uses_the_long_captioner(mcp_client_session: ClientSe
     assert not deep.is_error
     assert len(deep_text) > 0
     assert deep_text != default_text
+    # Wave 1 CAP-4 (2026-12-04): the LFM `deep` caption starts with the CLIP type line too.
+    assert deep_text.startswith("Image type: ")
 
 
 @pytest.mark.anyio
@@ -1102,6 +1104,23 @@ async def test_caption_verify_text_returns_corrections_and_corrected_caption(
 
 
 @pytest.mark.anyio
+async def test_caption_verify_objects_returns_checked_objects(mcp_client_session: ClientSession) -> None:
+    """`verify_objects=true` returns the unchanged caption plus the SAM 3 split of the COCO objects it names."""
+    res = await mcp_client_session.call_tool(
+        "caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "verify_objects": True}
+    )
+    pages = [json.loads(cast(TextContent, c).text) for c in res.content]
+
+    assert not res.is_error
+    assert len(pages) == 1
+    page = pages[0]
+    assert page["caption"]
+    for key in ("verified_objects", "unverified_objects", "objects_checked", "verify_objects_note"):
+        assert key in page
+    assert sorted(page["verified_objects"] + page["unverified_objects"]) == sorted(page["objects_checked"])
+
+
+@pytest.mark.anyio
 async def test_caption_reads_text_by_default(mcp_client_session: ClientSession) -> None:
     """The caption ends with the `ocr` engine's verbatim text, which reads the banner exactly."""
     res = await mcp_client_session.call_tool("caption", arguments={"src": BANNER_IMAGE_FILEPATH})
@@ -1123,9 +1142,9 @@ async def test_caption_text_free_image_gets_no_text_line(mcp_client_session: Cli
 
 
 @pytest.mark.anyio
-async def test_caption_starts_with_an_image_type_only_by_default(mcp_client_session: ClientSession) -> None:
-    """The default caption leads with CLIP's `Image type: <x>.` (one of CAPTION_IMAGE_TYPES); `image_type=false`
-    and `deep` (not measured there) do not, and the rest of the caption is the same either way."""
+async def test_caption_starts_with_an_image_type_by_default_and_on_deep(mcp_client_session: ClientSession) -> None:
+    """The default caption leads with CLIP's `Image type: <x>.` (one of CAPTION_IMAGE_TYPES), and so does `deep`
+    (Wave 1 CAP-4, 2026-12-04) with the same pick; `image_type=false` does not, and the rest is the same."""
     from fusion_vision_mcp.constants import CAPTION_IMAGE_TYPES
 
     typed = cast(
@@ -1149,7 +1168,7 @@ async def test_caption_starts_with_an_image_type_only_by_default(mcp_client_sess
     assert head.removeprefix("Image type: ") in CAPTION_IMAGE_TYPES
     assert rest == plain
     assert not plain.startswith("Image type:")
-    assert not deep.startswith("Image type:")
+    assert deep.startswith(head + ". ")
 
 
 @pytest.mark.anyio

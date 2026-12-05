@@ -50,7 +50,7 @@
     },
     {
       "name": "caption",
-      "description": "Describe what an image shows in prose (73% of key facts named on held-out images), ending with `Visible text: \"...\"`, the ocr engine's verbatim reading, which you can rely on. The prose itself does not transcribe text, about 1 in 8 of the objects it names isn't there, and the `Image type` line is a best guess (right about 7 times in 10). deep=true for a fuller description; region=[x1,y1,x2,y2] for one part at full resolution."
+      "description": "Describe what an image shows in prose (73% of key facts named on held-out images), ending with `Visible text: \"...\"`, the ocr engine's verbatim reading, which you can rely on. The prose itself does not transcribe text, about 1 in 8 of the objects it names isn't there, and the `Image type` line is a best guess (right about 7 times in 10). deep=true for a fuller description; region=[x1,y1,x2,y2] for one part at full resolution; verify_objects=true flags named objects SAM 3 cannot box (on fresh photos 93% of those were invented)."
     },
     {
       "name": "detect_objects",

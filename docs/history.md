@@ -693,6 +693,33 @@ gate script and run side by side in one process.
   6 are 3+ (dropped). Caption A1, A2 and A5 all failed the tune screen; only the type line on `deep` (+0.9, CI 0.0 to
   2.1, seen images) goes on to a fresh round.
 
+## `caption(deep=true)` starts with the `Image type:` line too (Wave 1 CAP-4, shipped 2026-12-04)
+
+CAP-0 closed A5 (LFM3 as `deep`), leaving the type line on shipped `deep` (+0.9, CI 0.0 to 2.1, on the 120 seen tune
+images). The user chose to reuse round 21 (it had confirmed the line on the default caption, never on `deep`).
+VisionBench `wave1_cap4_deep_type.py` (rules committed before the run, the bar the default's line passed): shipped
+`deep` prose made fresh on all 194 (`LfmCaptioner`, 36.5 s median), the cached CLIP pick in front: 69.6 -> 71.3% (+1.7,
+CI 0.9 to 2.7; bar +1.5), matched +1.3 (CI 0.4 to 2.4), absent named 3 vs 3, game UI 63.6 -> 77.9%, no kind lower; no
+type label names a COCO object, so CHAIR is unchanged by construction. Shipped on the user's decision: `caption_parts`
+adds the line when the LFM `deep` captioner made the prose (not Moondream2's fallback, not a `region`).
+
+## `caption(verify_objects=true)`: SAM 3 checks the objects the prose names (Wave 1 CAP-3, shipped 2026-12-04)
+
+Opt-in, on the user's go after the fresh confirm. Each COCO category the prose names (`caption_objects.mentioned`, a
+verbatim port of VisionBench `caption_hallucination.py`'s matcher) is queried by category name with SAM 3 at 0.125;
+no box puts it in `unverified_objects`. The caption is never rewritten.
+
+- Screen (`wave1_cap3_screen.py`, rules `f383ea5`; coco_chair, 606 nouns, 71 invented): unboxed invented 81.2% vs
+  boxed 7.8%, gap 73.4 (CI 58.7 to 86.2); 36.6% of inventions flagged, 1.1% of present objects.
+- Confirm (`wave1_cap3_confirm.py`, rules committed before the run; coco_chair3, never seen by SAM 3, cached shipped
+  prose; 685 nouns, 81 invented): 92.7% vs 6.7%, gap 86.0 (CI 76.9 to 93.4); 46.9% of inventions flagged, 0.5% of
+  present objects; CHAIR-i over unflagged nouns 6.7% vs 11.8% overall; SAM 3 7.2 s median per caption.
+- Parity: the ported matcher equals VisionBench's on all 300 confirm captions; the shipped function's split equals the
+  confirm rows on 60 of 60; none of the 300 routes as flat.
+- Limits written into the tool: only the 80 COCO types are checked (`objects_checked`); photos only (round 21 flagged
+  a third or more of named objects on charts, documents and signs, with no truth labels there); SAM 3 only, no
+  Grounding DINO fallback; an empty unverified list is not proof (half of inventions pass).
+
 ## `caption(verify_text=true)` reads its spans with the `ocr` engine, not Florence-2 (Wave 1 CAP-1, shipped 2026-12-04)
 
 Shipped on the user's go after the CAP-1 screen passed V1-V5 (VisionBench `wave1_cap1_screen.py`, rules `6e0c14c`,

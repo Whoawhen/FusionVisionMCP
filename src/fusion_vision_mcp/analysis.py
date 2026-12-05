@@ -74,6 +74,9 @@ from fusion_vision_mcp.constants import (
     QUERY_NONE_ANSWER_PATTERN,
     QUERY_NONE_ANSWER_PCT,
     QUERY_NONE_ANSWER_RIGHT,
+    VERIFY_OBJECTS_FLAT_NOTE,
+    VERIFY_OBJECTS_NOTE,
+    VERIFY_OBJECTS_UNAVAILABLE_NOTE,
     VERIFY_PRESENCE_FIGURES,
     VERIFY_PRESENCE_NO,
     VQA_ABSENT_SUFFIX,
@@ -1694,9 +1697,11 @@ def caption_parts_with_regions(
             captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
     else:
         captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
-    # The type line was measured on this caption only (not `deep`, a region or Florence-2's). A CLIP that
-    # cannot load drops the line, never the caption.
-    if lfm_default and image_type:
+    # The type line was measured on the LFM default caption (round 21) and on LFM `deep` (Wave 1 CAP-4, VisionBench
+    # `wave1_cap4_deep_type.py`: round 21 +1.7, CI 0.9 to 2.7), not on a region, Florence-2's or Moondream2's `deep`.
+    # A CLIP that cannot load drops the line, never the caption.
+    lfm_deep = deep and app.deep_captioner is not None
+    if (lfm_default or lfm_deep) and image_type:
         try:
             types = image_type_lines(app, images)
         except (OSError, ImportError) as exc:
@@ -1708,6 +1713,36 @@ def caption_parts_with_regions(
     # quotes, never the verbatim line.
     lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
     return captions, lines, types, page_regions
+
+
+def verify_objects(app: AppContext, image: Image, caption_text: str) -> dict[str, Any]:
+    """`caption(verify_objects=true)` for one image: each COCO object the prose names (`caption_objects.mentioned`)
+    queried by category name with SAM 3 at LOCATE_BOX_THRESHOLD. Wave 1 CAP-3 (VisionBench `wave1_cap3_screen.py`,
+    confirmed on fresh `coco_chair3` by `wave1_cap3_confirm.py`): a named object SAM 3 boxes nothing for was invented
+    92.7% of the time vs 6.7% for a boxed one; 46.9% of inventions flagged, 0.5% of present objects. Photos only (the
+    router's pixel test): on flat images the flag was not measured. Never Grounding DINO: it was not measured."""
+    from fusion_vision_mcp.caption_objects import mentioned
+    from fusion_vision_mcp.routing import choose_count_backend
+
+    named = sorted(mentioned(caption_text))
+    out: dict[str, Any] = {"verified_objects": [], "unverified_objects": [], "objects_checked": named}
+    if choose_count_backend(image).backend != "grounding_dino":
+        out["objects_checked"] = []
+        out["verify_objects_note"] = VERIFY_OBJECTS_FLAT_NOTE
+        return out
+    locator = getattr(app, "locator", None)
+    try:
+        if locator is None:
+            raise OSError("no SAM 3 locator")
+        for noun in named:
+            found = locator.detect_objects([image], noun, threshold=LOCATE_BOX_THRESHOLD)[0]["count"] > 0
+            out["verified_objects" if found else "unverified_objects"].append(noun)
+    except OSError as exc:
+        logger.warning(f"SAM 3 unavailable ({exc}); verify_objects skipped")
+        return {"verified_objects": [], "unverified_objects": [], "objects_checked": [],
+                "verify_objects_note": VERIFY_OBJECTS_UNAVAILABLE_NOTE}  # fmt: skip
+    out["verify_objects_note"] = VERIFY_OBJECTS_NOTE
+    return out
 
 
 def caption_with_text(caption_text: str, line: str, kind: str) -> str:
