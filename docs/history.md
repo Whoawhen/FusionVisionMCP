@@ -801,6 +801,17 @@ each script before it ran; scored against today's shipped reading (r22_tune any-
   so the two-model agreement was again never exercised on one; and it adds 6.75 s median to every empty photo page,
   which most text-free photos are. OCR-2 is closed.
 
+## Wave 2 (Lagging_Tools): `ocr` OCR-3, Restormer deblurring, stops at Stage 0 (2026-12-06)
+
+OB3 (plan's `OCR-3`): a learned deblurring model on blurred text-band crops before PP-OCR, the one lever left for heavy
+real blur (62.2%, where 12 classical filters gained nothing). Restormer (MIT; MBZUAI + Google Research; non-Chinese),
+official v1.0 weights, exported to ONNX opset 18 with dynamic size (max abs diff vs torch 1.3e-6), onnxruntime CPU.
+Stage 0 (VisionBench `wave2_ocr3_stage0.py`, rules `5976897`): S1 median <= 1.5 s per 65,536-pixel crop passed
+(1.30-1.39 s); S2 peak < 1.0 GB failed at 1.000 GB (motion) and 0.999 GB (defocus). The first run read the peak after
+a larger, reported-only 768x192 crop (1.9 GB, 3.3 s); the code was fixed to read it where the rule says and re-run
+(run 1 kept as `wave2_ocr3_stage0_run1_peak_after_768.json`). No screen was run, so there is no accuracy figure.
+Weights and the ONNX files are in VisionBench `scratch/restormer/` (untracked).
+
 ## Structured outputs: image geometry and several names per `detect_objects` call (2026-12-05)
 
 An external spec asked for summaries, relation predicates and wrapped JSON on every tool; reviewed against `src/`,

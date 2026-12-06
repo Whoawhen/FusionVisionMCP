@@ -216,6 +216,15 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   (`88eb1c3`). `CAP-4` passed on round 21, reused (+1.7, CI 0.9 to 2.7), and the `Image type:` line ships on `deep`
   (`88eb1c3`). `CAP-2` is closed. Sprint 4 is done.
 
+**Wave 2 (user's go-ahead 2026-12-06, Opus 5.5).**
+- **`OCR-3` (Restormer, OB3) stops at Stage 0** (VisionBench `wave2_ocr3_stage0.py`, rules `5976897`, result `d6855ac`).
+  Official v1.0 weights (`motion_deblurring`, `single_image_defocus_deblurring`), exported to ONNX (max diff vs torch
+  1.3e-6), onnxruntime CPU. S1 passes: 1.30-1.39 s median per 65,536-pixel crop (bar 1.5 s). **S2 fails:** peak 1.000 GB
+  (motion) and 0.999 GB (defocus) over the process start, against < 1.0 GB. Measurement fix recorded: run 1 read the
+  peak after the reported-only 768x192 crop (1.9 GB); the committed re-run reads it after the gated crops, as the rule
+  states. Either way one text-band crop uses the whole 1.5 s budget, and a 768x192 band takes 3.3 s and 1.9 GB, so a
+  blurred page with several bands would cost several seconds. Closed unless the user waives S2.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and
