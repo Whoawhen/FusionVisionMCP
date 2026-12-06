@@ -416,7 +416,7 @@ category of decision that went wrong in Sprint 4.
 
 ### Sprint 11 — Optional reasoning backend, scoped down (3–4 hrs) — senior
 `reasoner.py`. Per the spec doc's own "only implement providers this project's architecture
-actually supports" — Ollama is already installed on this machine (`C:\AI\Ollama\app`), which makes
+actually supports" — Ollama is already installed on this machine (`D:\AI-Data\Ollama\app`), which makes
 `none` and `ollama` the two realistic provider modes for a first pass, not the full list in §19.
 Structured input/output contract only (spec §19–20); don't chase reasoning quality yet. Direct
 measurements must never be silently overridden — test that explicitly. *Senior because*:
