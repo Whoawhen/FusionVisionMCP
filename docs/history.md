@@ -794,7 +794,7 @@ each script before it ran; scored against today's shipped reading (r22_tune any-
 ## Structured outputs: image geometry and several names per `detect_objects` call (2026-12-05)
 
 An external spec asked for summaries, relation predicates and wrapped JSON on every tool; reviewed against `src/`,
-most of it already shipped and the rest would have turned candidates into verdicts (`Future_Ideas/Structured_Output_Plan.md`
+most of it already shipped and the rest would have turned candidates into verdicts (`Future_Ideas/archive/Structured_Output_Plan.md`
 records each rejection). What shipped, none of it moving a measured output:
 
 - **`image_size` and `bboxes_norm`** (each box on a 0-1000 grid) on `detect_objects`, `count_objects` and the batch's
@@ -810,6 +810,10 @@ records each rejection). What shipped, none of it moving a measured output:
 - Dropped: typed `outputSchema`s. Claude Code gives the calling model a tool's description and parameters only, so a
   schema helps no LLM caller, and the SDK validating every return through Pydantic would risk tool errors and dropped
   keys. Measured for later: the `tools/list` reply is ~72K characters (~18K tokens), `count_objects` alone 12.3K.
+- Failed, not shipped: OCR block ids (`block` per `ocr(detail=true)` span, the `layout.reading_blocks` zone it was
+  read in). Text was unchanged on 43/43 pages, but the owner's look (VisionBench `ocr_blocks_review.py`, rule fixed
+  before any verdict) found 6 of 24 multi-block pages and 8 of 19 single-block pages grouped wrongly, against limits of
+  3 and 1: the ink-based zones follow pictures, not text. A retry would zone from the OCR boxes themselves.
 
 ## Lagging_Tools P2 ships: `count_objects`' crop check on agreeing low-confidence counts (2026-12-04)
 

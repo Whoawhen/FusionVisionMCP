@@ -36,6 +36,12 @@ file, "What good means").
   Windows' built-in OCR (`Windows.Media.Ocr`, local) is untried and would need its own gate 0. A docTR fine-tune on
   scene text waits for the "good" bar. Sources: [archive/detector_ocr_replacement_plan.md](archive/detector_ocr_replacement_plan.md),
   [archive/sam3_expansion_plan.md](archive/sam3_expansion_plan.md) "Not in scope".
+- **Block ids on `ocr(detail=true)` spans** (which zone or column each span was read in). Failed the owner's look
+  2026-12-05: 6 b of 24 cards with text in 2+ blocks (limit 3) and 8 b of 19 with one text block or none (limit 1),
+  verdicts mostly low-confidence. `layout.reading_blocks` splits on any ink, so on photos and flat graphics its zones
+  follow pictures rather than text, and it misses columns the owner saw. A retry needs zoning built from the OCR
+  boxes themselves (text-only geometry), not the ink-based column splitter, and a fresh look. Source:
+  [archive/Structured_Output_Plan.md](archive/Structured_Output_Plan.md) step 4; VisionBench `ocr_blocks_review.py`.
 - **Learned deblur.** Allowed if a non-Chinese, CPU-friendly model can be shortlisted (NAFNet is excluded); none
   was. Heavy blur is still +0 on every preprocessing arm. Source: [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md) 0.3, B2 arm 7.
 

@@ -1,12 +1,16 @@
 # Structured Output Plan
 
-> **Status:** Approved by the owner 2026-12-05, including the step 3 recommendation (`count_objects` stays single-name). Implementation started 2026-12-05 with step 1.
+> **Status:** DONE 2026-12-05 (see the step notes below). Approved by the owner 2026-12-05, including the step 3 recommendation (`count_objects` stays single-name). Implementation started 2026-12-05 with step 1.
 > **Step 1:** implemented 2026-12-05 (`analysis.add_image_geometry`; unit tests, fast suite 686/686, ruff, mypy, torch-free
-> import all pass). Not yet committed: `tests/test_server.py` and the pre-commit hook wait until VisionBench's round 41
-> build is no longer running.
+> import all pass); shipped in `754dd07`.
 > **Step 3:** implemented 2026-12-05 (`detect_objects(object_names=...)`). Live parity 88/88 on SAM 3 and 88/88 on the
 > forced fallbacks; the gain is round trips, not compute (SAM 3's cache already serves consecutive single calls on
-> one image). Step 2 dropped, step 5 measured: see their sections. Step 4 is next.
+> one image); shipped in `754dd07`. Step 2 dropped, step 5 measured: see their sections.
+> **Step 4: failed the owner's look 2026-12-05; nothing shipped, code reverted.** 6 b of 24 cards with text in 2+
+> blocks (limit 3), 8 b of 19 with one text block or none (limit 1); the owner's calls were mostly low-confidence, but
+> neither group was close. Text was identical to the code before it on 43/43 pages, so the zoning, not the reading,
+> is what failed. Recorded in `Open_Ideas_By_Tool.md`. **The plan is done**: steps 1 and 3 shipped, 2 dropped, 4
+> failed, 5 measured.
 > **Replaces:** the external spec "FusionVisionMCP Structured Output Enhancements" (Downloads, reviewed 2026-12-05).
 > **Goal:** give the calling LLM outputs it can reason over more easily, **without changing any measured output**
 > and without turning candidates into verdicts.
