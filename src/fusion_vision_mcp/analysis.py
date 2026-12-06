@@ -1772,8 +1772,9 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             adaptive_threshold=False,
             locate=True,
         )
-        for result in detections:
+        for image, result in zip(images, detections, strict=True):
             add_box_trust(result)
+            add_image_geometry(image, result)
         return detections
     if operation == "dense_caption":
         return app.florence2.dense_region_caption(images)
@@ -1801,6 +1802,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         for image, result in zip(images, counts, strict=True):
             count_report(app, image, object_name, result)
             result["separable"] = _separability(result)
+            add_image_geometry(image, result)
         return counts
     raise ValueError(f"Unknown operation: {operation!r}")
 
@@ -1958,6 +1960,27 @@ def add_box_trust(result: dict[str, Any]) -> None:
     if result.get("detector") == "sam3":
         low, high = DETECT_TOP_BOX_PCT
         result["top_box_reliability"] = {"pct_low": low, "pct_high": high, "basis": DETECT_TOP_BOX_BASIS}
+
+
+def _norm_boxes(boxes: Sequence[Sequence[float]], width: int, height: int) -> list[list[int]]:
+    """`boxes` ([x1, y1, x2, y2] in pixels) on a 0-1000 grid per axis, rounded and clamped."""
+
+    def scale(v: float, size: int) -> int:
+        return min(1000, max(0, round(float(v) * 1000 / size))) if size else 0
+
+    return [[scale(x1, width), scale(y1, height), scale(x2, width), scale(y2, height)] for x1, y1, x2, y2 in boxes]
+
+
+def add_image_geometry(image: Image, result: dict[str, Any]) -> None:
+    """`image_size` ([width, height]) and `bboxes_norm` (each box on a 0-1000 grid, index-aligned with `bboxes`), so a
+    caller can place a box in the frame without knowing the image's size. C1's `detector_boxes` get their own
+    `bboxes_norm`. Additive metadata, called last: no existing key changes (Structured_Output_Plan step 1)."""
+    width, height = image.width, image.height
+    result["image_size"] = [width, height]
+    result["bboxes_norm"] = _norm_boxes(result.get("bboxes") or [], width, height)
+    held = result.get("detector_boxes")
+    if isinstance(held, dict):
+        held["bboxes_norm"] = _norm_boxes(held.get("bboxes") or [], width, height)
 
 
 def defect_status(anomalies: Sequence[Any]) -> str:

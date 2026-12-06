@@ -278,6 +278,10 @@ stays, and a prose gain needs a different approach than re-prompting LFM.
 - **The image encode is cached for the last image** (`Sam3Detector._vision`, Wave 0B `S2`, 2026-12-02): keyed by a
   digest of the exact `pixel_values`, passed as `vision_embeds`. 80/80 identical, 4 names on one image 26.6 -> 8.9 s,
   235 MB held. A change to the processor call or the key needs VisionBench `wave0b_s2_sam3_cache.py` again.
+- **`object_names`** (2026-12-05, Structured_Output_Plan step 3) loops `_detect_one`, the single-name code, over the
+  same image list, so each value is what a single-name call returns (live parity 88/88 on SAM 3, 88/88 on the
+  fallbacks). Keep it calling that code; no merged tally or summary across names. Every result also carries
+  `image_size` and `bboxes_norm` (`analysis.add_image_geometry`, additive, called last), as `count_objects` does.
 - **The first box is the one to trust** (right 71-73%); the rest are candidates. Dropping boxes CLIP rejects cost
   too much recall.
 - **SAM 3 is gated** on Hugging Face: without access the load raises an `OSError` subclass and

@@ -54,7 +54,7 @@
     },
     {
       "name": "detect_objects",
-      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones."
+      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones. object_names=[...] locates several names in one call, each result identical to a single-name call."
     },
     {
       "name": "dense_region_caption",

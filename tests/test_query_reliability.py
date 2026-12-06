@@ -185,3 +185,77 @@ def test_detect_objects_adds_trust(tmp_path: Any, monkeypatch: pytest.MonkeyPatc
     out = tools["detect_objects"](ctx, str(path), "cat")[0]
     assert out["trust"] == ["top", "candidate"]
     assert out["bboxes"] == [[0, 0, 4, 4], [1, 1, 3, 3]]
+
+
+def test_add_image_geometry_is_additive_and_index_aligned() -> None:
+    from fusion_vision_mcp.analysis import add_image_geometry
+
+    image = Image.new("RGB", (200, 100))
+    boxes = [[10.4, 0, 200, 100], [-3, 50, 250, 99.96]]
+    result: dict[str, Any] = {
+        "bboxes": [list(b) for b in boxes],
+        "scores": None,
+        "detector_boxes": {"bboxes": [[0, 0, 100, 50]], "scores": [0.5]},
+    }
+    add_image_geometry(image, result)
+    assert result["bboxes"] == boxes  # pixel boxes untouched
+    assert result["image_size"] == [200, 100]
+    assert result["bboxes_norm"] == [[52, 0, 1000, 1000], [0, 500, 1000, 1000]]  # rounded, clamped to 0-1000
+    assert result["detector_boxes"]["bboxes_norm"] == [[0, 0, 500, 500]]
+    assert result["scores"] is None
+    empty: dict[str, Any] = {"bboxes": []}
+    add_image_geometry(image, empty)
+    assert empty["bboxes_norm"] == [] and empty["image_size"] == [200, 100]
+    assert "detector_boxes" not in empty
+
+
+def test_detect_and_count_objects_report_image_geometry(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    tools = _tools(monkeypatch, {"detector": "sam3", "count": 1, "bboxes": [[0, 0, 4, 2]], "scores": [0.9]})
+    path = tmp_path / "x.png"
+    Image.new("RGB", (8, 4)).save(path)
+    ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=SimpleNamespace()))
+    for name in ("detect_objects", "count_objects"):
+        out = tools[name](ctx, str(path), "cat")[0]
+        assert out["image_size"] == [8, 4]
+        assert out["bboxes_norm"] == [[0, 0, 500, 500]]
+        assert out["bboxes"] == [[0, 0, 4, 2]]
+
+
+def test_detect_objects_several_names_match_single_calls(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def detect(app: Any, images: list[Any], name: str, **kw: Any) -> list[dict[str, Any]]:
+        calls.append(name)
+        n = len(name)  # a different, repeatable result per name
+        return [{"detector": "sam3", "bboxes": [[0, 0, n, n]], "scores": [0.5]} for _ in images]
+
+    tools = _tools(monkeypatch, {})
+    monkeypatch.setattr(detection, "execute_detection", detect)
+    path = tmp_path / "x.png"
+    Image.new("RGB", (8, 8)).save(path)
+    ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=SimpleNamespace()))
+    many = tools["detect_objects"](ctx, str(path), object_names=["cat", "dog", "cat", " ", "mouse"])
+    assert list(many) == ["cat", "dog", "mouse"]  # in order, duplicates and blanks dropped
+    for name in many:
+        assert many[name] == tools["detect_objects"](ctx, str(path), name)
+    assert calls == ["cat", "dog", "mouse", "cat", "dog", "mouse"]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({}, "Give object_name"),
+        ({"object_name": "cat", "object_names": ["dog"]}, "not both"),
+        ({"object_names": ["", " "]}, "empty"),
+        ({"object_names": [f"n{i}" for i in range(13)]}, "At most 12"),
+    ],
+)
+def test_detect_objects_name_arguments(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch, kwargs: dict[str, Any], message: str
+) -> None:
+    tools = _tools(monkeypatch, {"detector": "sam3", "bboxes": []})
+    path = tmp_path / "x.png"
+    Image.new("RGB", (8, 8)).save(path)
+    ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=SimpleNamespace()))
+    with pytest.raises(ValueError, match=message):
+        tools["detect_objects"](ctx, str(path), **kwargs)

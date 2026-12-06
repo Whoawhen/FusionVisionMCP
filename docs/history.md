@@ -791,6 +791,26 @@ each script before it ran; scored against today's shipped reading (r22_tune any-
 - A passing screen does not ship: OCR-2 needs a fresh confirm round, with enough empty-reading text photos (they are
   rare) and fresh text-free photos to test the agreement rule itself.
 
+## Structured outputs: image geometry and several names per `detect_objects` call (2026-12-05)
+
+An external spec asked for summaries, relation predicates and wrapped JSON on every tool; reviewed against `src/`,
+most of it already shipped and the rest would have turned candidates into verdicts (`Future_Ideas/Structured_Output_Plan.md`
+records each rejection). What shipped, none of it moving a measured output:
+
+- **`image_size` and `bboxes_norm`** (each box on a 0-1000 grid) on `detect_objects`, `count_objects` and the batch's
+  "detect"/"count" (`analysis.add_image_geometry`, called last; C1's `detector_boxes` get their own `bboxes_norm`).
+  Pixel boxes and every other key are untouched.
+- **`detect_objects(object_names=[...])`**, up to 12 names, a dict keyed by name whose values are each what a
+  single-name call returns: the tool calls the same per-name code (`_detect_one`) over the same image list. Live
+  parity on 22 images (16 round 39 photos, `sample.jpg`, 5 flat fixtures) x 4 names: 88/88 identical on SAM 3 and
+  88/88 with SAM 3 forced unavailable (Grounding DINO and Florence-2). Speed: SAM 3's encode cache already serves
+  consecutive single-name calls on one image (about 1 s per name after the first), so the gain is round trips, not
+  compute: 4 names in one call took a median 12.3 s against 35 s for 4 calls each after a different image. On the
+  fallbacks, level.
+- Dropped: typed `outputSchema`s. Claude Code gives the calling model a tool's description and parameters only, so a
+  schema helps no LLM caller, and the SDK validating every return through Pydantic would risk tool errors and dropped
+  keys. Measured for later: the `tools/list` reply is ~72K characters (~18K tokens), `count_objects` alone 12.3K.
+
 ## Lagging_Tools P2 ships: `count_objects`' crop check on agreeing low-confidence counts (2026-12-04)
 
 Sprint 1's CNT-2 screen failed as a package, but its P2 half (+7.7 on seen round 38) got a fresh round from the user.

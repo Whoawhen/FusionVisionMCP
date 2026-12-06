@@ -11,6 +11,7 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 | [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md) | `ocr` real-blur v2 plan (blur miss audit, native-res `LFM3` + contextual thinking, two-signal empty-page gate; `Restormer` MIT ONNX deblurring behind Wave 1) |
 | [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) | `count_objects` v3 plan (post-C1: Frontier `M` on rounds 33/35, `neg_spotted_ball` part-fragmentation guard, disagreement-gated C3 look-alike crop check, 3-way `crowd_range`) |
 | [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) | `caption` v2 plan (`LFM3-VL-2B` ONNX, CLIP-routed prompts, `verify_objects`, `deep`, `ocr(lfm_read)` retirement gate); A1/A1b/A2/A5 screens run |
+| [Structured_Output_Plan.md](Structured_Output_Plan.md) | **Approved (`2026-12-05`)**: replaces the external "Structured Output Enhancements" spec; `image_size`/normalised boxes, typed `outputSchema`, multi-name `detect_objects`, OCR block ids, tool-list token count. No accuracy gates (nothing measured moves) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |

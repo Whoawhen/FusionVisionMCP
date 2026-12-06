@@ -68,3 +68,14 @@ def test_detect_adds_trust(monkeypatch: pytest.MonkeyPatch) -> None:
     out = analysis._dispatch(object(), "detect", [IMG], question="", object_name="cat")  # type: ignore[arg-type]
     assert out[0]["trust"] == ["top", "candidate"]
     assert "top_box_reliability" in out[0]
+
+
+def test_detect_and_count_add_image_geometry(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        analysis, "execute_detection", lambda *a, **k: [{"detector": "sam3", "bboxes": [[0, 0, 4, 8]], "scores": [0.9]}]
+    )
+    monkeypatch.setattr(analysis, "finish_count", lambda *a, **k: None)
+    for operation in ("detect", "count"):
+        out = analysis._dispatch(object(), operation, [IMG], question="", object_name="cat")  # type: ignore[arg-type]
+        assert out[0]["image_size"] == [8, 8]
+        assert out[0]["bboxes_norm"] == [[0, 0, 500, 1000]]

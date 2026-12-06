@@ -14,6 +14,7 @@ from fusion_vision_mcp.analysis import (
     _region_label_consensus,
     _separability,
     add_box_trust,
+    add_image_geometry,
     count_report,
     vqa_count_estimate,
 )
@@ -32,6 +33,44 @@ from fusion_vision_mcp.routing import choose_count_backend
 #: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
 #: n(n-1)/2, so an over-broad detection could otherwise return a huge payload.
 _MAX_RELATED_OBJECTS: Final[int] = 12
+#: Ceiling on names in one `detect_objects(object_names=...)` call.
+_MAX_DETECT_NAMES: Final[int] = 12
+
+
+def _detect_names(object_name: str, object_names: list[str] | None) -> list[str]:
+    """The names a `detect_objects` call asks for: exactly one of `object_name` / `object_names`, duplicates and
+    blanks dropped from the list in order."""
+    if object_names is None:
+        if not object_name.strip():
+            raise ValueError("Give object_name, or object_names for several names.")
+        return [object_name]
+    if object_name.strip():
+        raise ValueError("Give object_name or object_names, not both.")
+    names = list(dict.fromkeys(n for n in object_names if n.strip()))
+    if not names:
+        raise ValueError("object_names is empty.")
+    if len(names) > _MAX_DETECT_NAMES:
+        raise ValueError(f"At most {_MAX_DETECT_NAMES} names per call; got {len(names)}.")
+    return names
+
+
+def _detect_one(app: AppContext, images: list[Any], object_name: str, return_annotated: bool) -> list[dict[str, Any]]:
+    """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, annotation."""
+    results = execute_detection(
+        app,
+        images,
+        object_name,
+        backend_preference="auto",
+        threshold=DETECT_BOX_THRESHOLD,
+        adaptive_threshold=False,
+        locate=True,
+    )
+    for image, result in zip(images, results, strict=True):
+        add_box_trust(result)
+        add_image_geometry(image, result)
+    if return_annotated:
+        _attach_annotated_images(images, results)
+    return results
 
 
 def register(mcp: MCPServer) -> None:
@@ -39,13 +78,24 @@ def register(mcp: MCPServer) -> None:
     def detect_objects(
         ctx: Context[AppContext],
         src: ImagePath,
-        object_name: ObjectName,
+        object_name: ObjectName = "",
         return_annotated: Annotated[
             bool,
             Field(
                 description=("If true, returns a local temp file path to an annotated image with drawn bounding boxes.")
             ),
         ] = False,
+        object_names: Annotated[
+            list[str] | None,
+            Field(
+                description=(
+                    "Instead of `object_name`: several names to locate in one call (at most 12). Returns a dict "
+                    "keyed by name, each value exactly what a call with that `object_name` returns. Each name is "
+                    "located on its own, so this is not a count or a tally across names. It saves round trips; "
+                    "on one image SAM 3 encodes the image once and reuses it for the later names."
+                )
+            ),
+        ] = None,
     ) -> list[dict[str, Any]] | dict[str, Any]:
         """Locate a named object in an image, as scored bounding boxes and center points.
 
@@ -56,7 +106,9 @@ def register(mcp: MCPServer) -> None:
         Returns `bboxes` ([x1, y1, x2, y2] each), `points` (the center of each box),
         `labels`, `scores` and `trust` ("top" for the first box, "candidate" for the rest; with SAM 3 also
         `top_box_reliability` quoting 70.9-72.9%), all index-aligned -- so use this whether you want
-        regions or coordinates; the centers come free with the boxes. `detector`
+        regions or coordinates; the centers come free with the boxes. `image_size` is
+        [width, height] in pixels and `bboxes_norm` repeats each box on a 0-1000 grid per
+        axis, so a box can be placed in the frame without the image. `detector`
         says which model ran and `_routing` why.
 
         On photographs it uses SAM 3 and keeps boxes scoring 0.125 or more. SAM 3
@@ -93,6 +145,10 @@ def register(mcp: MCPServer) -> None:
         If `return_annotated` is true, the return value becomes a dictionary containing
         the regular results plus an `annotated_image_path` key.
 
+        To look for several things in one image, pass `object_names` instead of
+        `object_name`: the result is keyed by name, each value identical to a
+        single-name call, in one round trip.
+
         Treat results as candidates to inspect, not a tally: one physical object
         can come back as a whole-object box plus part boxes, and two touching
         instances as one box. Use `count_objects` when you need "how many" -- it
@@ -111,24 +167,13 @@ def register(mcp: MCPServer) -> None:
         close-up of wood, asked for "wood") is returned unfiltered.
         """
         app = ctx.request_context.lifespan_context
+        names = _detect_names(object_name, object_names)
         with get_images(src) as images:
-            results = execute_detection(
-                app,
-                images,
-                object_name,
-                backend_preference="auto",
-                threshold=DETECT_BOX_THRESHOLD,
-                adaptive_threshold=False,
-                locate=True,
-            )
-
-            for result in results:
-                add_box_trust(result)
-
-            if return_annotated:
-                _attach_annotated_images(images, results)
-
-            return results
+            if object_names is None:
+                return _detect_one(app, images, names[0], return_annotated)
+            # One name at a time over the same image list a single-name call gets, so each value is that call's
+            # result; SAM 3's encode cache (the last image's pixels) makes names after the first cheap on one image.
+            return {name: _detect_one(app, images, name, return_annotated) for name in names}
 
     @mcp.tool()
     def dense_region_caption(ctx: Context[AppContext], src: ImagePath) -> list[dict[str, Any]]:
@@ -295,7 +340,8 @@ def register(mcp: MCPServer) -> None:
 
         Returns `count`, plus `bboxes`/`points`/`labels`/`scores` for the instances
         found, index-aligned and in the same pixel-space convention `detect_objects`
-        uses. `scores` are per-detection confidences, so a count resting on marginal
+        uses, with `image_size` and `bboxes_norm` (each box on a 0-1000 grid) as
+        there. `scores` are per-detection confidences, so a count resting on marginal
         detections is visible rather than implied. When LFM3's boxes made the count,
         `bboxes` are LFM3's (filtered the same way), `scores` is null, `count_model`
         names the model, `detector_boxes` keeps the boxes it replaced and
@@ -500,6 +546,7 @@ def register(mcp: MCPServer) -> None:
                 result["count_semantics"] = count_semantics
                 if ambiguity_res.ambiguous:
                     result["ambiguity"] = ambiguity_res.as_dict()
+                add_image_geometry(image, result)
 
             if return_annotated:
                 _attach_annotated_images(images, results, fallback_label=object_name)
