@@ -767,7 +767,7 @@ boxed 7.8% (gap 73.4, CI 58.7 to 86.2; bar 15, n 32 / 574). Catches 36.6% of inv
 objects. Round 21 (generalist, no truth) flag rates by kind: photos 13.9%, charts 3/4, documents 31.6%, signage 33.3%.
 Next would be a fresh confirm on `coco_chair3`.
 
-## Wave 1 (Lagging_Tools), sprint 3: `ocr` OCR-1a and OCR-1b fail, OCR-2 passes its screen; nothing ships yet (2026-12-04)
+## Wave 1 (Lagging_Tools), sprint 3: `ocr` OCR-1a and OCR-1b fail; OCR-2 is confirmed but not shipped (2026-12-04 / 12-06)
 
 All three on seen sets (r22_tune 146 TextVQA photos, the OT gate's controls, 165 text-free pages), rules committed in
 each script before it ran; scored against today's shipped reading (r22_tune any-answer 82.2%).
@@ -790,6 +790,16 @@ each script before it ran; scored against today's shipped reading (r22_tune any-
   photos), plus both VLMs when it boxes text.
 - A passing screen does not ship: OCR-2 needs a fresh confirm round, with enough empty-reading text photos (they are
   rare) and fresh text-free photos to test the agreement rule itself.
+- **OCR-2 confirm on fresh round 41** (2026-12-06; VisionBench `wave1_ocr2_confirm.py`, rules `c54fe12`, result
+  `329cf51`). Round 41: 400 Commons photos from the Gemini worker (250 hard-to-read text, 150 text-free look-alikes),
+  398 built, checked blind by Sonnet 5.5 (472 of 601 key phrases and 149 of 150 text-free calls confirmed) and then by
+  the owner on 190 cards (random confirmed phrases 39/40 `yes`, text-free 20/20); 247 text photos (578 phrases) and 150
+  text-free kept. R2 ran as screened (`_stage` and `emitted` unchanged). All three rules held: 0 of 145 empty text-free
+  photos made non-empty; +3 key phrases (250 -> 253 of 578; "MINUTE", "PARKING", "JCB" on 2 photos, every emitted line
+  in the worker's transcription); both lists in full. **Not shipped, on the user's decision:** only 31 of 247 hard-text
+  photos read empty, SAM 3 boxed 7 and both VLMs agreed on 2 (+0.5 points); SAM 3 boxed none of the text-free photos,
+  so the two-model agreement was again never exercised on one; and it adds 6.75 s median to every empty photo page,
+  which most text-free photos are. OCR-2 is closed.
 
 ## Structured outputs: image geometry and several names per `detect_objects` call (2026-12-05)
 

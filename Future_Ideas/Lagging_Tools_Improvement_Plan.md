@@ -181,8 +181,10 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
 - **`OCR-2` passes its screen** (`wave1_ocr2_screen.py`, rules `c00972f`): 0 of 165 text-free pages made non-empty; +3
   net (r22 +2, pool_tune +1) against +2. Caveats: SAM 3 "text" boxed only 2 empty text-free photos, so the two-model
   agreement was tested on 1 of them; reach is 9 of 146 r22 and 3 of 32 blur pages; SAM 3 adds ~6.7 s to every empty
-  photo page. **Next step is the user's:** a fresh confirm round (needs new images: empty-reading text photos and fresh
-  text-free photos, via the worker), or stop here. Sprint 4 (`caption` CAP-1..4) waits on the user's go-ahead.
+  photo page. **Confirmed on fresh round 41 but not shipped, on the user's decision (2026-12-06; VisionBench
+  `wave1_ocr2_confirm.py`, rules `c54fe12`):** 0 of 145 empty text-free photos made non-empty, +3 key phrases of 578
+  (250 -> 253, on 2 photos), but SAM 3 boxed no text-free photo (the agreement rule was never exercised) and it adds
+  6.75 s median to every empty photo page. **OCR-2 is closed**; see `docs/history.md`.
 
 **Wave 1, sprint 4 (`caption`, 2026-12-04, Opus 5.5; VisionBench `8cd66dd`, CAP-2 result after `eab0206`, CAP-3 after
 `f383ea5`).** Rules for each screen were committed before its run. Nothing ships yet.
@@ -207,6 +209,12 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   confirm on `coco_chair3` (never captioned), then build `caption(verify_objects=true)`, on the user's go.
 - **`CAP-4`:** CAP-0 closed A5 (LFM3 `deep`), so what remains is the `Image type:` line on `deep` (+0.9 on seen tune).
   Its fresh round needs new labelled generalist images (worker) or a reuse of round 21: the user's call.
+- **Outcome (2026-12-04, the user's decisions; `docs/history.md`):** `CAP-1` V shipped as `caption(verify_text)` on
+  the `ocr` engine's first-reading spans (`d19577a`). The sharpened `Visible text:` line did not ship: the user asked
+  for it only on blurred pages, and that variant (LSB, `wave1_cap1b_blur_line.py`) failed (gain 0.0). `CAP-3` was
+  confirmed on fresh `coco_chair3` (gap 86.0, CI 76.9 to 93.4) and shipped as `caption(verify_objects=true)`
+  (`88eb1c3`). `CAP-4` passed on round 21, reused (+1.7, CI 0.9 to 2.7), and the `Image type:` line ships on `deep`
+  (`88eb1c3`). `CAP-2` is closed. Sprint 4 is done.
 
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
