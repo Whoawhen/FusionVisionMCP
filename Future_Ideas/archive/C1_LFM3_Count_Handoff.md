@@ -1,10 +1,10 @@
 # Handoff: ship C1 (LFM3 box fusion) in `count_objects`
 
 **For:** a fresh Opus 5.5 session doing the `src/` integration. **Written:** 2026-11-27, by the Option B reviewer.
-**Status:** C1 is approved by the gates and by the user. `query_image` is **not** changing (ROUND34 failed: v2 +1.6,
+**Status (2026-12-07):** run; C1 shipped 2026-11-27 (`630f55f`, `4102ea4`); archived. **Original status:** C1 is approved by the gates and by the user. `query_image` is **not** changing (ROUND34 failed: v2 +1.6,
 CI [-0.3, 3.6]; second grader -0.3). Nothing in this handoff touches `query_image` routing.
 
-Read first: [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md), this repo's `CLAUDE.md` (the
+Read first: [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md), this repo's `CLAUDE.md` (the
 `count_objects` section, the torch-free import rule, the MemoryManager section), and the VisionBench files named below.
 
 ## 1. What ships

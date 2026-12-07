@@ -1,10 +1,10 @@
 # `ocr` on Real Blurred Images Improvement Plan 2
 
-> **Status:** Live plan (created 2026-11-27; zero `src/` edits until VisionBench gates pass). Builds on [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md), where `UnsharpMask` (`+4.0`) and `LFM2.5` `lfm_read` (`+10.3`) shipped `2026-10-30`.
-> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md)
+> **Status:** **Closed 2026-12-07; archived.** OB0 audit done; OB1 (LFM3 `lfm_read`) failed (+4.0, CI 0.0 to 9.2); OB2 failed its text-free control; OB3 (Restormer) failed Stage 0 on memory and its screen (+0.8 vs +5.0). Heavy blur stays open. Status table: [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md).
+> **Orchestrated by:** [Frontier_Gaps_Orchestration_Plan.md](Frontier_Gaps_Orchestration_Plan.md)
 > **Shared Wave 1 CPU pass & controls:** [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md)
-> **Target files:** [`src/fusion_vision_mcp/tools/text.py`](../src/fusion_vision_mcp/tools/text.py), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/ppocr_engine.py`](../src/fusion_vision_mcp/ppocr_engine.py), [`src/fusion_vision_mcp/constants.py`](../src/fusion_vision_mcp/constants.py), [`src/fusion_vision_mcp/lfm3_onnx.py`](../src/fusion_vision_mcp/lfm3_onnx.py)
-> **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md)
+> **Target files:** [`src/fusion_vision_mcp/tools/text.py`](../../src/fusion_vision_mcp/tools/text.py), [`src/fusion_vision_mcp/analysis.py`](../../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/ppocr_engine.py`](../../src/fusion_vision_mcp/ppocr_engine.py), [`src/fusion_vision_mcp/constants.py`](../../src/fusion_vision_mcp/constants.py), [`src/fusion_vision_mcp/lfm3_onnx.py`](../../src/fusion_vision_mcp/lfm3_onnx.py)
+> **Prior record & scoreboard:** [frontier_capability_gaps.md](../frontier_capability_gaps.md), [archive/ocr_blur_improvement_plan.md](ocr_blur_improvement_plan.md)
 
 ---
 
@@ -19,7 +19,7 @@
 **Why the −22 to −34 pt gap remains:**
 1. **Heavy blur gets `+0` from classical sharpening:** `UnsharpMask` + `PP-OCRv6` works on mild motion (`+9.1`) and mild defocus (`+3.6`), but hits `+0` on heavy blur, compression, and low-resolution images because `PP-OCRv6` has no language context.
 2. **`LFM2.5` `lfm_read` is starved of pixels (`256` tokens) and thinking:** Frontier models reach `84.4–96.2%` by combining higher spatial resolution with top-down language reasoning over degraded letterforms. `LFM2.5` ONNX sees only `~512 px` and has no thinking mode.
-3. **`PP-OCR == ""` skips `lfm_read` completely:** When blur pushes every `PP-OCRv6` box below `0.75` (or prevents DBNet from firing), [`analysis._lfm_extra`](../src/fusion_vision_mcp/analysis.py#L1227-L1247) returns `[]` even when a VLM can read the headline/sign clearly.
+3. **`PP-OCR == ""` skips `lfm_read` completely:** When blur pushes every `PP-OCRv6` box below `0.75` (or prevents DBNet from firing), [`analysis._lfm_extra`](../../src/fusion_vision_mcp/analysis.py#L1227-L1247) returns `[]` even when a VLM can read the headline/sign clearly.
 
 ---
 
@@ -51,4 +51,4 @@
 
 - `ocr(lfm_read=false)` remains the fast `PP-OCRv6 + UnsharpMask` path (`~2.7 s` median) and must stay unaffected by `OB1`–`OB3` (`OB3` crop restoration, if shipped, must benchmark whether it stays inside `<= 5.0 s` on `lfm_read=false` or sits behind an explicit option/blur trigger).
 - **Text-free empty invariant:** Every `OB` stage must keep `tests/test_server.py::test_ocr_textless_image_returns_no_text` (`tests/sample.jpg`, `0` regions) and all `34` blurred text-free photos empty.
-- Record measured `MODEL_MEMORY_GB` and `MODEL_RESIDENT_GB` in [`constants.py`](../src/fusion_vision_mcp/constants.py#L448-L480) if `Restormer` ONNX is added in Wave 2.
+- Record measured `MODEL_MEMORY_GB` and `MODEL_RESIDENT_GB` in [`constants.py`](../../src/fusion_vision_mcp/constants.py#L448-L480) if `Restormer` ONNX is added in Wave 2.

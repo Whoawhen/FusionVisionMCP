@@ -1,15 +1,15 @@
 # `caption` Improvement Plan 2
 
-> **Status:** Live plan (created 2026-11-23 on branch `feat/lfm3-improvement-plans`). Derived from `temporal-stirring-truffle.md` with implementation review revisions applied. **No server source edits and no runs until Stage 0 is approved separately.**
-> **Target tool:** `caption` ([`src/fusion_vision_mcp/tools/text.py`](../src/fusion_vision_mcp/tools/text.py)), [`src/fusion_vision_mcp/analysis.py`](../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/lfm_onnx.py`](../src/fusion_vision_mcp/lfm_onnx.py), [`src/fusion_vision_mcp/lfm.py`](../src/fusion_vision_mcp/lfm.py), [`src/fusion_vision_mcp/sam3.py`](../src/fusion_vision_mcp/sam3.py)
-> **Companion plans (share Stage 0):** [Query_Image_Improvement_Plan_2.md](archive/Query_Image_Improvement_Plan_2.md) (Plan B), [Counting_Improvement_Plan_2.md](archive/Counting_Improvement_Plan_2.md) (Plan C)
-> **Prior record & scoreboard:** [frontier_capability_gaps.md](frontier_capability_gaps.md), [archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md)
+> **Status:** **Closed 2026-12-07; archived.** A1, A2 and A5 (LFM3 default/`deep`, CLIP-routed prompts) failed on the tune screen; A3 shipped as `verify_objects` (CAP-3); the `Image type:` line on `deep` shipped (CAP-4); A4 never ran and is in Open_Ideas_By_Tool; the LFM2.5 retirement gate is moot. Status table: [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md).
+> **Target tool:** `caption` ([`src/fusion_vision_mcp/tools/text.py`](../../src/fusion_vision_mcp/tools/text.py)), [`src/fusion_vision_mcp/analysis.py`](../../src/fusion_vision_mcp/analysis.py), [`src/fusion_vision_mcp/lfm_onnx.py`](../../src/fusion_vision_mcp/lfm_onnx.py), [`src/fusion_vision_mcp/lfm.py`](../../src/fusion_vision_mcp/lfm.py), [`src/fusion_vision_mcp/sam3.py`](../../src/fusion_vision_mcp/sam3.py)
+> **Companion plans (share Stage 0):** [Query_Image_Improvement_Plan_2.md](Query_Image_Improvement_Plan_2.md) (Plan B), [Counting_Improvement_Plan_2.md](Counting_Improvement_Plan_2.md) (Plan C)
+> **Prior record & scoreboard:** [frontier_capability_gaps.md](../frontier_capability_gaps.md), [archive/Caption_Improvement_Plan.md](Caption_Improvement_Plan.md)
 
 ---
 
 ## Context
 
-On the scoreboard ([frontier_capability_gaps.md](frontier_capability_gaps.md)), `caption` is one of the three tools still behind a frontier model:
+On the scoreboard ([frontier_capability_gaps.md](../frontier_capability_gaps.md)), `caption` is one of the three tools still behind a frontier model:
 
 | Tool | Now | Frontier | Gap | Where the gap is |
 | --- | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ All three earlier plans (`caption`, `query_image`, `count_objects`) closed with 
   **Honest reading:** without thinking, LFM3 is roughly level with what ships except on visual grounding and GUI understanding. Most of the gain comes from thinking, which costs CPU time — so the first question is what thinking and image resolution cost here on CPU.
 - **Ideas borrowed without a new captioner:** Caption research (arXiv:2510.27164v1) shows omissions far outnumber inventions, and checking named objects with a detector cuts inventions without retraining.
 - **Ruled out:** Moondream 3.1 (9B, no CPU runtime, ~10 GB VRAM vs the RTX 5060's 8 GB); Molmo2-4B (Qwen3 base) and CountGD++ (Grounding DINO base), both barred by the no-Chinese-models rule; Molmo2-O-7B (too large for CPU); Gemma 4 E2B (already failed on speed and below LFM2.5 on Liquid's table).
-- **Retired candidate (`Gemma 4 E4B` `UD-IQ2_M` + `mmproj-Q8_0`):** Passed Stage 0 speed/memory (`2.68/3.1 GB`, `11.05 s` `edge=720`), then failed Plan A1 tune (`-7.4` raw / `-13.2` matched recall, `15/120` 8-gram loops), Plan C0 (`3/8` & `5/8` negatives), and Plan B1 (`7/20` parse errors); retired 2026-11-24 ([archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md](archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md)).
+- **Retired candidate (`Gemma 4 E4B` `UD-IQ2_M` + `mmproj-Q8_0`):** Passed Stage 0 speed/memory (`2.68/3.1 GB`, `11.05 s` `edge=720`), then failed Plan A1 tune (`-7.4` raw / `-13.2` matched recall, `15/120` 8-gram loops), Plan C0 (`3/8` & `5/8` negatives), and Plan B1 (`7/20` parse errors); retired 2026-11-24 ([archive/gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md](gemma_4_e4b_iq2_xxs_iq2_xs_cpu_vision_guide.md)).
 
 ---
 
@@ -70,8 +70,8 @@ Sonnet 5.5, in VisionBench only — **no changes to the MCP server.**
 | A1 | LFM3 as the default captioner: no-thinking and capped-thinking arms from Stage 0, same prompt and seed | New model; native resolution should help UI and small detail | Screen on the 120 tune images, then one fresh round: raw **and** length-matched key facts gain with 95% CI above 0, CHAIR-i ≤ +1.0 pt, caption + text line at ≤ 15 s median; no regression on `region=` or `verify_text=true` |
 | A2 | Prompt chosen by CLIP's `Image type:` probability (`screenshot`, `chart`, `document`, `photo/art`), only when probability clears a pre-registered floor | The type line exists now; earlier attempts asked the captioner to guess the type | Offline CLIP probability-vs-accuracy check first; same gate as A1, plus a wrong-type prompt must not lower any kind by > 2 pts |
 | A3 | Opt-in `verify_objects`: SAM 3 checks each object the caption names and returns `unverified_objects`; prose is not rewritten | A flag in line with `verify_text`; SAM 3 boxes an absent object only 9–11% of the time | On COCO CHAIR: flagged objects are invented ≥ 15 pts more often than unflagged (each bucket `n >= 20`); report non-COCO false-flag rate on generalist UI/screenshots |
-| A4 | `deep` only: a second pass asks what the description left out, and each addition is kept only if SAM 3 finds it | The failed `Also visible:` line took labels from Florence-2 regions with no check | Key facts gain CI > 0 over the length control ([archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md) §0.4); CHAIR and non-COCO precision no worse; total time within `deep`'s ≤ 35 s cap |
-| A5 | If A1 passes: `deep` becomes LFM3 with full thinking (also testing higher `max_image_tokens`, e.g. `1024`), and `Image type:` is measured on `deep` separately | One loaded ONNX model for both slots; frees the 6.4 GB bf16 copy ([`lfm.py`](../src/fusion_vision_mcp/lfm.py)) | `deep` at least level with today's 75.0% on the fresh round at ≤ 35 s median; COCO CHAIR no worse than current `deep` (16.5% / 31.0%); `Image type:` measured separately |
+| A4 | `deep` only: a second pass asks what the description left out, and each addition is kept only if SAM 3 finds it | The failed `Also visible:` line took labels from Florence-2 regions with no check | Key facts gain CI > 0 over the length control ([archive/Caption_Improvement_Plan.md](Caption_Improvement_Plan.md) §0.4); CHAIR and non-COCO precision no worse; total time within `deep`'s ≤ 35 s cap |
+| A5 | If A1 passes: `deep` becomes LFM3 with full thinking (also testing higher `max_image_tokens`, e.g. `1024`), and `Image type:` is measured on `deep` separately | One loaded ONNX model for both slots; frees the 6.4 GB bf16 copy ([`lfm.py`](../../src/fusion_vision_mcp/lfm.py)) | `deep` at least level with today's 75.0% on the fresh round at ≤ 35 s median; COCO CHAIR no worse than current `deep` (16.5% / 31.0%); `Image type:` measured separately |
 
 ### Screen results on the 120 tune images (recorded 2026-12-02, Lagging_Tools Wave 0B `CAP-0`)
 
@@ -107,11 +107,11 @@ So A1, A2 and A5 are closed on this evidence; A3/A4 (SAM 3 checks) were never ru
 ### Implementation & pre-registration details
 
 - **A0 data hygiene:** Do not sort misses on the 280 held-out confirm images if those misses guide A2 prompts or A5 choices; use the 120 tune set only (or treat the 280 as seen and require the shared fresh round for every gate).
-- **A1 baseline parity:** Baseline reproduction must include the shipped `Image type:` line and 400-word `Visible text:` line ([`tools/text.py`](../src/fusion_vision_mcp/tools/text.py#L281-L320)). Check `caption(region=...)` and `caption(verify_text=true)` before shipping.
-- **A2 CLIP ordering & calibration:** Currently [`tools/text.py`](../src/fusion_vision_mcp/tools/text.py#L291-L307) runs CLIP *after* captioning and [`analysis.image_type_lines`](../src/fusion_vision_mcp/analysis.py#L1106-L1110) discards probabilities. A2 moves CLIP before captioning (preserving graceful fallback to the default prompt if CLIP fails to load, and specifying behavior when `image_type=False` or `region` is set). Because CLIP's top type agreed with the labelled kind only 69% of the time on round 21 ([`constants.py`](../src/fusion_vision_mcp/constants.py#L242)), run a free offline calibration of accuracy vs probability floor first, and pre-register the complete mapping from all 24 `CAPTION_IMAGE_TYPES` to the 4 prompt buckets + the 4 prompt strings before any A2 caption run.
+- **A1 baseline parity:** Baseline reproduction must include the shipped `Image type:` line and 400-word `Visible text:` line ([`tools/text.py`](../../src/fusion_vision_mcp/tools/text.py#L281-L320)). Check `caption(region=...)` and `caption(verify_text=true)` before shipping.
+- **A2 CLIP ordering & calibration:** Currently [`tools/text.py`](../../src/fusion_vision_mcp/tools/text.py#L291-L307) runs CLIP *after* captioning and [`analysis.image_type_lines`](../../src/fusion_vision_mcp/analysis.py#L1106-L1110) discards probabilities. A2 moves CLIP before captioning (preserving graceful fallback to the default prompt if CLIP fails to load, and specifying behavior when `image_type=False` or `region` is set). Because CLIP's top type agreed with the labelled kind only 69% of the time on round 21 ([`constants.py`](../../src/fusion_vision_mcp/constants.py#L242)), run a free offline calibration of accuracy vs probability floor first, and pre-register the complete mapping from all 24 `CAPTION_IMAGE_TYPES` to the 4 prompt buckets + the 4 prompt strings before any A2 caption run.
 - **A3/A4 noun extraction, SAM 3 caching, and fallback:**
   - Pre-register a deterministic boxable-noun extractor and abstract/layout stoplist (e.g. `"background"`, `"left side"`, `"section"`) tested on generalist captions, not just COCO-80.
-  - Extend [`Sam3Detector`](../src/fusion_vision_mcp/sam3.py#L45-L54) to encode the image once and reuse vision features across all text prompts for that image; otherwise checking ~8 nouns pays 8× ~7 s on CPU.
+  - Extend [`Sam3Detector`](../../src/fusion_vision_mcp/sam3.py#L45-L54) to encode the image once and reuse vision features across all text prompts for that image; otherwise checking ~8 nouns pays 8× ~7 s on CPU.
   - If gated `facebook/sam3` cannot load, mark `verify_objects` skipped/unavailable — **never** silently fall back to Grounding DINO (which boxes absent objects ~66% of the time).
   - Define the merged return dict when both `verify_text=true` and `verify_objects=true` are passed.
   - On generalist screenshots and game UI (where SAM 3 recall is only 40–56%), measure and report how often `verify_objects` falsely flags real UI elements.
@@ -120,10 +120,10 @@ So A1, A2 and A5 are closed on this evidence; A3/A4 (SAM 3 checks) were never ru
 
 ## Cross-tool LFM2.5-VL-3B ONNX retirement gate
 
-In [`__init__.py`](../src/fusion_vision_mcp/__init__.py#L235-L240), a single `lfm_onnx` proxy serves `caption`, `query_image`, `count_objects` (`lfm_check`, `count_agreement`, `vqa_count_estimate`), **and `ocr(lfm_read=true)`** ([`analysis._lfm_extra`](../src/fusion_vision_mcp/analysis.py#L1083-L1103)).
+In [`__init__.py`](../../src/fusion_vision_mcp/__init__.py#L235-L240), a single `lfm_onnx` proxy serves `caption`, `query_image`, `count_objects` (`lfm_check`, `count_agreement`, `vqa_count_estimate`), **and `ocr(lfm_read=true)`** ([`analysis._lfm_extra`](../../src/fusion_vision_mcp/analysis.py#L1083-L1103)).
 
-- **Before retiring `LFM2.5-VL-3B-ONNX`:** Run a non-inferiority gate on VisionBench `ocr_blur_lfm_confirm.py` (real-blur key phrases 62.2%, Gaussian-2, TextVQA 68.5%, text-free empty invariant, latency) and `count_gate_vqa_estimate.py` ([`analysis.vqa_count_estimate`](../src/fusion_vision_mcp/analysis.py#L822-L832)) so one LFM3 ONNX bundle replaces LFM2.5 cleanly rather than keeping both loaded.
-- **Staggered shipping:** If Plan A1 ships before Plan B or `ocr(lfm_read)` is gated, keep separate proxies in `app_lifespan` until all consumers are migrated, and update `CAPTION_MODELS` / `--caption-model` ([`constants.py`](../src/fusion_vision_mcp/constants.py#L235), [`cli.py`](../src/fusion_vision_mcp/cli.py#L70-L78)). Also note `batch_analyze_images` `operation="caption"` ([`analysis._dispatch`](../src/fusion_vision_mcp/analysis.py#L1320-L1321)) currently routes to Florence-2.
+- **Before retiring `LFM2.5-VL-3B-ONNX`:** Run a non-inferiority gate on VisionBench `ocr_blur_lfm_confirm.py` (real-blur key phrases 62.2%, Gaussian-2, TextVQA 68.5%, text-free empty invariant, latency) and `count_gate_vqa_estimate.py` ([`analysis.vqa_count_estimate`](../../src/fusion_vision_mcp/analysis.py#L822-L832)) so one LFM3 ONNX bundle replaces LFM2.5 cleanly rather than keeping both loaded.
+- **Staggered shipping:** If Plan A1 ships before Plan B or `ocr(lfm_read)` is gated, keep separate proxies in `app_lifespan` until all consumers are migrated, and update `CAPTION_MODELS` / `--caption-model` ([`constants.py`](../../src/fusion_vision_mcp/constants.py#L235), [`cli.py`](../../src/fusion_vision_mcp/cli.py#L70-L78)). Also note `batch_analyze_images` `operation="caption"` ([`analysis._dispatch`](../../src/fusion_vision_mcp/analysis.py#L1320-L1321)) currently routes to Florence-2.
 
 ---
 

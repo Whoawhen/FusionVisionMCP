@@ -4,13 +4,12 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
+No improvement plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
+with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
+still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
+
 | File | What it is |
 | --- | --- |
-| [Lagging_Tools_Improvement_Plan.md](Lagging_Tools_Improvement_Plan.md) | **Approved master plan (`2026-12-02`)** for the 4 lagging tools (`ocr`, `count_objects`, `query_image`, `caption`); covers Wave 0A codebase bug fixes, Wave 0B `IOBinding`/`SAM 3` caching, and Waves 1–4 VisionBench gates (supersedes `Frontier_Gaps_Orchestration_Plan.md`); Wave 0A done 2026-12-02 (see its §0.5) |
-| [OCR_TextVQA_Improvement_Plan_2.md](OCR_TextVQA_Improvement_Plan_2.md) | `ocr` TextVQA photos v2 plan (`_lfm_extra` dedup audit, native-res `LFM3` `lfm_read`, two-signal empty-page gate, unseen `round 22` confirm + Frontier `M` baseline) |
-| [OCR_Blur_Improvement_Plan_2.md](OCR_Blur_Improvement_Plan_2.md) | `ocr` real-blur v2 plan (blur miss audit, native-res `LFM3` + contextual thinking, two-signal empty-page gate; `Restormer` MIT ONNX deblurring behind Wave 1) |
-| [Counting_Improvement_Plan_3.md](Counting_Improvement_Plan_3.md) | `count_objects` v3 plan (post-C1: Frontier `M` on rounds 33/35, `neg_spotted_ball` part-fragmentation guard, disagreement-gated C3 look-alike crop check, 3-way `crowd_range`) |
-| [Caption_Improvement_Plan_2.md](Caption_Improvement_Plan_2.md) | `caption` v2 plan (`LFM3-VL-2B` ONNX, CLIP-routed prompts, `verify_objects`, `deep`, `ocr(lfm_read)` retirement gate); A1/A1b/A2/A5 screens run |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
@@ -58,3 +57,10 @@ Finished, superseded or parked. Older commits, VisionBench scripts and notes cit
 | [Query_Image_Improvement_Plan_3.md](archive/Query_Image_Improvement_Plan_3.md) | `Future_Ideas/` | `query_image` | Closed 2026-12-01: Q2-F `verify_presence` shipped; Q1, Q3, Q4a, Q4b failed; no open steps |
 | [Frontier_Gaps_Orchestration_Plan.md](archive/Frontier_Gaps_Orchestration_Plan.md) | `Future_Ideas/` | all lagging | Waves 0-1 done; superseded 2026-12-02 by Lagging_Tools_Improvement_Plan.md |
 | [Structured_Output_Plan.md](archive/Structured_Output_Plan.md) | `Future_Ideas/` | `detect_objects`, `count_objects`, `ocr` | Done 2026-12-05: image geometry and `object_names` shipped; typed schemas dropped; OCR block ids failed the owner's look |
+| [Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md) | `Future_Ideas/` | `ocr`, `count_objects`, `query_image`, `caption` | Done 2026-12-07: Wave 0A/0B, P2, CAP-1 V, CAP-3, CAP-4 shipped; OCR-2 confirmed, not shipped; every other screen failed or dropped. Holds the status table |
+| [OCR_TextVQA_Improvement_Plan_2.md](archive/OCR_TextVQA_Improvement_Plan_2.md) | `Future_Ideas/` | `ocr` | Closed 2026-12-07: OT0 shipped; OT1, OT2 failed |
+| [OCR_Blur_Improvement_Plan_2.md](archive/OCR_Blur_Improvement_Plan_2.md) | `Future_Ideas/` | `ocr` | Closed 2026-12-07: OB1, OB2, OB3 (Restormer) failed; heavy blur open |
+| [Counting_Improvement_Plan_3.md](archive/Counting_Improvement_Plan_3.md) | `Future_Ideas/` | `count_objects` | Closed 2026-12-07: C-M done, C3 shipped; C-Part stopped, C-Crowd dropped, C5 parked |
+| [Caption_Improvement_Plan_2.md](archive/Caption_Improvement_Plan_2.md) | `Future_Ideas/` | `caption` | Closed 2026-12-07: A1, A2, A5 failed; A3 shipped (`verify_objects`); A4 never run |
+| [C1_LFM3_Count_Handoff.md](archive/C1_LFM3_Count_Handoff.md) | `Future_Ideas/` | `count_objects` | Run; C1 shipped 2026-11-27 |
+| [Wave1_Peer_Review_Package.md](archive/Wave1_Peer_Review_Package.md) | `Future_Ideas/` | lagging tools | Step #3 done 2026-11-29: OT0, C3 shipped; C-Crowd dropped |
