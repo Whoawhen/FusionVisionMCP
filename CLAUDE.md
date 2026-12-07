@@ -597,12 +597,12 @@ checkout needs in order to run or be tested. Its layout is described in `D:\AI-D
 cleanup that is still in progress is in `D:\AI-Data\Storage-Plan-2-20261205.md`.
 
 - **`.venv-cuda` was deleted.** It was the CUDA build that VisionBench uses for GPU phases. Its exact package list
-  is in `D:\AI-Data\venv-freezes\MCP__FusionVisionMCP__.venv-cuda.txt`. To rebuild it:
+  is in `D:\AI-Data\Archive\venv-freezes\MCP__FusionVisionMCP__.venv-cuda.txt`. To rebuild it:
   `UV_PROJECT_ENVIRONMENT=.venv-cuda uv sync --frozen --extra cu130 --extra ocr-specialist --extra iqa`. VS Code's
   Python extension had auto-selected it as this workspace's interpreter, so if a terminal still has
   `.venv-cuda\Scripts` on its PATH, select `.venv` again.
 - **The `FusionVisionMCP-v0.8.1-dev` worktree is archived.** That September worktree's link to git was already
-  broken. Everything in it except its venv and caches is in `D:\AI-Data\FusionVisionMCP\v0.8.1-dev`.
+  broken. Everything in it except its venv and caches is in `D:\AI-Data\Archive\FusionVisionMCP\v0.8.1-dev`.
 - **VisionBench data.** Moved benchmark folders are at
   `D:\AI-Data\VisionBench\<checkout>\<same relative path>` and listed in
   `D:\AI-Data\VisionBench\ARCHIVE_INDEX.csv`. Each emptied folder holds a `MOVED_TO.txt`. To use one, copy it
