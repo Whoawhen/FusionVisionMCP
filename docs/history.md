@@ -812,6 +812,43 @@ a larger, reported-only 768x192 crop (1.9 GB, 3.3 s); the code was fixed to read
 (run 1 kept as `wave2_ocr3_stage0_run1_peak_after_768.json`). No screen was run, so there is no accuracy figure.
 Weights and the ONNX files are in VisionBench `scratch/restormer/` (untracked).
 
+## Wave 2 (Lagging_Tools): `query_image` VQA-4, a new VLM, fails Stage 0 (2026-12-06)
+
+VQA-4 asked whether a non-Chinese VLM could replace LFM2.5-VL in `query_image` (6.7 points behind Sonnet 5.5 on r29).
+Stage 0 (VisionBench `wave2_vqa4_stage0.py`, rules `e0a5dcd`) is Q4b's speed/memory test plus the plan's yes/no format
+check ("Is there a giraffe in this image?" must start yes/no): median <= 8.0 s on 20 probe questions, peak <= 8.5 GB,
+0 errors, 0 format failures. Granite Vision 5.0-4B (official IBM GGUF, Apache-2.0) came closest: Q4_K_M at 768 px
+7.8 s but 2 format failures (it answers "There is no giraffe..."), Q8_0 at 768 px clean but 11.5 s; peak 5.6 GB.
+Granite Vision 3.2-2B, the plan's named model, was about 3x too slow (22.8 s on 4 items; the rest not run). Phi-4-
+multimodal's ONNX release is CUDA-only. No accuracy figure exists for either Granite.
+
+## Wave 2 (Lagging_Tools) screens on existing images: VQA-4a, K3, VQA-5 and OCR-3 fail (2026-12-07)
+
+Three screens of the Wave 2 options, on images already seen, rules committed before each run (VisionBench):
+
+- **VQA-4a** (`wave2_vqa4a_screen.py`, rules `49eea05`): Granite Vision 5.0-4B Q4_K_M at 768 px with one instruction
+  appended, "Begin with Yes or No if the question is a yes/no question." The format failures went 2 -> 0, but the
+  median rose 7.8 -> 9.15 s (bar 8.0) and the instruction leaked: 10 of the 20 probe questions, all What-questions,
+  got a bare "Yes" or "No" ("What product name is written ...?" -> "Yes"). VQA-4 is closed.
+- **K3 with LFM3** (`wave2_k3_lfm3_screen.py`, rules `66d1a78`): LFM3-VL-2B (q8, 512 image tokens, thinking off)
+  asked `measure_framing`'s two Moondream2 questions verbatim. Subject naming, boxed by the shipped Florence-2 rule on
+  K1 confirm + box2: IoU>=0.5 on 74.1% of 185 subject photos vs 84.3%, -10.3 (CI -16.2 to -4.9; bar > -5); faster
+  (2.5 s vs 9.4 s). Busy background: 42.3% agreement with the owner's calls on K1's 52 confirm photos (bar 69.2%); it
+  answered "no" on all 77. Like LFM2.5 in K3, it does not answer the busy question at all. Moondream2 stays.
+- **VQA-5** (`wave2_vqa5_screen.py`): a DINOv2-base probe with the shipped recipe had already been trained and scored in
+  round 10 (`dinov2-base-clspmean__r7__std`), so the screen read those results rather than retrain: AUC on the 94
+  unseen images 0.737 vs DINOv2-large's 0.810 (bar within 0.02), round 10 specificity 69.7% vs 84.1%. Fails both.
+- **OCR-3** (`wave2_ocr3_screen.py`, rules `f4547db`, result `e172d13`): Restormer's single-image defocus model (ONNX,
+  CPU) on every PP-OCR detection band, padded by half a line height, then re-read by PP-OCRv6 at the 0.75 floor; a line
+  of 3+ normalised characters not already read is appended after the shipped first + sharpened reading (no LFM). On the
+  342 deciding pages: 21.9 -> 22.7% of key phrases, +0.8 (CI 0.3 to 1.4; bar +5.0 with CI above 0). Per set: pool_tune
+  +1.6 (its heavy-blur pages +0.0), ladder_g3 +0.8, ladder_motion15 +0.7. It costs ~41 s a page (3-7 s per band;
+  median +14.5 s, p90 +56 s). Run order (`8b3e290`): p11_blur and the text-free controls only after a pass, so neither
+  ran. Learned deblurring on the bands adds a few lines, not readings of heavy blur.
+
+Two archived folders were copied back from D: for these runs (`VisionBench-labels/scratch/composition_images`,
+`VisionBench/scratch/ocr_gate0`); the D: copies remain.
+
 ## Structured outputs: image geometry and several names per `detect_objects` call (2026-12-05)
 
 An external spec asked for summaries, relation predicates and wrapped JSON on every tool; reviewed against `src/`,

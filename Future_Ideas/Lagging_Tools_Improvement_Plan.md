@@ -225,6 +225,32 @@ solidity (the pixel-centre hull reads a thin rod as 1.12; nan stays). `CAP-0` mo
   states. Either way one text-band crop uses the whole 1.5 s budget, and a 768x192 band takes 3.3 s and 1.9 GB, so a
   blurred page with several bands would cost several seconds. Closed unless the user waives S2.
 
+- **`VQA-4` fails Stage 0** (VisionBench `wave2_vqa4_stage0.py`, rules `e0a5dcd`, result `ffa92d8`; llama.cpp CPU,
+  18 threads, Q4b's harness). Granite Vision 5.0-4B (IBM's 2026-12-01 release, added to the plan's 3.2-2B): Q4_K_M@768
+  median 7.8 s (bar 8.0) but 2 of 20 yes/no answers start "There is no giraffe..." instead of "No" (bar 0); Q8_0@768
+  format clean but 11.5 s; @1024 10.9 / 16.0 s; peak 5.6 GB (bar 8.5). Granite Vision 3.2-2B: 22.8 s median on the 4
+  items run before a print-encoding crash (16-27 s in the memory run, peak 4.3 GB); its other arms were not run, as
+  every one is slower. Phi-4-multimodal: only a CUDA ONNX build exists, not runnable on CPU. **No accuracy screen.**
+  The nearest miss is Granite 5.0-4B Q4_K_M@768 on answer format only.
+
+**Wave 2 screens on existing images (user's go-ahead 2026-12-06/07, Opus 5.5).** Rules committed before each run; a
+pass would only have earned a fresh confirm round.
+- **`VQA-4a` fails; `VQA-4` is closed** (`wave2_vqa4a_screen.py`, rules `49eea05`, result `d8a4237`). Granite 5.0-4B
+  Q4_K_M@768 with "Begin with Yes or No if the question is a yes/no question." appended: 0 format failures (was 2),
+  but median 9.15 s (bar 8.0, was 7.8) and it then answered 10 of 20 What-questions with a bare "Yes" or "No". Step b
+  (240 r29 questions) not run.
+- **`K3` (LFM3 for `measure_framing`) fails both parts** (`wave2_k3_lfm3_screen.py`, rules `66d1a78`, result `7698d7a`).
+  Subject: IoU>=0.5 74.1% vs Moondream2's 84.3% on 185 subject photos (K1 confirm + box2), -10.3 (CI -16.2 to -4.9,
+  bar > -5), 26 broken / 7 fixed; 2.5 s vs 9.4 s. Busy: 42.3% agreement on the 52 confirm photos (bar 69.2%), "no" on
+  all 77. Moondream2 stays.
+- **`VQA-5` (DINOv2-base defect probe) fails on existing results** (`wave2_vqa5_screen.py`, `ce83501`): round 10 had
+  already trained the shipped recipe on base (`dinov2-base-clspmean__r7__std`). Unseen-94 AUC 0.737 vs large 0.810
+  (bar >= 0.790); round 10 specificity 69.7% vs 84.1%. Nothing re-run. DINOv2-large stays.
+- **`OCR-3` (Restormer defocus deblur on text bands) fails the screen** (`wave2_ocr3_screen.py`, rules `f4547db`,
+  run order `8b3e290`, result `e172d13`). On the 342 deciding pages (pool_tune, ladder_g3, ladder_motion15), on top of
+  the shipped first + sharpened reading: +0.8 (21.9 -> 22.7%, CI 0.3 to 1.4; bar +5.0); pool_tune heavy +0.0.
+  ~41 s per page (median +14.5 s added, p90 +56 s). p11_blur and the controls not run. Heavy blur stays open.
+
 **Needed the user's confirmation (answered above):**
 - **Decision 3 vs the standing model-origin rule.** The standing rule (2026-10-08, amended 2026-10-21/23) allows
   PP-OCRv6 engine tuning once it is judged unreplaceable, but still bars Grounding DINO threshold sweeps and
