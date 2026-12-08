@@ -41,6 +41,12 @@ file, "What good means").
   follow pictures rather than text, and it misses columns the owner saw. A retry needs zoning built from the OCR
   boxes themselves (text-only geometry), not the ink-based column splitter, and a fresh look. Source:
   [archive/Structured_Output_Plan.md](archive/Structured_Output_Plan.md) step 4; VisionBench `ocr_blocks_review.py`.
+  **That retry failed too (2026-12-07).** Lines, paragraphs and columns were grouped from the OCR boxes alone and
+  judged on the same 43 pages: 16 b of 36 multi-group cards (limit 3), 1 b of 7 for the rest (limit 1). It passed
+  every column fixture but did worse than the ink zones on real pages. Both kinds of geometry fail on photos,
+  screenshots and flat graphics. Another rule set is unlikely to differ; it would need a layout model, which means a
+  new model. Source: [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md) step 5; VisionBench
+  `ocr_groups_review.py`, `text_groups_5a.py`.
 - **Heavy blur** (Sonnet 84.4%, Opus 96.2% vs 62.2% on real blur). Every preprocessing arm gave about +0, and the one
   learned deblurrer shortlisted, Restormer (MIT, MBZUAI + Google), failed: +0.8 on 342 pages at ~41 s a page, heavy
   pages +0.0 (OCR-3, 2026-12-07). No candidate in hand; another restorer is unlikely to differ. Sources:
@@ -51,7 +57,10 @@ file, "What good means").
 - **Flat 6+ counts and vector charts**, the largest measured gap left (40.0% vs Sonnet's 88.9%; charts 51.5% vs
   94.1%; round 35). LFM3 at 1024 tokens moved neither (CNT-1); CNT-0 split the misses into LFM3 undercounts (12),
   overcounts (13), one full-frame box (4) and the filters (4). A next attempt needs a different kind of method
-  (for example counting chart marks from geometry) rather than another LFM3 setting. Source:
+  (for example counting chart marks from geometry) rather than another LFM3 setting. Counting marks by colour
+  regions failed its ceiling check (2026-12-07: 4 of 38 misses fixed even with an oracle colour, 44 broken): marks of
+  one class differ in colour or touch, and Commons chart renders are not pixel-flat. A retry needs a different
+  definition of "one mark". Source: [archive/Chart_Counter_Plan.md](archive/Chart_Counter_Plan.md). Source:
   [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md), Wave 0B and Wave 1 sprint 1.
 - **Photo absent look-alikes**, narrowed by C3 (2026-11-29) and P2 (2026-12-04: 72.9% counted 0 on fresh round 40).
 - **Falcon Perception** for crowds stays parked: it needs Triton and CUDA `flex_attention`, which don't run on
@@ -105,7 +114,8 @@ lost on held objects in `spatial_relations`. No candidate is in hand. Source:
 
 From the scoreboard's "Candidate additions" ([frontier_capability_gaps.md](frontier_capability_gaps.md); numbers
 are its rows): 1 tables and document layout (RapidOCR's table and layout packages, Chinese-origin, so this needs
-another route), 3 image diff (no new model), 4 chart to data table (DePlot), 5 UI element detection (OmniParser's
+another route), 3 image diff (a per-pixel version failed its screen 2026-12-07: compression and resizes look
+like edits at every threshold; a retry needs a structural comparison, see docs/history.md), 4 chart to data table (DePlot), 5 UI element detection (OmniParser's
 detector is AGPL), 7 handwriting OCR (needs handwriting test images), 8 multilingual OCR (PP-OCR's multilingual
 recognisers are barred; waiting on round 6's language tags), 9 depth (Depth Anything V2 is ByteDance/HKU, so
 barred; needs a non-Chinese model).

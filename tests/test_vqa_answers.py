@@ -213,7 +213,13 @@ def test_overturned_yes_reports_consistency_of_the_answer_given(tmp_path: Any, m
         "_verify_presence",
         lambda app, image, q, a: {"answer": "No, there is no cat.", "presence": {"verified": False}},
     )
-    monkeypatch.setattr(vqa, "vqa_answers", lambda *a, **k: ["Yes, there is a cat."])
+
+    def fake_answers(*a: Any, context: list[dict[str, Any]] | None = None, **k: Any) -> list[str]:
+        if context is not None:  # as the real `vqa_answers` does: one record per image
+            context[:] = [{"route": "question_only", "model": "LFM2.5-VL-3B"}]
+        return ["Yes, there is a cat."]
+
+    monkeypatch.setattr(vqa, "vqa_answers", fake_answers)
     query = _query_image_tool(_app(_Answerer()), monkeypatch)
     out = query(
         _png(tmp_path), "Is there a cat?", check_consistency=True, verify_presence=True, structured_analysis=False
@@ -418,3 +424,102 @@ def test_anchor_already_in_the_head_adds_nothing() -> None:
 def test_question_anchors() -> None:
     assert analysis.question_anchors(_ARTIKEL) == ["s name is the subject of", "person", "subject", "Artikel", "Tages"]
     assert analysis.question_anchors("What colour is it?") == ["colour"]
+
+
+# --- include_context (Output_And_Ingestion_Plan step 2): what is reported is exactly what the prompt carried. ---
+
+_IMAGES = [Image.new("RGB", (8, 8)), Image.new("RGB", (8, 8))]
+
+
+def _quoted_in(prompt: str) -> str:
+    """The OCR text a routed prompt quotes, "" for the no-text form (the inverse of `lfm_vqa_prompt`)."""
+    if prompt.startswith("An OCR pass found no readable text"):
+        return ""
+    start = prompt.index('"') + 1
+    return prompt[start : prompt.index('"\n', start)]
+
+
+@pytest.mark.parametrize(
+    ("question", "reading", "excerpted"),
+    [
+        ("What does the sign say?", "OPEN\n 24 HOURS \n", False),
+        ("What brand name is printed on it?", " \n", False),  # empty reading
+        ("What does the label say?", "x", False),  # one character: treated as no text
+        ("What does the sign say?", "東京", False),  # short CJK noise from the English engine
+        ("What is the price of the Zanzibar tea?", " ".join(f"w{i}" for i in range(400)) + " Zanzibar tea 4.50", True),
+    ],
+    ids=["routed", "empty", "one-char", "cjk-noise", "excerpted"],
+)
+def test_context_reports_the_exact_quoted_text(
+    monkeypatch: pytest.MonkeyPatch, question: str, reading: str, excerpted: bool
+) -> None:
+    monkeypatch.setattr(analysis, "ocr_pages", lambda *a, **k: [{"text": reading}])
+    answerer = _Answerer()
+    app = cast(
+        AppContext,
+        SimpleNamespace(answerer=answerer, vqa=_Moondream(), ocr_engine=SimpleNamespace(sharpened_pass=True)),
+    )
+    used: list[dict[str, Any]] = []
+    answers = vqa_answers(app, _IMAGES[:1], question, context=used)
+    assert answers == [f"lfm:{answerer.prompts[0]}"]
+    (ctx,) = used
+    assert ctx["route"] == "ocr_text" and ctx["model"] == "LFM2.5-VL-3B"
+    assert ctx["ocr"]["text"] == _quoted_in(answerer.prompts[0])
+    assert ctx["ocr"]["excerpted"] is excerpted
+    if excerpted:
+        assert " / ... / " in ctx["ocr"]["text"] and "Zanzibar" in ctx["ocr"]["text"]
+    assert ctx["ocr"]["words"] == len([w for w in ctx["ocr"]["text"].split() if w not in {"/", "..."}])
+
+
+def test_context_does_not_change_prompts_or_answers(ocr_calls: list[int]) -> None:
+    for question in ["What does the sign say?", "What animal is this?", "Is it raining?"]:
+        plain, traced = _Answerer(check_replies=["No."] * 2), _Answerer(check_replies=["No."] * 2)
+        a = vqa_answers(_app(plain), _IMAGES, question)
+        b = vqa_answers(_app(traced), _IMAGES, question, context=[])
+        assert a == b and plain.prompts == traced.prompts
+
+
+def test_context_presence_check_route() -> None:
+    answerer = _Answerer(check_replies=["No.", "Yes, there is."])
+    used: list[dict[str, Any]] = []
+    vqa_answers(_app(answerer), _IMAGES, "What animal is on the sofa?", context=used)
+    assert [u["route"] for u in used] == ["presence_check"] * 2
+    assert [u["presence_check"] for u in used] == [
+        {"reply": "No.", "said_absent": True},
+        {"reply": "Yes, there is.", "said_absent": False},
+    ]
+
+
+def test_context_question_only_and_no_presence_check() -> None:
+    used: list[dict[str, Any]] = []
+    vqa_answers(_app(_Answerer()), _IMAGES, "What animal is on the sofa?", presence_check=False, context=used)
+    assert used == [{"route": "question_only", "model": "LFM2.5-VL-3B"}] * 2
+
+
+def test_context_on_moondream_fallback_describes_moondream(ocr_calls: list[int]) -> None:
+    used: list[dict[str, Any]] = [{"stale": True}]
+    answers = vqa_answers(_app(_Answerer(fail=OSError("gone"))), _IMAGES, "What does the sign say?", context=used)
+    assert answers == ["moondream:What does the sign say?"] * 2
+    assert used == [{"route": "question_only", "model": "Moondream2", "fallback": True}] * 2
+
+
+def test_context_without_an_answerer_is_moondream_but_not_a_fallback(ocr_calls: list[int]) -> None:
+    used: list[dict[str, Any]] = []
+    vqa_answers(_app(None), _IMAGES, "What colour is the car?", context=used)
+    assert used == [{"route": "question_only", "model": "Moondream2"}] * 2
+
+
+def test_answer_metadata_quotes_lfm_figures_only_for_lfm() -> None:
+    from fusion_vision_mcp.analysis import VQA_MOONDREAM_NOTE, answer_metadata, answer_reliability
+
+    q, a = "What does the sign say?", "There is no sign."
+    lfm = {"route": "ocr_text", "model": "LFM2.5-VL-3B"}
+    assert answer_metadata(q, a, lfm) == answer_reliability(q, a)
+    assert answer_metadata(q, a, None) == answer_reliability(q, a)
+    assert "93.0" in answer_reliability(q, a)["note"]
+
+    fell_back = answer_metadata(q, a, {"route": "question_only", "model": "Moondream2", "fallback": True})
+    assert fell_back == {"kind": "text", "model": "Moondream2", "fallback": True, "note": VQA_MOONDREAM_NOTE}
+    configured = answer_metadata(q, a, {"route": "question_only", "model": "Moondream2"})
+    assert configured == {"kind": "text", "model": "Moondream2", "note": VQA_MOONDREAM_NOTE}
+    assert "kind_reliability" not in fell_back and "93.0" not in VQA_MOONDREAM_NOTE

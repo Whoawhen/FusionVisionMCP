@@ -822,6 +822,339 @@ check ("Is there a giraffe in this image?" must start yes/no): median <= 8.0 s o
 Granite Vision 3.2-2B, the plan's named model, was about 3x too slow (22.8 s on 4 items; the rest not run). Phi-4-
 multimodal's ONNX release is CUDA-only. No accuracy figure exists for either Granite.
 
+## `diff_images` fails its screen: pixel thresholds cannot tell an edit from compression (2026-12-07)
+
+Step 17 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The plan's review
+required a measured screen before this new tool could ship, because its `noise_floor` and minimum region size are new
+thresholds.
+
+**How the tool worked.** A pixel counted as changed when a channel differed by more than `noise_floor`. Changed
+pixels were closed (3 px) into regions, and regions under a share of the frame were dropped.
+
+**The screen** (VisionBench `diff_images_screen.py`, rules `dcc210d`, result `b993ce6`):
+- **Bases:** 60 images, 40 generalist (`mixed_round34`) and 20 flat (`flat_round35`).
+- **Negatives:** JPEG re-saves at quality 95, 85 and 75; a half-size resize; an identical PNG.
+- **Positives:** a solid patch, the text "SALE 50%", and a +40 brightening, each saved as JPEG 85.
+- **Arms:** 6 noise floors x 3 minimum region shares.
+- **Pass rule:** at most 5% false alarms on each negative kind; found on at least 90% for patch and text and 70%
+  for brightening.
+
+**No arm passed.** Wherever edits were found, compression alone raised regions:
+- At floor 32 / share 0.0005: patches 95% found, text 63%, brightening 67%. But JPEG false alarms were 37-47%, and
+  resizes 92%.
+- At floor 48 / share 0.002: JPEG false alarms 5-8%, but resizes 42%, text 23% and brightening 5%.
+
+The identical PNG never alarmed. Raising the floor removes the subtle edits before it removes the compression edges,
+and a resize differs everywhere.
+
+**Nothing shipped.** The module is kept as VisionBench `image_diff_17.py` (sha1 `aa67a451`), so the screen can be
+re-run. It is the screened code, except that one unused variable was renamed and one list annotated after the run
+(no behaviour change). A diff that holds up would need to compare at the scale of structure (blocks or features)
+rather than per pixel; that would be a new plan.
+
+## `structured_analysis`: boxes as fields, `image_size`, and generators' own metadata records (2026-12-07)
+
+Step 14 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md);
+`structured_analysis` is opt-in.
+- **Boxes as fields.** `Observation` and `Anomaly` gain optional `box` and `part`, left out when None. They are set
+  on the defect probe's observation and anomaly (the top crop), on the per-person part count (the person box) and
+  on the EasyOCR gibberish check (`part: "text"`). Each entry gains `image_size`. A caller no longer has to parse
+  coordinates out of prose.
+- **The metadata check reads more.** Besides the `Software` keyword list, it now flags:
+  - generator names in `Software`, matched as whole words (`flux`, `firefly`, `imagen`, `ideogram`, `recraft`,
+    `grok`, `gpt-image`, `dall·e`, `novelai`, `invokeai`, `leonardo.ai`);
+  - Automatic1111/Forge `parameters` chunks (`Steps:` with `Sampler:` or `CFG scale:`);
+  - ComfyUI `prompt` / `workflow` JSON graphs;
+  - InvokeAI metadata chunks;
+  - an XMP IPTC digital source type of `trainedAlgorithmicMedia` / `compositeWithTrainedAlgorithmicMedia`.
+
+  Each check needs something present; nothing is inferred from an absence.
+- **What it changes:** what `defect_status` flags. An image carrying one of these records is now "flagged for a
+  look", which is the purpose. It was not measured on a set: VisionBench's AI images were not read for metadata.
+- **Negative controls** in `tests/test_forensics.py`, all returning `[]`:
+  - ordinary `Software` tags: Photoshop, GIMP, Lightroom, a Pixel camera, iOS, Imagenomic, Windows Photo Viewer,
+    darktable, Snapseed, and "Fluxus Editor";
+  - a scanner's `parameters` chunk;
+  - a plain-text or non-ComfyUI JSON `prompt`;
+  - a camera's XMP `digitalCapture`;
+  - a `Comment` mentioning steps;
+  - an empty InvokeAI chunk.
+- **Not done:** reading C2PA manifests (JUMBF boxes). PIL does not put them in `image.info`, and parsing them would
+  need a new dependency.
+
+## `return_annotated`: readable boxes, a null path when nothing was boxed, old files pruned (2026-12-07)
+
+Step 16 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); this only
+changes the opt-in annotated image.
+- **A null path when nothing was boxed.** `_attach_annotated_images` sets `annotated_image_path: null` on such a
+  result. Before, the key was left out.
+- **`detect_objects`' description was wrong.** It said `return_annotated` turns the return into a dictionary. It
+  never did: each result gains the key.
+- **The drawing (`annotator.py`):**
+  - Line width and font size scale with the image's longest side. Before, every image got a 3 px line and Pillow's
+    10 px bitmap font.
+  - Each label reads `#i label (score)`.
+  - `detect_objects` draws its first box in cyan and the candidates in amber. Counted boxes are all cyan.
+  - A label sits above its box, or inside it when the box touches the top edge.
+- **Pruning:** `annotated_*.jpg` files older than 24 hours are deleted from `.fusion_vision_temp` whenever a new
+  image is saved. This is said in the description: a returned path lasts at least 24 hours.
+- **Tests:** `tests/test_annotator.py`.
+
+## `detect_objects(max_boxes=N)` (2026-12-07)
+
+Step 15 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); opt-in, and the
+default output is unchanged.
+- **What it does:** keeps the first N boxes in `bboxes`, `bboxes_norm`, `points`, `labels`, `scores` and `trust`. The
+  boxes already come best first. It adds `total_candidates` and `boxes_truncated`.
+- **What it leaves alone:** `count`, the detector's raw candidate count, stays as it was.
+- **Where it applies:** on every name with `object_names`, and before `return_annotated` draws, so the picture shows
+  the boxes returned.
+- **Validation:** `max_boxes` below 1 is refused when the arguments are checked.
+- **Tests:** `tests/test_detect_max_boxes.py`.
+
+## `measure_framing`: the reference looks for the caller's subject; `subject_source` and `framing_diff` (2026-12-07)
+
+Step 13 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+- **`compare_with` with `target_subject`.** The reference was measured with `""`, so Moondream2 named its own subject.
+  That loaded a model the caller had made unnecessary, and could box a different thing. The reference now looks for
+  the caller's subject too. If it is not found there, the reference auto-picks as before and says
+  `target_subject_not_found`. This changes a default output under the plan's exception for wrong values, and only
+  when both `target_subject` and `compare_with` are set.
+- **Additive fields:**
+  - `subject_source`: `caller`, `moondream_named`, or `dense_region_fallback`, which covers both the region pick when
+    nothing was named and the whole-frame rule.
+  - `subject_box_norm`.
+  - `target_subject` in the soft-failure shape.
+  - `framing_diff` (`analysis.framing_diff`, arithmetic on the two results) when both sides located a subject.
+- `tests/test_framing_compare.py` covers these.
+
+## `ocr(detail=true)` says which reading found each span; `dense_region_caption` gets `points` and `image_size` (2026-12-07)
+
+Step 12 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The additions
+are additive. The text `ocr` returns is unchanged.
+- **`analysis.ocr_pages`** tags each span with `source`: `ocr` (the first reading), `ocr_sharpened` (`_sharpened_extra`)
+  or `lfm` (already set). Each page carries `image_size`, and `rotated_degrees` (90 or 270, counter-clockwise) when
+  `_read_upright` read it turned. The turn now comes from `_read_upright_turn`; `_read_upright` keeps its signature for
+  VisionBench's direct callers. The `ocr` tool's `detail=true` returns these pages as they are.
+- **`dense_region_caption`** and batch `"dense_caption"` share `analysis.dense_regions`. It adds `points` (box
+  centres) and `image_size`, the last box-returning tool without them.
+- The unit tests that replaced `_read_upright` now replace `_read_upright_turn`.
+
+## `caption(structured=true)`, and `verify_objects` keeps SAM 3's boxes (2026-12-07)
+
+Step 11 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The default
+`caption` still returns `list[str]`, byte-identical. Every addition is opt-in and adds no model call.
+- **`structured=true`** returns one dict per page. Its fields come from `caption_parts_with_regions(meta=...)`:
+  - `caption`, the same text;
+  - `caption_model`, so the Florence-2 and Moondream2 fallbacks show;
+  - `image_type_detail`, CLIP's pick and its probability over the 24 types (`image_type_picks`);
+  - `visible_text_info`, words shown and left out by the text line (`visible_text_line`'s own cut, now
+    `_visible_text_parts`);
+  - with `region`: `crop_box` (`images.region_box`, the box `crop_region` crops) and the page's `image_size`.
+
+  The `verify_text` and `verify_objects` dicts carry the same fields.
+- **`verify_objects`** now returns `verified_object_boxes`: per verified noun, SAM 3's top box, its 0-1000 form, its
+  score and the candidate count, with `image_size`. With `region`, the boxes are moved into the page's pixels, so
+  they share `crop_box`'s coordinates.
+- The type probability is CLIP's softmax over the 24 types. It is not a calibrated chance of being right: the line
+  matched the labelled kind about 7 times in 10.
+- `tests/test_caption_structured.py` covers these. The default's text is unchanged.
+
+## `spatial_relations` names what it did not report, and gives scale-free gaps (2026-12-07)
+
+Step 10 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The new fields
+are additive.
+- **One locating step.** `analysis.locate_related` now serves both the tool and `query_image`'s spatial cross-check.
+  The cross-check used to call Grounding DINO directly, without `execute_detection`'s generic-name guard and adaptive
+  threshold. It now finds objects exactly as the tool does. That can change which box a `check_consistency` spatial
+  cross-check measures; the cross-check was never measured on its own.
+- **Names not reported.** `not_found` lists names with no box. `truncated_objects` lists names past the 12-object
+  ceiling, which are never asked. Before, both were dropped silently.
+- **Per object:** `score` (Grounding DINO's, on the box kept) and `box_norm` (0-1000).
+- **Per pair:** `gap_diagonal_share` and `embed_depth_diagonal_share`, pixels over the image diagonal.
+- **Pages:** `assessed_page` / `assessed_page_count` on a PDF of more than one page, which step 3 had missed.
+
+`tests/test_spatial_output.py` checks these, including that a 2x-scaled pair gives the same gap share.
+
+## `count_objects`: a count the crop check lowered says so; `vqa_estimate` always answers (2026-12-07)
+
+Step 7 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md), as amended in
+its review.
+- **When C3/P2's crop check drops a box**, `count` falls, but `count_agreement` still compared the count before and
+  `count_reliability` quoted C1's table for the new count. No table measured a count the crop check lowered. Now:
+  - `crop_check.boxes_dropped` says how many boxes it dropped;
+  - `count_agreement.note_after_crop_check` says what the agreement compares;
+  - `count_reliability` is absent, and `crop_check.count_reliability` says why (`CROP_CHECK_RELIABILITY_NOTE`).
+
+  `count_basis` keeps naming the count before the check, as documented. Three VisionBench parity scripts read it.
+
+  This is a default output changed under the plan's exception for wrong values. Counts and decisions are untouched:
+  the C3 and P2 replays still pass.
+- **`vqa_estimate=true` was attached only beside a rosette outline** (`separable: "no"` and `by_radial > 1`), so most
+  requests silently returned nothing. It now attaches `estimates.vqa` to every result. Not done, by the review: an
+  `estimates.outline` from `by_distance`. That number was never validated as a count, and `silhouette` already reports
+  it.
+
+## `caption(verify_text=true)`: `ocr` key, and the consensus the warning is about (2026-12-07)
+
+Step 9 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); an opt-in output.
+- **`text_consensus.florence_ocr` is now `ocr`.** Since Wave 1 CAP-1 (2026-12-04) the span text comes from the `ocr`
+  engine, not Florence-2. No VisionBench script reads either key (its `florence_ocr` hits are arm names), so it was
+  renamed, not duplicated.
+- **`text_consensus` agrees with `caption_text_warning`.** The warning checked every quote, but `text_consensus` was
+  always the first match. So a caption whose first quote agreed and whose second differed reported a warning beside
+  an agreeing consensus and no correction. `text_consensus` is now the first quote that differs, else the first match.
+  The new `text_matches` lists every match. Nothing about which quotes warn or get corrected changed.
+- Left as it was: a difference in case alone raises the warning but counts as `agreeing_sources: 2` (they compare
+  differently). Pinned in `tests/test_ocr_fusion.py`, not changed: changing it would change the warning.
+
+## `query_image` says when Moondream2 answered; batch `"query"` matches `query_image` (2026-12-07)
+
+Step 6 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). Both are default
+outputs changed under the plan's exception for wrong values.
+- **Moondream2's answers quoted LFM's figures.** When `--vqa-model moondream` is set, or LFM2.5-VL fails to load
+  (`OSError`, `ImportError`, `MemoryError`), Moondream2 answers without the OCR reading or the presence check. Those
+  answers still carried `kind_reliability` and the 93.0% "there is none" note, both measured on LFM2.5-VL (round 32).
+  Now such an answer carries `kind`, `model: "Moondream2"`, `fallback: true` when LFM failed, and
+  `VQA_MOONDREAM_NOTE` in place of the figures (`analysis.answer_metadata`). No figure is given for Moondream2: none
+  was measured on this path. `include_context`'s record gains the same `fallback`. LFM answers are unchanged.
+- **Batch `"query"` returned plain strings.** It now returns `query_image`'s default per-image dict, the last
+  operation Wave 0A had not brought in line. No VisionBench script reads it. `tests/test_batch_parity.py` covers both
+  paths.
+
+## Tool results are valid JSON: `null`, not `NaN` (2026-12-07)
+
+This was step 8 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+`geometry` returns `nan` for values it could not measure. Examples:
+- a relation between empty masks;
+- the lobe strength of a convex or elongated outline;
+- the thirds offsets when there is no box.
+
+The MCP SDK encodes results with `pydantic_core.to_json`, which writes a bare `NaN` / `Infinity`. That is not JSON,
+so a strict client could not parse the whole reply. It reached `spatial_relations`, `count_objects`' `silhouette` and
+`measure_framing`.
+
+**Every tool result now passes through `jsonsafe.finite_json` once, on the way out.** `tools.register_all` wraps each
+tool, so a new tool gets this without extra code. Any non-finite float becomes `null`; nothing else changes.
+- Inside the server, `nan` stays. The `isnan` / `isfinite` guards in `geometry` and `analysis._separability` depend
+  on it.
+- This changes a default output under the plan's exception for wrong values. Only the unmeasurable values change.
+- The tool listing is byte-identical. `tests/test_jsonsafe.py` checks the listing, `geometry`'s unmeasurable cases,
+  and a tool called through the real MCP call path.
+- The ten VisionBench scripts that read these keys import `geometry` / `analysis` directly, below the wrapper, so
+  they still see `nan`.
+
+## OCR groups built from the OCR boxes fail the owner's screen (2026-12-07)
+
+This was step 5a of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md): the
+retry of the failed 12-05 block ids, this time with no image pixels. Each `ocr` span's box was grouped into lines,
+lines into paragraphs, and paragraphs into columns where 2 or more stacks of 3+ lines stand side by side. Paragraphs
+were numbered in a proposed reading order.
+
+It was judged on the same 43 pages as 12-05 (VisionBench `ocr_groups_review.py`, rules `61839a3`, result `e699520`):
+- **16 b of 36 cards with 2+ groups**, against a limit of 3;
+- 1 b of 7 for the rest, against a limit of 1.
+
+Every layout fixture passed: 2 / 2 / 3 columns, and none on the paragraphs. But on real pages it did worse than the
+ink zones it was meant to replace.
+
+Nothing shipped. The module moved to VisionBench (`text_groups_5a.py`), and the fresh-page confirm (5b) does not run.
+
+## `measure_framing` and `compare_with` say which PDF page they used (2026-12-07)
+
+This was step 3 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). Two tools
+quietly use one page of a multi-page PDF:
+- `measure_framing` assesses the first page it gets;
+- `compare_with` compares against the reference's page 1.
+
+They now say which page:
+- `measure_framing` adds `assessed_page` and `assessed_page_count`, on both sides of its comparison.
+- Each `score_aesthetics(compare_with=...)` entry adds `reference_page` and `reference_page_count`.
+
+How it works:
+- `get_images` tags each rendered PDF page with its number and the page count in `Image.info`.
+- `images.page_scope` turns those tags into the fields, and only for PDFs of more than one page, so single images
+  and one-page PDFs are unchanged.
+
+The fields are named differently from the draft's `pages_assessed: [1]`: a single page number reads more plainly, and
+with step 1's `pages` the assessed page can be any page.
+
+Tests:
+- 2 new unit tests in `tests/test_images.py`.
+- 2 wire tests in `tests/test_server.py`, using a 2-page PDF made from `sample.jpg`, with `pages=[2]` on
+  `measure_framing`.
+
+## `query_image(include_context=true)`: what the answering model was given, per answer (2026-12-07)
+
+Step 2 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+
+The problem: a text or name question gets the `ocr` reading in its prompt, but the result never said what that
+reading was. So a quoted name could not be told apart from a made-up one.
+
+Now an opt-in `include_context` adds `context_used`:
+- `route`: `ocr_text`, `presence_check` or `question_only`.
+- `ocr.text`: the exact quoted excerpt, `""` for the "no readable text" prompt.
+- `ocr.words` and `ocr.excerpted`.
+- `presence_check.reply` and `said_absent`.
+- `model`.
+
+`vqa_answers` fills it through an optional `context` list, only for the path that produced the answers. On the
+Moondream2 fallback it reports `question_only`, because that path gets no OCR.
+
+Checks:
+- `lfm_vqa_prompt` now builds on `vqa_ocr_quote`, the function that also gives `ocr.text`. VisionBench
+  `vqa_v8_src_parity.py` still finds 1,712 of 1,712 routed prompts identical.
+- New tests in `tests/test_vqa_answers.py` check that the reported text is the quoted text for routed, empty,
+  one-character, CJK-noise and excerpted readings. They also check that passing `context` changes no prompt or
+  answer, and that the presence-check and fallback records are right.
+- `tests/test_server.py::test_query_image_include_context_reports_the_ocr_route` checks the wire response, and that
+  the default response is the same without the field.
+- No accuracy gate: no prompt or answer changed.
+
+## Image loading: PDFs recognised by content, `pages=` on every tool, a 100 MB download cap (2026-12-07)
+
+This was step 1 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). It
+fixes three things in `images.get_images`:
+
+- **How a URL was recognised as a PDF.** Only an exact `Content-Type == "application/pdf"` counted. A response with no
+  Content-Type raised `KeyError`, and a PDF served as `application/pdf; charset=...` or `application/octet-stream`
+  went to Pillow and failed.
+  - Now the media type is parsed (parameters dropped), and a body starting with `%PDF-` is a PDF whatever the header
+    says.
+  - A local file is a PDF by its `.pdf` extension or by that signature.
+- **No way to process part of a PDF.** Every page of a PDF was rendered and processed; a 100-page PDF sent to
+  `caption` is about 25 minutes. Every tool that takes `src` now has `pages` (`params.Pages`, numbered from 1, in the
+  order given), and `batch_analyze_images` applies it to each source. A page out of range is an error that states the
+  page count, and a plain image accepts only `[1]`. **No page limit** was added, at the user's choice.
+- **No limit on downloads.** A URL body was read whole. It is now streamed and stops at `MAX_DOWNLOAD_BYTES` (100 MB),
+  a constant rather than the plan's CLI flag.
+
+Default output is unchanged. `tests/test_images.py` (16 tests, no network or models) checks that `sample.pdf` and
+`sample.jpg` load to the same pixels as pdfium and Pillow give directly, alongside the new cases. Every one of the 12
+tools lists `pages` in its schema. Render scale is still pdfium's default of 72 dpi; step 4 measures it.
+
+## Counting flat chart marks from colour regions fails its ceiling check (2026-12-07)
+
+The idea: count flat marks (bars, boxes, dots, slices, rays) as same-colour connected regions, taking the colour from
+LFM3's boxes, and replace C1's count when that gives 3 or more
+([Future_Ideas/archive/Chart_Counter_Plan.md](../Future_Ideas/archive/Chart_Counter_Plan.md)).
+
+Stage 0 was VisionBench `chart_geometry_stage0.py` (rules `4af5d8d`, result `df17026`), run on round 35's cached rows
+with no model calls. It used an oracle that picks, out of all LFM3 boxes, the colour candidate closest to the truth.
+
+- **Fixed: 4 of 38 target misses** (charts and flat 6+). The bar was 8.
+- **Broke: 44 items** that shipped had exact (36 of them not charts).
+- Charts exact stayed at 51.5%. Flat 6+ fell from 40.0 to 17.8%.
+
+Why it fails:
+
+- The shapes of one class are not always one colour. In the synthetic set each shape gets a random colour.
+- Marks touch each other. Logo rays join the disc.
+- Commons chart renders are not flat at pixel level: half the images hit the 32-colour cap.
+- Seven misses are shipped 0s, which the plan never raises.
+
+Closed at Stage 0. A retry needs a different definition of "one mark".
+
 ## Wave 2 (Lagging_Tools) screens on existing images: VQA-4a, K3, VQA-5 and OCR-3 fail (2026-12-07)
 
 Three screens of the Wave 2 options, on images already seen, rules committed before each run (VisionBench):

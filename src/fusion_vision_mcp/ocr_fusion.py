@@ -38,33 +38,36 @@ class SpecialistOCR(Protocol):
 
 @dataclass(frozen=True)
 class TextConsensus:
-    """Agreement between a token the caption quotes and Florence-2's OCR of the matching region.
+    """Agreement between a token the caption quotes and the `ocr` engine's reading of the matching span.
 
     Attributes:
         caption: The candidate token as quoted/written in the caption prose.
-        florence_ocr: The verbatim text transcribed by Florence-2's OCR head.
-        agreeing_sources: 2 when the caption and the OCR agree, else 1.
+        ocr: The verbatim text of the matching span (the `ocr` engine's first reading since Wave 1 CAP-1,
+            2026-12-04; the key was `florence_ocr` until 2026-12-07, from when Florence-2 read it).
+        agreeing_sources: 2 when the caption and the OCR agree (case ignored), else 1.
     """
 
     caption: str
-    florence_ocr: str
+    ocr: str
     agreeing_sources: int
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "caption": self.caption,
-            "florence_ocr": self.florence_ocr,
+            "ocr": self.ocr,
             "agreeing_sources": self.agreeing_sources,
         }
 
 
 def fuse_caption_ocr(caption: str, text_regions: list[dict[str, Any]]) -> dict[str, Any]:
-    """Check the text a caption quotes against Florence-2's OCR regions.
+    """Check the text a caption quotes against the `ocr` engine's spans.
 
     Returns a dict with:
         caption: Original caption prose (never overwritten).
         caption_text_warning: True if any quoted/embedded text differs from the OCR.
-        text_consensus: Primary TextConsensus dict (or None if no text was evaluated).
+        text_consensus: The first match that differs from the OCR when there is one (the one the warning is about),
+            else the first match; None if no quoted text matched a span.
+        text_matches: Every match, in caption order (since 2026-12-07).
         caption_corrected: Corrected copy of the caption with the OCR text substituted.
         text_regions: Raw OCR text regions with bounding boxes.
         corrections: List of Correction dicts for auditing changes.
@@ -74,6 +77,7 @@ def fuse_caption_ocr(caption: str, text_regions: list[dict[str, Any]]) -> dict[s
             "caption": caption,
             "caption_text_warning": False,
             "text_consensus": None,
+            "text_matches": [],
             "caption_corrected": caption,
             "text_regions": [],
             "corrections": [],
@@ -107,7 +111,7 @@ def fuse_caption_ocr(caption: str, text_regions: list[dict[str, Any]]) -> dict[s
         consensuses.append(
             TextConsensus(
                 caption=candidate,
-                florence_ocr=target_text,
+                ocr=target_text,
                 agreeing_sources=2 if candidate.lower() == target_text.lower() else 1,
             )
         )
@@ -124,12 +128,17 @@ def fuse_caption_ocr(caption: str, text_regions: list[dict[str, Any]]) -> dict[s
                 count=1,
             )
 
-    has_warning = any(c.caption != c.florence_ocr for c in consensuses)
+    differing = [c for c in consensuses if c.caption != c.ocr]
+    has_warning = bool(differing)
+    # The reported consensus is the one the warning is about (Output_And_Ingestion_Plan step 9): before 2026-12-07 it
+    # was always the first match, so a later mismatch raised the warning beside an agreeing consensus.
+    primary = differing[0] if differing else (consensuses[0] if consensuses else None)
 
     return {
         "caption": caption,
         "caption_text_warning": has_warning,
-        "text_consensus": consensuses[0].as_dict() if consensuses else None,
+        "text_consensus": primary.as_dict() if primary else None,
+        "text_matches": [c.as_dict() for c in consensuses],
         "caption_corrected": corrected,
         "text_regions": text_regions,
         "corrections": [c.as_dict() for c in corrections],

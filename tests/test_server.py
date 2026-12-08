@@ -854,6 +854,71 @@ async def test_query_image_default_returns_answer_and_reliability(
     assert results[0]["kind_reliability"] == {"pct": 81.9, "n": 171, "basis": "round 32"}
 
 
+def _two_page_pdf(tmp_path: Path) -> str:
+    """`sample.jpg` as both pages of a PDF, for the tools that use one page of a PDF (step 3's scope fields)."""
+    pdf = tmp_path / "two_pages.pdf"
+    with Image.open(SAMPLE_IMAGE_FILEPATH) as im:
+        rgb = im.convert("RGB")
+        rgb.save(pdf, format="PDF", save_all=True, append_images=[rgb])
+    return str(pdf)
+
+
+@pytest.mark.anyio
+async def test_measure_framing_says_which_pdf_page_it_assessed(
+    mcp_client_session: ClientSession, tmp_path: Path
+) -> None:
+    """On a PDF of more than one page `measure_framing` names the page it assessed; a single image gets no such key."""
+    pdf = _two_page_pdf(tmp_path)
+    res = await mcp_client_session.call_tool(
+        "measure_framing", arguments={"src": pdf, "target_subject": "flower", "pages": [2]}
+    )
+    assert not res.is_error
+    r = json.loads(cast(TextContent, res.content[0]).text)
+    assert (r["assessed_page"], r["assessed_page_count"]) == (2, 2)
+
+    res = await mcp_client_session.call_tool(
+        "measure_framing", arguments={"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "flower"}
+    )
+    r = json.loads(cast(TextContent, res.content[0]).text)
+    assert "assessed_page" not in r
+
+
+@pytest.mark.anyio
+async def test_score_aesthetics_names_the_reference_page(mcp_client_session: ClientSession, tmp_path: Path) -> None:
+    """`compare_with` uses the reference's first page; with a multi-page reference each entry says so."""
+    pdf = _two_page_pdf(tmp_path)
+    res = await mcp_client_session.call_tool(
+        "score_aesthetics", arguments={"src": SAMPLE_IMAGE_FILEPATH, "compare_with": pdf}
+    )
+    assert not res.is_error
+    entries = [json.loads(cast(TextContent, c).text) for c in res.content]
+    assert [(e["reference_page"], e["reference_page_count"]) for e in entries] == [(1, 2)]
+
+
+@pytest.mark.anyio
+async def test_query_image_include_context_reports_the_ocr_route(
+    mcp_client_session: ClientSession,
+) -> None:
+    """`include_context=true` on a text question over a text-free image reports the OCR route with no quoted text,
+    and the default response carries no `context_used` (Output_And_Ingestion_Plan step 2)."""
+    question = "What does the sign say?"
+    res = await mcp_client_session.call_tool(
+        "query_image", arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": question, "include_context": True}
+    )
+    (r,) = [json.loads(cast(TextContent, c).text) for c in res.content]
+    assert not res.is_error
+    assert r["context_used"]["route"] == "ocr_text"
+    assert r["context_used"]["ocr"] == {"text": "", "words": 0, "excerpted": False}
+    assert r["context_used"]["model"] == "LFM2.5-VL-3B"
+
+    res = await mcp_client_session.call_tool(
+        "query_image", arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": question}
+    )
+    (plain,) = [json.loads(cast(TextContent, c).text) for c in res.content]
+    assert "context_used" not in plain
+    assert {k: v for k, v in r.items() if k != "context_used"} == plain
+
+
 @pytest.mark.anyio
 async def test_query_image_verify_presence_checks_a_yes(
     mcp_client_session: ClientSession,

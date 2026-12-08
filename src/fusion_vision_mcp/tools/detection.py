@@ -1,6 +1,7 @@
 """Detection and measurement tools: `detect_objects`, `dense_region_caption`,
 `count_objects` and `spatial_relations`."""
 
+import math
 from typing import Annotated, Any, Final, Literal, cast
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -16,6 +17,8 @@ from fusion_vision_mcp.analysis import (
     add_box_trust,
     add_image_geometry,
     count_report,
+    dense_regions,
+    locate_related,
     vqa_count_estimate,
 )
 from fusion_vision_mcp.constants import (
@@ -25,14 +28,11 @@ from fusion_vision_mcp.constants import (
     MASK_DECODE_RESOLUTION,
 )
 from fusion_vision_mcp.detection_policy import execute_detection
-from fusion_vision_mcp.images import get_images
-from fusion_vision_mcp.params import ImagePath, ObjectName
+from fusion_vision_mcp.images import get_images, page_scope
+from fusion_vision_mcp.params import ImagePath, ObjectName, Pages
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.routing import choose_count_backend
 
-#: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
-#: n(n-1)/2, so an over-broad detection could otherwise return a huge payload.
-_MAX_RELATED_OBJECTS: Final[int] = 12
 #: Ceiling on names in one `detect_objects(object_names=...)` call.
 _MAX_DETECT_NAMES: Final[int] = 12
 
@@ -54,8 +54,27 @@ def _detect_names(object_name: str, object_names: list[str] | None) -> list[str]
     return names
 
 
-def _detect_one(app: AppContext, images: list[Any], object_name: str, return_annotated: bool) -> list[dict[str, Any]]:
-    """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, annotation."""
+#: `detect_objects`' index-aligned per-box fields, cut together by `max_boxes`.
+_PER_BOX_FIELDS: Final = ("bboxes", "bboxes_norm", "points", "labels", "scores", "trust")
+
+
+def _cap_boxes(result: dict[str, Any], max_boxes: int) -> None:
+    """Keep the first `max_boxes` boxes (they come best first) in every per-box field, in place, and say how many there
+    were (`total_candidates`, candidates and not an object count) and whether any were cut (`boxes_truncated`).
+    Output_And_Ingestion_Plan step 15."""
+    total = len(result.get("bboxes") or [])
+    for key in _PER_BOX_FIELDS:
+        values = result.get(key)
+        if isinstance(values, list) and len(values) == total:
+            result[key] = values[:max_boxes]
+    result["total_candidates"] = total
+    result["boxes_truncated"] = total > max_boxes
+
+
+def _detect_one(
+    app: AppContext, images: list[Any], object_name: str, return_annotated: bool, max_boxes: int | None = None
+) -> list[dict[str, Any]]:
+    """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, `max_boxes`, annotation."""
     results = execute_detection(
         app,
         images,
@@ -68,9 +87,23 @@ def _detect_one(app: AppContext, images: list[Any], object_name: str, return_ann
     for image, result in zip(images, results, strict=True):
         add_box_trust(result)
         add_image_geometry(image, result)
+        if max_boxes is not None:
+            _cap_boxes(result, max_boxes)
     if return_annotated:
-        _attach_annotated_images(images, results)
+        _attach_annotated_images(images, results, top_first=True)
     return results
+
+
+def _with_diagonal_shares(relation: dict[str, Any], diagonal: float) -> dict[str, Any]:
+    """`relation` plus `gap` and `embed_depth` as shares of the image diagonal (`*_diagonal_share`, the scale
+    `geometry.rule_of_thirds` uses), so 18 px reads the same on an icon and a photo. A non-finite value stays
+    non-finite (it leaves as `null`)."""
+    out = dict(relation)
+    for key in ("gap", "embed_depth"):
+        value = relation.get(key)
+        if isinstance(value, (int, float)) and diagonal > 0:
+            out[f"{key}_diagonal_share"] = round(float(value) / diagonal, 4) if math.isfinite(value) else float("nan")
+    return out
 
 
 def register(mcp: MCPServer) -> None:
@@ -96,6 +129,19 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = None,
+        max_boxes: Annotated[
+            int | None,
+            Field(
+                ge=1,
+                description=(
+                    "Keep only the first N boxes (they come best first) in every per-box field, and add "
+                    "`total_candidates` (how many boxes there were: candidates, not an object count) and "
+                    "`boxes_truncated`. For crowded scenes, where SAM 3 can return over 100 candidates. Only the "
+                    "first box is the one to trust either way. Default: every box."
+                ),
+            ),
+        ] = None,
+        pages: Pages = None,
     ) -> list[dict[str, Any]] | dict[str, Any]:
         """Locate a named object in an image, as scored bounding boxes and center points.
 
@@ -125,7 +171,7 @@ def register(mcp: MCPServer) -> None:
         their score: in crowded scenes it returns dozens (a pile of apples came back as
         163 boxes for 8 labelled), many of them parts, duplicates or a second guess at
         one object, so pooled over all boxes only about a quarter land on a labelled
-        instance. Use `count_objects` for "how many". If SAM 3 cannot
+        instance (`max_boxes=N` keeps the first N and reports `total_candidates`). Use `count_objects` for "how many". If SAM 3 cannot
         be loaded (it is gated on Hugging Face), this falls back to Grounding DINO
         at 0.35, and `detector` says which ran.
 
@@ -142,8 +188,9 @@ def register(mcp: MCPServer) -> None:
         to 41.9% of those 229 absent objects, and `count_objects` counted 29.7%.
         When presence matters, look yourself.
 
-        If `return_annotated` is true, the return value becomes a dictionary containing
-        the regular results plus an `annotated_image_path` key.
+        If `return_annotated` is true, each result also carries `annotated_image_path`: a local
+        JPEG with the boxes drawn (the first in cyan, candidates in amber, each labelled
+        `#i label (score)`), or null when nothing was boxed. Files are kept at least 24 hours.
 
         To look for several things in one image, pass `object_names` instead of
         `object_name`: the result is keyed by name, each value identical to a
@@ -168,22 +215,22 @@ def register(mcp: MCPServer) -> None:
         """
         app = ctx.request_context.lifespan_context
         names = _detect_names(object_name, object_names)
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             if object_names is None:
-                return _detect_one(app, images, names[0], return_annotated)
+                return _detect_one(app, images, names[0], return_annotated, max_boxes)
             # One name at a time over the same image list a single-name call gets, so each value is that call's
             # result; SAM 3's encode cache (the last image's pixels) makes names after the first cheap on one image.
-            return {name: _detect_one(app, images, name, return_annotated) for name in names}
+            return {name: _detect_one(app, images, name, return_annotated, max_boxes) for name in names}
 
     @mcp.tool()
-    def dense_region_caption(ctx: Context[AppContext], src: ImagePath) -> list[dict[str, Any]]:
+    def dense_region_caption(ctx: Context[AppContext], src: ImagePath, pages: Pages = None) -> list[dict[str, Any]]:
         """Caption every salient region of an image at once, with bounding boxes.
 
         Finds about 74% of labelled regions on its own, with loose boxes. Its labels are a hint, not
         identifications: use `detect_objects` for a named object.
 
         Use this to inventory an image without knowing in advance what is in it --
-        it returns `bboxes` and `labels` for each region it finds, discovering the
+        it returns `bboxes`, `labels`, `points` (box centres) and `image_size` for each region it finds, discovering the
         objects itself. That is the difference from `detect_objects`, which needs
         you to name the object you are looking for, and from `caption`, which
         describes the whole scene in prose with no coordinates.
@@ -194,8 +241,8 @@ def register(mcp: MCPServer) -> None:
         image contains, then `spatial_relations`, which segments each named
         object, when its exact extent matters.
         """
-        with get_images(src) as images:
-            return ctx.request_context.lifespan_context.florence2.dense_region_caption(images)
+        with get_images(src, pages) as images:
+            return dense_regions(ctx.request_context.lifespan_context, images)
 
     @mcp.tool()
     def count_objects(
@@ -228,10 +275,10 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true and the detector has collapsed overlapping instances (separable is "
-                    "'no'), also ask LFM2.5-VL 'how many <name> are in this image?' and attach its "
-                    "answer as estimates.vqa -- a judgment estimate, clearly marked, not a tally "
-                    "(Moondream2 answers if LFM cannot load). Off by default."
+                    "When true, also ask LFM2.5-VL 'how many <name> are in this image?' and attach its "
+                    "answer as estimates.vqa on every result -- a judgment estimate, clearly marked, not a "
+                    "tally (Moondream2 answers if LFM cannot load). Before 2026-12-07 it was attached only "
+                    "beside a rosette outline estimate. Off by default."
                 )
             ),
         ] = False,
@@ -303,6 +350,7 @@ def register(mcp: MCPServer) -> None:
         return_annotated: Annotated[
             bool, Field(description="If true, saves an annotated image with counting boxes and returns the file path.")
         ] = False,
+        pages: Pages = None,
     ) -> list[dict[str, Any]]:
         """Count how many instances of a named object an image contains.
 
@@ -464,8 +512,12 @@ def register(mcp: MCPServer) -> None:
         don't judge". `count` is never overwritten; `estimates.outline` is the
         number the outline supports, with a `basis` string saying so. Set
         `vqa_estimate=true` to also ask LFM2.5-VL "how many <name> are in this
-        image?" and attach its answer as `estimates.vqa`, marked as a judgment estimate rather than a
-        tally.
+        image?" and attach its answer as `estimates.vqa` on every result, marked as a judgment estimate
+        rather than a tally.
+
+        When the crop check lowered a count, `crop_check` says how many boxes it dropped,
+        `count_agreement` notes that it compares the count before, and `count_reliability` is
+        absent (no exact rate was measured for such a count).
 
         Every result also reports `semantic_ambiguity` (bool) and
         `count_semantics` ("measured_tally", "minimum_visible_instances", or
@@ -482,7 +534,7 @@ def register(mcp: MCPServer) -> None:
         specific noun that genuinely fills the frame is counted unfiltered.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             backend_pref: Literal["florence2", "auto"] = "florence2" if clip_art else "auto"
             results = execute_detection(
                 app,
@@ -524,11 +576,12 @@ def register(mcp: MCPServer) -> None:
                 # as an actionable estimate instead of only flagging the collapse. The
                 # outline count is a *measurement* (angular notches), not a judgment, so
                 # it stays within "measure, don't judge". `count` is never overwritten.
+                estimates: dict[str, Any] = {}
                 if result.get("separable") == "no":
                     silhouette = result.get("silhouette") or {}
                     by_radial = silhouette.get("by_radial", 0)
                     if isinstance(by_radial, (int, float)) and by_radial > 1:
-                        estimates: dict[str, Any] = {
+                        estimates = {
                             "outline": int(by_radial),
                             "basis": (
                                 "outline rosette (angular notches); the detector collapsed "
@@ -536,9 +589,12 @@ def register(mcp: MCPServer) -> None:
                                 "pattern"
                             ),
                         }
-                        if vqa_estimate:
-                            estimates["vqa"] = vqa_count_estimate(app, image, object_name)
-                        result["estimates"] = estimates
+                # An explicit vqa_estimate=true is always answered (Output_And_Ingestion_Plan step 7, 2026-12-07):
+                # before, it was attached only beside a rosette outline, so most requests silently returned nothing.
+                if vqa_estimate:
+                    estimates["vqa"] = vqa_count_estimate(app, image, object_name)
+                if estimates:
+                    result["estimates"] = estimates
 
                 # Semantic ambiguity reporting (Spec 15)
                 ambiguity_res, count_semantics = check_semantic_ambiguity(result)
@@ -561,6 +617,7 @@ def register(mcp: MCPServer) -> None:
             list[str],
             Field(description="Names of the objects to locate and compare, e.g. ['hand', 'sword', 'shield']."),
         ],
+        pages: Pages = None,
     ) -> dict[str, Any]:
         """Measure how named objects in an image sit relative to one another.
 
@@ -607,23 +664,24 @@ def register(mcp: MCPServer) -> None:
         name with nothing distinctive to point to is dropped rather than treated as a
         located match, so it doesn't get reported here as the "best-scoring" box for
         that name.
+
+        Each object carries its detector `score` and `box_norm` (0-1000 grid); each pair's
+        `gap` and `embed_depth` also come as `*_diagonal_share` (over the image diagonal), and
+        an unmeasurable value is `null`. Names not reported are listed in `not_found` (no box)
+        and `truncated_objects` (past 12 objects, never asked). On a multi-page PDF only one page
+        is measured, named by `assessed_page` / `assessed_page_count`.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             image = images[0]
-
-            located: list[dict[str, Any]] = []
-            for call_index, object_name in enumerate(objects):
-                if len(located) >= _MAX_RELATED_OBJECTS:
-                    break
-                detected = execute_detection(app, [image], object_name, backend_preference="grounding_dino")[0]
-                if not detected["bboxes"]:
-                    continue
-                best = max(range(len(detected["bboxes"])), key=lambda i: detected["scores"][i])
-                box = detected["bboxes"][best]
-                located.append(
-                    {"id": f"{object_name}#{call_index}", "label": object_name, "box": [int(v) for v in box]}
-                )
+            found = locate_related(app, image, objects)
+            located: list[dict[str, Any]] = found["located"]
+            # Names it did not report (Output_And_Ingestion_Plan step 10): silently missing before 2026-12-07.
+            missing: dict[str, Any] = {}
+            if found["not_found"]:
+                missing["not_found"] = found["not_found"]
+            if found["truncated"]:
+                missing["truncated_objects"] = found["truncated"]
 
             if not located:
                 return {
@@ -631,16 +689,20 @@ def register(mcp: MCPServer) -> None:
                     "objects": [],
                     "relations": [],
                     "note": "None of the requested objects were found.",
+                    **missing,
+                    **page_scope(image, "assessed_"),
                 }
 
             masks = app.segmenter.segment(image, [cast(list[int], obj["box"]) for obj in located])
             for obj, mask in zip(located, masks, strict=True):
                 obj.update(geometry.describe(mask))
 
+            diagonal = math.hypot(image.width, image.height)
             relations = [
-                {"a": located[i]["id"], "b": located[j]["id"], **geometry.relation(masks[i], masks[j])}
+                {"a": located[i]["id"], "b": located[j]["id"], **_with_diagonal_shares(rel, diagonal)}
                 for i in range(len(masks))
                 for j in range(i + 1, len(masks))
+                for rel in (geometry.relation(masks[i], masks[j]),)
             ]
 
             return {
@@ -648,4 +710,6 @@ def register(mcp: MCPServer) -> None:
                 "mask_resolution": MASK_DECODE_RESOLUTION,
                 "objects": located,
                 "relations": relations,
+                **missing,
+                **page_scope(image, "assessed_"),
             }

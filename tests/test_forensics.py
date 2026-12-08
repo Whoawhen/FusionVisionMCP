@@ -6,6 +6,7 @@ produces, not a hand-built `info` dict.
 """
 
 import io
+import json
 
 import pytest
 from PIL import Image
@@ -95,3 +96,99 @@ def test_non_string_software_value_does_not_raise():
     assert analyze_metadata_anomalies(image) == []
     image.info["Software"] = b"midjourney"
     assert analyze_metadata_anomalies(image) == []
+
+
+# ---- Output_And_Ingestion_Plan step 14: generators' own records, and negative controls ----------------------------
+
+
+def _png_with_chunks(chunks: dict[str, str]):
+    from PIL import PngImagePlugin
+
+    info = PngImagePlugin.PngInfo()
+    for key, value in chunks.items():
+        info.add_text(key, value)
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, "PNG", pnginfo=info)
+    buf.seek(0)
+    return Image.open(buf)
+
+
+def _jpeg_with_software(software: str):
+    exif = Image.Exif()
+    exif[_SOFTWARE_TAG] = software
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, "JPEG", exif=exif)
+    buf.seek(0)
+    return Image.open(buf)
+
+
+A1111 = (
+    "a castle on a hill, dramatic sky\nNegative prompt: blurry\n"
+    "Steps: 30, Sampler: DPM++ 2M Karras, CFG scale: 7, Seed: 1234, Size: 512x512, Model: sdxl"
+)
+COMFY_PROMPT = json.dumps({"3": {"class_type": "KSampler", "inputs": {"seed": 1}}, "4": {"class_type": "SaveImage"}})
+COMFY_WORKFLOW = json.dumps({"nodes": [{"id": 3, "type": "KSampler"}], "links": [], "version": 0.4})
+XMP = (
+    '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description '
+    'Iptc4xmpExt:DigitalSourceType="http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"/>'
+    "</rdf:RDF></x:xmpmeta>"
+)
+XMP_COMPOSITE = XMP.replace("trainedAlgorithmicMedia", "compositeWithTrainedAlgorithmicMedia")
+XMP_CAMERA = XMP.replace("trainedAlgorithmicMedia", "digitalCapture")
+
+
+@pytest.mark.parametrize(
+    ("chunks", "where"),
+    [
+        ({"parameters": A1111}, "'parameters'"),
+        ({"prompt": COMFY_PROMPT}, "'prompt'"),
+        ({"workflow": COMFY_WORKFLOW}, "'workflow'"),
+        ({"invokeai_metadata": '{"generation_mode": "txt2img"}'}, "'invokeai_metadata'"),
+        ({"XML:com.adobe.xmp": XMP}, "XMP"),
+        ({"XML:com.adobe.xmp": XMP_COMPOSITE}, "XMP"),
+    ],
+)
+def test_a_generators_own_record_is_flagged(chunks: dict[str, str], where: str) -> None:
+    out = analyze_metadata_anomalies(_png_with_chunks(chunks))
+    assert len(out) == 1 and where in out[0]["evidence"]
+    assert out[0]["claim"] == "Image metadata indicates synthetic origin"
+
+
+@pytest.mark.parametrize("software", ["FLUX.1 [dev]", "Adobe Firefly", "Google Imagen 4", "Ideogram", "gpt-image-1",
+                                      "NovelAI", "Recraft v3", "Grok"])  # fmt: skip
+def test_modern_generator_software_is_flagged(software: str) -> None:
+    assert len(analyze_metadata_anomalies(_jpeg_with_software(software))) == 1
+
+
+@pytest.mark.parametrize(
+    "software",
+    [
+        "Adobe Photoshop 25.0 (Windows)",
+        "GIMP 2.10.36",
+        "Adobe Lightroom Classic 13.1",
+        "HDR+ 1.0.583436589zd",  # a Pixel camera
+        "iOS 17.4",
+        "Imagenomic Portraiture 4",  # contains "imagen", not the word
+        "Microsoft Windows Photo Viewer 10.0",
+        "darktable 4.6.1",
+        "Snapseed 2.0",
+        "Fluxus Editor",  # contains "flux", not the word
+    ],
+)
+def test_ordinary_software_tags_are_not_flagged(software: str) -> None:
+    assert analyze_metadata_anomalies(_jpeg_with_software(software)) == []
+
+
+@pytest.mark.parametrize(
+    "chunks",
+    [
+        {"parameters": "exported from a scanner, 300 dpi"},  # a 'parameters' chunk without generation settings
+        {"prompt": "Type your name"},  # not JSON
+        {"prompt": json.dumps({"title": "holiday"})},  # JSON, but no ComfyUI node
+        {"XML:com.adobe.xmp": XMP_CAMERA},  # a camera's digital source type
+        {"Comment": "Steps: 3 of the assembly"},
+        {"invokeai_metadata": "   "},
+    ],
+)
+def test_ordinary_png_chunks_are_not_flagged(chunks: dict[str, str]) -> None:
+    assert analyze_metadata_anomalies(_png_with_chunks(chunks)) == []

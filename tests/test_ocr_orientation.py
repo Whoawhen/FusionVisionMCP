@@ -64,6 +64,9 @@ def test_an_upright_page_is_read_once() -> None:
     out = ocr_pages(app, [page])[0]
     assert out["text"] == "an upright line of text"
     assert app.ocr_engine.calls == 1
+    # Output_And_Ingestion_Plan step 12: provenance and size, and no turn reported for an upright page.
+    assert out["image_size"] == [300, 100] and "rotated_degrees" not in out
+    assert [r["source"] for r in out["text_regions"]] == ["ocr"]
 
 
 @pytest.mark.parametrize("turn", [Transpose.ROTATE_90, Transpose.ROTATE_270])
@@ -77,3 +80,5 @@ def test_a_sideways_page_is_read_turned_upright(turn: Transpose) -> None:
     x1, y1, x2, y2 = out["text_regions"][0]["box"]
     assert 0 <= x1 < x2 < sent.width and 0 <= y1 < y2 < sent.height
     assert y2 - y1 > x2 - x1  # the line runs sideways on the page as sent
+    assert out["rotated_degrees"] == (90 if turn is Transpose.ROTATE_90 else 270)
+    assert out["image_size"] == [sent.width, sent.height]

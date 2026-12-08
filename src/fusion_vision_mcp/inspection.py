@@ -27,14 +27,23 @@ class Observation:
     source: str
     corroborated: bool
     evidence: list[str]
+    #: The box the claim is about ([x1, y1, x2, y2], image pixels) and what it is ("hand", "person", "text"), so a
+    #: caller need not parse them out of `claim` (Output_And_Ingestion_Plan step 14). Left out of `as_dict` when None.
+    box: list[int] | None = None
+    part: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "claim": self.claim,
             "source": self.source,
             "corroborated": self.corroborated,
             "evidence": self.evidence,
         }
+        if self.box is not None:
+            out["box"] = self.box
+        if self.part is not None:
+            out["part"] = self.part
+        return out
 
 
 @dataclass
@@ -43,6 +52,9 @@ class Anomaly:
     observations: list[Observation]
     #: The defect probe's own numbers (`probability`, `threshold`, and its operating figures), only on its anomalies.
     probe: dict[str, Any] | None = None
+    #: As on `Observation`: the box the anomaly is about and what it is, when there is one (step 14).
+    box: list[int] | None = None
+    part: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -51,6 +63,10 @@ class Anomaly:
         }
         if self.probe is not None:
             out["probe"] = self.probe
+        if self.box is not None:
+            out["box"] = self.box
+        if self.part is not None:
+            out["part"] = self.part
         return out
 
 
@@ -303,6 +319,8 @@ def _check_anatomy(
                     ),
                     source="detector",
                     corroborated=True,
+                    box=box,
+                    part="person",
                     evidence=[
                         f"Person box: {box}",
                         f"{part.capitalize()} detections inside that box (>= {_PART_CONTAINMENT:.0%} of each box's area): {count}",
@@ -399,13 +417,24 @@ def _check_defect_probe(
     top, part, box = scored[0]
     if top <= threshold:
         claim = f"Defect probe: no hand or face crop above threshold (highest {top:.2f}, {part} at {box})."
-        return [Observation(claim=claim, source="defect_probe", corroborated=False, evidence=evidence)], []
+        return [
+            Observation(
+                claim=claim,
+                source="defect_probe",
+                corroborated=False,
+                evidence=evidence,
+                box=[int(v) for v in box],
+                part=part,
+            )
+        ], []
     above = [f"{p} at {b}" for s, p, b in scored if s > threshold]
     observation = Observation(
         claim=f"Defect probe: {len(above)} crop(s) look like a generation defect, highest {top:.2f} ({part} at {box}).",
         source="defect_probe",
         corroborated=False,
         evidence=evidence,
+        box=[int(v) for v in box],
+        part=part,
     )
     return [observation], [
         Anomaly(
@@ -421,6 +450,8 @@ def _check_defect_probe(
                 "clean_left_alone_pct": DEFECT_PROBE_CLEAN_LEFT_PCT,
                 "basis": DEFECT_PROBE_BASIS,
             },
+            box=[int(v) for v in box],
+            part=part,
         )
     ]
 

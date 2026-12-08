@@ -239,6 +239,13 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
   `detect_objects` miss, its `count_objects` step passes `sam3_count=0` to `crowd_range` instead of calling SAM 3 at 0.3
   (same output: the floor, NMS and envelope filter are monotone), saving ~7 s when `possibly_more.upper >= 3`.
   Changing the parser, order or either tool's defaults needs a fresh round.
+- **`include_context`** (opt-in, Output_And_Ingestion_Plan step 2, 2026-12-07) adds `context_used` per image.
+  - It is filled by `vqa_answers(context=...)`, only for the path that actually answered: LFM, or the Moondream2
+    fallback.
+  - `ocr.text` is `analysis.vqa_ocr_quote`, the same string `lfm_vqa_prompt` quotes. `lfm_vqa_prompt` is now built
+    on it. VisionBench `vqa_v8_src_parity.py` still gives 1,712 of 1,712, and `tests/test_vqa_answers.py` checks that
+    the reported text is the quoted text in each case.
+  - It describes the main answer only, not the control question.
 - The cross-check counts with `analysis.count_image`: `count_objects`' steps at its defaults **without** C1's LFM3 boxes
   or `count_agreement` (C1 was not measured inside `query_image`).
   `question.py` extracts count nouns (whole-word fillers; a verb that is also a noun ends the noun only before a
@@ -411,6 +418,9 @@ inverted on real photos, and validate every new metric against a negative contro
 - **`batch_analyze_images` shares the tools' code** (Wave 0A, 2026-12-02): "caption" calls `analysis.caption_parts` /
   `caption_with_text` (the `caption` tool's default), "count" calls `analysis.count_report` (`count_objects` up to the
   silhouette), "detect" adds `add_box_trust`. Change the tool through those helpers, or the batch drifts again.
+- **Tool results pass through `jsonsafe.finite_json`** (Output_And_Ingestion_Plan step 8, 2026-12-07): `tools.register_all`
+  wraps every tool so a non-finite float leaves as `null`, never a bare `NaN` (which `pydantic_core.to_json` writes and
+  strict JSON clients reject). Keep registering tools through `register_all`; `nan` stays valid inside the server.
 - **The reasoner is retired** (2026-11-06, Tool_Assertions_Plan step D): `reasoner.py`, `--reasoner-provider` and
   `score_aesthetics`' `artistic_judgment` are gone. Interpreting a measurement is the calling model's job.
 - **Every tool description opens with what it can and cannot assert**, with a figure (step A, 2026-11-06). A change
@@ -452,7 +462,12 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   the tools can be type-checked without importing a torch-importing wrapper.
 - `analysis.py` -- the cross-checks and measurements shared by tools (`_vqa_cross_check`, `_enrich_aesthetics`,
   `_separability`, the aesthetic comparison, the dispatch table).
-- `images.py` -- `get_images`, the one place that knows a PDF becomes one image per page.
+- `images.py` -- `get_images`, the one place that knows a PDF becomes one image per page. A PDF is recognised by
+  extension, Content-Type (parameters ignored) or the `%PDF-` signature; `pages` (1-based, every tool's `params.Pages`)
+  renders only those pages; URL bodies stop at `MAX_DOWNLOAD_BYTES` (100 MB). Each rendered page carries its number and
+  the page count in `Image.info` (`PAGE_NUMBER_KEY`, `PAGE_COUNT_KEY`); `images.page_scope` turns them into the
+  `assessed_page*` / `reference_page*` fields, emitted only for PDFs of more than one page. No page limit, by the user's choice
+  (2026-12-07). `tests/test_images.py` pins all of it without network or models.
 - `params.py` -- the `Annotated` parameter types. Their `Field(description=...)` text is what a calling agent
   reads at tool-selection time, so it is public contract, not decoration.
 

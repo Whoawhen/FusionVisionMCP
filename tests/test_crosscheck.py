@@ -18,8 +18,8 @@ class _StubCounter:
     def __init__(self, result: dict) -> None:
         self.result = result
 
-    def detect_objects(self, images: list, object_name: str) -> list[dict]:
-        return [self.result]
+    def detect_objects(self, images: list, object_name: str, **kwargs: Any) -> list[dict]:
+        return [dict(self.result)]
 
 
 class _StubSegmenter:

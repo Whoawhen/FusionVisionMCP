@@ -12,9 +12,10 @@ from fusion_vision_mcp.analysis import (
     _aesthetic_comparison,
     _enrich_aesthetics,
     _framing_one,
+    framing_diff,
 )
-from fusion_vision_mcp.images import get_images
-from fusion_vision_mcp.params import ImagePath
+from fusion_vision_mcp.images import get_images, page_scope
+from fusion_vision_mcp.params import ImagePath, Pages
 from fusion_vision_mcp.protocols import AppContext
 
 
@@ -49,11 +50,13 @@ def register(mcp: MCPServer) -> None:
                     "tie when |delta| < 0.05). With style_context=true, both media are classified "
                     "and a `cross_medium_warning` is added when they differ (cross-medium "
                     "comparison is out of calibrated scope). Each image page is compared to the "
-                    "first page of the reference. Omit (default) for the original single-image "
+                    "first page of the reference (named in `reference_page`/`reference_page_count` when the "
+                    "reference has more than one page). Omit (default) for the original single-image "
                     "scoring shape."
                 )
             ),
         ] = None,
+        pages: Pages = None,
     ) -> list[dict[str, Any]]:
         """Rate how aesthetically pleasing an image looks, independent of its content.
 
@@ -105,7 +108,7 @@ def register(mcp: MCPServer) -> None:
         actionable output.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             if compare_with is None:
                 styles: Sequence[dict[str, Any] | None]
                 if style_context:
@@ -125,7 +128,10 @@ def register(mcp: MCPServer) -> None:
             # absolute number. Score both, report the delta and which is preferred;
             # with style_context, warn when the two media differ.
             with get_images(compare_with) as ref_images:
-                return _aesthetic_comparison(app, images, ref_images, style_context)
+                out = _aesthetic_comparison(app, images, ref_images, style_context)
+                # Every page is compared with the reference's first page: say so when the reference has more than one.
+                ref_scope = page_scope(ref_images[0], "reference_")
+                return [{**entry, **ref_scope} for entry in out]
 
     @mcp.tool()
     def measure_framing(
@@ -178,6 +184,7 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = None,
+        pages: Pages = None,
     ) -> dict[str, Any]:
         """Measure how an image frames its main subject: where it sits, how much of the frame it fills.
 
@@ -191,7 +198,9 @@ def register(mcp: MCPServer) -> None:
         explanation of what looks off; treat that prose as a weak opinion (it trails
         frontier models' critiques by about 7 points of word overlap).
 
-        Returns `image_size`, `subject_box`, `aesthetics`, and `framing` (with
+        Returns `image_size`, `subject_box` (with `subject_box_norm` on a 0-1000 grid and
+        `subject_source`: "caller", "moondream_named" or "dense_region_fallback", how the box
+        was chosen), `aesthetics`, and `framing` (with
         `thirds_offset` near 0 meaning the subject sits on a rule-of-thirds power
         point, and `center_offset` near 0 meaning it is dead-center instead).
         `framing` also says where the subject sits in words: `horizontal` (left,
@@ -213,7 +222,8 @@ def register(mcp: MCPServer) -> None:
         theirs (IoU >= 0.5) on 84.4% against 75.0% for the old region pick, at about 10 s
         more per call. If nothing can be located, returns a
         soft-failure shape (image size, aesthetic score, and a "note") rather than
-        raising. Only the first page of a PDF is assessed.
+        raising. Only the first page of a PDF is assessed (page 1, or the first of `pages`); on a PDF
+        of more than one page the result names it (`assessed_page`, `assessed_page_count`).
 
         With `check_background=true` the result also carries `background: {busy, reliability}`, Moondream2's
         yes/no on whether the background competes with the subject. Read it as a hint:
@@ -231,14 +241,23 @@ def register(mcp: MCPServer) -> None:
         images are critiqued and the result becomes
         `{image, reference, delta, preferred}` (tie when |delta| < 0.05), plus a
         `cross_medium_warning` when `style_context=true` and the two media differ.
+        `target_subject` is looked for in both images; a reference without it auto-picks its
+        subject and says `target_subject_not_found`. When both sides located a subject,
+        `framing_diff` gives image minus reference for `area_share`, `thirds_offset` and
+        `center_offset`, and which of `horizontal`, `vertical`, `size` changed.
         Same like-with-like framing as `score_aesthetics`' `compare_with`; the
         absolute score is not recalibrated, the relative delta is.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             image = images[0]
+            # Only the first page given is assessed: say which, on a PDF of more than one page.
+            scope = page_scope(image, "assessed_")
             if compare_with is None:
-                return _framing_one(app, image, target_subject, low_score_threshold, style_context, check_background)
+                return {
+                    **_framing_one(app, image, target_subject, low_score_threshold, style_context, check_background),
+                    **scope,
+                }
 
             # Relative mode: critique both the image and the reference, then report
             # the per-image critiques, the aesthetic delta, and which is preferred --
@@ -250,7 +269,14 @@ def register(mcp: MCPServer) -> None:
                 img_result = _framing_one(
                     app, image, target_subject, low_score_threshold, style_context, check_background
                 )
-                ref_result = _framing_one(app, ref, "", low_score_threshold, style_context, check_background)
+                # The caller's subject is looked for on both sides (Output_And_Ingestion_Plan step 13; before
+                # 2026-12-07 the reference always auto-picked its own). Not found there: the reference auto-picks.
+                ref_result = _framing_one(
+                    app, ref, target_subject, low_score_threshold, style_context, check_background
+                )
+                if target_subject and "subject_box" not in ref_result:
+                    ref_result = _framing_one(app, ref, "", low_score_threshold, style_context, check_background)
+                    ref_result["target_subject_not_found"] = target_subject
                 img_score = img_result.get("aesthetics", {}).get("score")
                 ref_score = ref_result.get("aesthetics", {}).get("score")
                 delta: float | None = None
@@ -262,11 +288,14 @@ def register(mcp: MCPServer) -> None:
                     elif delta < -_COMPARE_TIE:
                         preferred = "reference"
                 comparison: dict[str, Any] = {
-                    "image": img_result,
-                    "reference": ref_result,
+                    "image": {**img_result, **scope},
+                    "reference": {**ref_result, **page_scope(ref, "assessed_")},
                     "delta": delta,
                     "preferred": preferred,
                 }
+                diff = framing_diff(img_result, ref_result)
+                if diff is not None:
+                    comparison["framing_diff"] = diff
                 if (
                     style_context
                     and img_result.get("style") is not None

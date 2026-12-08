@@ -121,6 +121,16 @@ configuration above.
 
 ## Tools
 
+Every tool that takes `src` (and `batch_analyze_images`, for each of its `srcs`) also takes `pages`: PDF pages
+to process, numbered from 1, in the order given (e.g. `[3, 1]`). Omit it for every page. A plain image has one page,
+so only `[1]` is accepted there, and a page out of range is an error that states the PDF's page count. A URL is read as
+a PDF when its Content-Type says so (parameters such as `; charset=` ignored) or its body starts with `%PDF-`; a URL
+body stops at 100 MB. `measure_framing` assesses the first page it gets; `compare_with` always uses the reference's
+page 1. When that input is a PDF of more than one page, the result says which page was used: `assessed_page` and
+`assessed_page_count` on `measure_framing` (on both sides of its comparison), `reference_page` and
+`reference_page_count` on each `score_aesthetics(compare_with=...)` entry. Single images and one-page PDFs are
+unchanged.
+
 ### ocr 🔼
 
 Process an image file or URL using OCR to extract text. The tool name is inherited from `mcp-florence2`, but
@@ -283,6 +293,14 @@ the first download) falls back to it. The weights are under the LFM Open License
   answer, and the region's caption named the answer 80.3% of the time against 67.8% for the whole image
   (+12.5, CI 8.3 to 16.9), measured with Florence-2 as the captioner. Not offered on `ocr` (the same crops cut words at the edge: 71.6 → 54.5%) or
   `query_image` (no measurable change).
+- **structured** (since 2026-12-07): return one dict per page instead of a string: `caption` (the same text),
+  `caption_model` (which captioner wrote the prose, so a fallback shows), `image_type_detail` `{label, probability}`
+  (CLIP's pick and its softmax probability over the 24 types, still a best guess), `visible_text_info`
+  `{words_shown, words_omitted}` when there is a text line, and with `region` the `crop_box` actually captioned and
+  the page's `image_size`. The `verify_text` and `verify_objects` dicts carry the same fields. No model call is added.
+  `verify_objects` also returns `verified_object_boxes` (per verified noun: SAM 3's `top_box`, `top_box_norm`,
+  `top_score`, `candidate_count`) and `image_size`: boxes SAM 3 had already returned, in the page's pixels even with
+  `region`.
 
 ### detect_objects ➕
 
@@ -316,6 +334,9 @@ transformers 5, which Moondream2 supports only from its commit `5d6c926` (same w
 
 - **src**: A file path or URL to the image file that needs to be processed.
 - **object_name**: Name of the object to locate, e.g. `person`, `car`, `face`.
+- **max_boxes** (since 2026-12-07): keep only the first N boxes (best first) in every per-box field, and add
+  `total_candidates` (the boxes there were: candidates, not an object count) and `boxes_truncated`. For crowded
+  scenes, where SAM 3 can return over 100 candidates; default every box.
 
 > **Box count ≠ object count** on an ambiguous class name. Tested live on `wing`: a griffin with
 > one wing missing still returned 3 overlapping boxes (a whole-body box plus two sub-part boxes,
@@ -675,6 +696,18 @@ the time. The server reproduced the gate's prompts and answers on 8 of 8 questio
   as above; on a low-confidence answer, also attach `cross_check` when a measurable fallback applies (see
   above). Defaults to `false`, which keeps the original `list[str]` return; `true` returns one
   `{answer, control_answer, consistent, confidence, cross_check?}` dict per image.
+- **include_context**: When `true`, each result gets `context_used`, which says what the answering model was given
+  besides the image and question. Default `false`. Its fields:
+  - `route`: `ocr_text`, `presence_check` or `question_only`.
+  - `ocr.text`: the exact OCR text quoted in the prompt. It is `""` when the prompt said no readable text was found.
+  - `ocr.words`: the number of words in that text.
+  - `ocr.excerpted`: true when a long page was cut to 160 words plus windows around the question's key words.
+  - `presence_check.reply` and `said_absent`: the presence check's reply, and whether it told the model to answer
+    that there is none.
+  - `model`: `LFM2.5-VL-3B` or `Moondream2`.
+
+  It describes the main answer, not `check_consistency`'s control question, and it changes no prompt or answer.
+  Without it, the response is unchanged.
 
 ### classify_image ➕
 
@@ -714,7 +747,8 @@ results come back in the order given.
 
 Each operation runs its named tool's default pipeline (since 2026-12-02; before that `caption` was Florence-2 alone
 and `count` Grounding DINO's tally alone): `caption` includes the `Image type:` and `Visible text:` lines, `detect`
-carries `trust`, and `count` is `count_objects` at its defaults (LFM checks, LFM3 boxes, `count_agreement`,
+carries `trust`, `query` returns `query_image`'s default dicts (`answer`, `kind`, `kind_reliability`, `note`;
+plain strings before 2026-12-07), and `count` is `count_objects` at its defaults (LFM checks, LFM3 boxes, `count_agreement`,
 `crop_check`, `count_reliability`) without the SAM2 silhouette check, so there are no `silhouette`, `consensus` or
 `estimates` fields and `separable` is `"unknown"` for a count of 1.
 
@@ -757,8 +791,16 @@ verdicts — the caller decides what the numbers mean for the scene at hand.
 Per object — `area`, `elongation`, `straightness` (`max_deviation` from a straight line, `kink` from a smooth
 curve) and `width_profile` (`end_a_width`, `mid_width`, `end_b_width`, `end_symmetry`).
 
+Per object, also its Grounding DINO `score` and `box_norm` (0-1000 grid).
+
 Per pair — `state` (`separate` / `touching` / `overlapping`), `gap` in pixels, `a_inside_b` and `b_inside_a`
-area fractions, and `embed_depth`, how far the overlap reaches from the other object's boundary.
+area fractions, and `embed_depth`, how far the overlap reaches from the other object's boundary. `gap` and
+`embed_depth` also come as `*_diagonal_share` (pixels over the image diagonal), so 18 px reads the same on an icon
+and a photo. A value that could not be measured is `null`.
+
+Names not reported are listed: `not_found` (no box) and `truncated_objects` (past the 12-object ceiling, never
+asked). On a PDF of more than one page, `assessed_page` / `assessed_page_count` say which page was measured (the
+first of those selected). These fields are new on 2026-12-07.
 
 Worked examples, measured on real images:
 
@@ -912,8 +954,16 @@ upper_third, middle, lower_third, bottom), the fifth of the frame the box centre
 Moondream2's plain-language explanation.
 
 If no subject can be located (an empty or genuinely featureless image), returns a soft-failure shape
-— `image_size`, `aesthetics`, and a `note` explaining why — rather than raising, the same convention
-`spatial_relations` uses when none of its requested objects are found.
+— `image_size`, `aesthetics`, and a `note` explaining why (with `target_subject`, the name not found, when
+one was given) — rather than raising, the same convention `spatial_relations` uses when none of its requested
+objects are found.
+
+Since 2026-12-07 a located subject also carries `subject_source` (`caller`, `moondream_named` or
+`dense_region_fallback`: how the box was chosen) and `subject_box_norm` (0-1000). With `compare_with`, the
+caller's `target_subject` is looked for in the reference too (before, the reference always picked its own
+subject); a reference without it auto-picks and says `target_subject_not_found`. When both sides located a
+subject, `framing_diff` reports image minus reference for `area_share`, `thirds_offset` and `center_offset`,
+and `placement_changed` for `horizontal`, `vertical` and `size`.
 
 #### Limits
 

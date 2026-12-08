@@ -24,7 +24,7 @@ class _Captioner:
 
 def test_caption_matches_the_caption_tool(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(analysis, "ocr_pages", lambda app, images, **k: [{"text": "SALE"} for _ in images])
-    monkeypatch.setattr(analysis, "image_type_lines", lambda app, images: ["Image type: photograph."] * len(images))
+    monkeypatch.setattr(analysis, "image_type_picks", lambda app, images: [("photograph", 0.9)] * len(images))
     app: Any = SimpleNamespace(captioner=_Captioner(), deep_captioner=None, florence2=_NoFlorence())
     out = analysis._dispatch(app, "caption", [IMG], question="", object_name="")
     assert out == ['Image type: photograph. A shop window. Visible text: "SALE".']
@@ -79,3 +79,47 @@ def test_detect_and_count_add_image_geometry(monkeypatch: pytest.MonkeyPatch) ->
         out = analysis._dispatch(object(), operation, [IMG], question="", object_name="cat")  # type: ignore[arg-type]
         assert out[0]["image_size"] == [8, 8]
         assert out[0]["bboxes_norm"] == [[0, 0, 500, 1000]]
+
+
+def test_query_matches_the_query_image_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Answerer:
+        def answer(self, images: list[Any], prompts: list[str], **k: Any) -> list[str]:
+            return ["Yes."] * len(images)
+
+    app: Any = SimpleNamespace(answerer=_Answerer(), vqa=None)
+    out = analysis._dispatch(app, "query", [IMG, IMG], question="Is there a dog?", object_name="")
+    expected = {"answer": "Yes.", **analysis.answer_reliability("Is there a dog?", "Yes.")}
+    assert out == [expected, expected]
+    assert out[0]["kind"] == "yes_no" and "kind_reliability" in out[0]
+
+
+def test_query_on_moondream_fallback_drops_lfm_figures(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Failing:
+        def answer(self, *a: Any, **k: Any) -> list[str]:
+            raise MemoryError("no room")
+
+    class _Moondream:
+        def query(self, images: list[Any], question: str) -> list[str]:
+            return ["No."] * len(images)
+
+    app: Any = SimpleNamespace(answerer=_Failing(), vqa=_Moondream())
+    out = analysis._dispatch(app, "query", [IMG], question="Is there a dog?", object_name="")
+    assert out == [
+        {
+            "answer": "No.",
+            "kind": "yes_no",
+            "model": "Moondream2",
+            "fallback": True,
+            "note": analysis.VQA_MOONDREAM_NOTE,
+        }
+    ]
+
+
+def test_dense_caption_adds_points_and_image_size() -> None:
+    class _Florence:
+        def dense_region_caption(self, images: list[Any]) -> list[dict[str, Any]]:
+            return [{"bboxes": [[0, 0, 4, 2]], "labels": ["a cup"]} for _ in images]
+
+    app: Any = SimpleNamespace(florence2=_Florence())
+    out = analysis._dispatch(app, "dense_caption", [IMG], question="", object_name="")
+    assert out == [{"bboxes": [[0, 0, 4, 2]], "labels": ["a cup"], "points": [[2.0, 1.0]], "image_size": [8, 8]}]

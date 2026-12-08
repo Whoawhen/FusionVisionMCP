@@ -49,3 +49,12 @@ Operation = Annotated[
         )
     ),
 ]
+Pages = Annotated[
+    list[int] | None,
+    Field(
+        description=(
+            "PDF pages to process, numbered from 1 (e.g. [1, 3]); results come back in this order. Omit (default) "
+            "for every page. A plain image has one page, so only [1] is accepted there."
+        )
+    ),
+]

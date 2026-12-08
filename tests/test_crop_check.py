@@ -229,6 +229,28 @@ def test_yes_never_asks_clip_and_two_boxes_can_lose_one() -> None:
     assert out["bboxes"] == [[10.0, 10.0, 90.0, 90.0]] and len(clip.prompts) == 1
 
 
+def test_a_lowered_count_says_so_and_carries_no_reliability_figure() -> None:
+    """Output_And_Ingestion_Plan step 7: a count the check lowered names what it dropped, flags the agreement as the
+    count before, and gets no `count_reliability` (no table measured such a count). `count_basis` is not renamed."""
+    from fusion_vision_mcp.analysis import CROP_CHECK_RELIABILITY_NOTE, count_reliability
+
+    result = _result(2, agree=False)
+    result["count_agreement"]["reported_count"] = 2
+    out = _run(result, _Counter(["YES", "NO: shadow"]), _Clip([[0.1, 0.1, 0.8]]))
+    assert out["count"] == 1 and out["crop_check"]["boxes_dropped"] == 1
+    assert out["crop_check"]["count_reliability"] == CROP_CHECK_RELIABILITY_NOTE
+    assert out["count_agreement"]["reported_count"] == 2
+    assert "from 2 to 1" in out["count_agreement"]["note_after_crop_check"]
+    assert out["count_basis"] == "lfm3_boxes"
+    assert count_reliability(out) is None
+
+
+def test_a_check_that_kept_every_box_adds_nothing_new() -> None:
+    out = _run(_result(1), _Counter(["YES"]))
+    assert out["count"] == 1 and "boxes_dropped" not in out["crop_check"]
+    assert "note_after_crop_check" not in out["count_agreement"]
+
+
 def test_scores_are_cut_with_the_boxes() -> None:
     result = _result(2)
     result["scores"] = [0.9, 0.5]

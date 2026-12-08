@@ -109,6 +109,10 @@ root-caused against the exact fixture that exposed it, not patched at the sympto
 | `process` | Florence-2 | Run a raw Florence-2 task token for tasks the named tools don't cover. |
 | `server_status` | (no model) | Report what the server holds in memory: models loaded, live free RAM, heavy calls running, and recent loads, releases and refusals with their reasons. For when a call was slow or refused. |
 
+Every tool that takes an image also accepts a local path or http(s) URL to a PDF, read one page at a time;
+`pages` (numbered from 1, e.g. `[2, 5]`) processes only those pages, in that order. A URL is recognised as a PDF by its
+Content-Type or its `%PDF-` signature, and a download stops at 100 MB.
+
 Full argument reference, measured accuracy, and known limits for each tool: [README_DETAILED.md](README_DETAILED.md).
 
 ### Example

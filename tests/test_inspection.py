@@ -417,3 +417,20 @@ def test_no_person_skips_the_other_parts_and_changes_nothing_else():
     probe_obs, probe_anomalies = _check_defect_probe(old_app, _image())
     assert [o.as_dict() for o in obs if o.source != "vqa"] == [o.as_dict() for o in probe_obs]
     assert [a.as_dict() for a in anomalies] == [a.as_dict() for a in probe_anomalies]
+
+
+def test_a_flag_carries_its_box_and_part_as_fields():
+    """Output_And_Ingestion_Plan step 14: the box is a field, not only text in the description."""
+    app = _StubApp(_StubDetector({"hand": [HAND]}), _StubEmbedder(_probe_embedding(4.0)))
+    obs, anomalies = analyze_inspection(app, _image(), [])
+    flagged = anomalies[0].as_dict()
+    assert flagged["box"] == [150, 100, 190, 150] and flagged["part"] == "hand"
+    probe_obs = next(o for o in obs if o.source == "defect_probe").as_dict()
+    assert probe_obs["box"] == [150, 100, 190, 150] and probe_obs["part"] == "hand"
+
+
+def test_an_observation_without_a_box_has_no_box_key():
+    from fusion_vision_mcp.inspection import Observation
+
+    plain = Observation(claim="x", source="vqa", corroborated=False, evidence=[]).as_dict()
+    assert "box" not in plain and "part" not in plain

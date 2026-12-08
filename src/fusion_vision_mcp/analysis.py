@@ -420,30 +420,52 @@ def _size_measurement(app: AppContext, image: Image, object_name: str, question_
     }
 
 
+def locate_related(app: AppContext, image: Image, names: Sequence[str]) -> dict[str, Any]:
+    """`spatial_relations`' locating step, shared with `query_image`'s spatial cross-check (`_spatial_measurement`).
+
+    Each name, in order, up to `_MAX_RELATED_OBJECTS` located: Grounding DINO through `execute_detection` (its
+    generic-name guard included), the best-scoring box kept. Returns `located` (`{id, label, box, box_norm, score}`),
+    `not_found` (names with no box) and `truncated` (names never asked because the ceiling was reached). The cross-check
+    used to call the detector directly, without the guard or the adaptive threshold (Output_And_Ingestion_Plan step 10).
+    """
+    located: list[dict[str, Any]] = []
+    not_found: list[str] = []
+    truncated: list[str] = []
+    for call_index, object_name in enumerate(names):
+        if len(located) >= _MAX_RELATED_OBJECTS:
+            truncated = list(names[call_index:])
+            break
+        detected = execute_detection(app, [image], object_name, backend_preference="grounding_dino")[0]
+        if not detected["bboxes"]:
+            not_found.append(object_name)
+            continue
+        scores = detected.get("scores")
+        best = max(range(len(detected["bboxes"])), key=lambda i: scores[i]) if scores else 0
+        box = [int(v) for v in detected["bboxes"][best]]
+        located.append(
+            {
+                "id": f"{object_name}#{call_index}",
+                "label": object_name,
+                "box": box,
+                "box_norm": _norm_boxes([box], image.width, image.height)[0],
+                "score": round(float(scores[best]), 4) if scores else None,
+            }
+        )
+    return {"located": located, "not_found": not_found, "truncated": truncated}
+
+
 def _spatial_measurement(app: AppContext, image: Image, names: list[str]) -> dict[str, Any] | None:
     """Detect and segment two named objects and measure their relation.
 
-    Mirrors ``spatial_relations`` for the two-object case: detect each name, keep
-    the best-scoring box, segment both, and return ``geometry.relation`` between
-    the two masks. Returns None when fewer than two objects could be located, so the
+    ``spatial_relations``' own locating step (`locate_related`) for the two-object case, then
+    ``geometry.relation`` between the two masks. Returns None when fewer than two objects could be located, so the
     cross-check is omitted rather than reporting a half-measurement.
     """
-    located: list[dict[str, Any]] = []
-    boxes: list[list[int]] = []
-    for call_index, object_name in enumerate(names):
-        if len(located) >= _MAX_RELATED_OBJECTS:
-            break
-        detected = app.counter.detect_objects([image], object_name)[0]
-        if not detected["bboxes"]:
-            continue
-        best = max(range(len(detected["bboxes"])), key=lambda i: detected["scores"][i])
-        box = [int(v) for v in detected["bboxes"][best]]
-        located.append({"label": object_name, "box": box})
-        boxes.append(box)
+    located = locate_related(app, image, names)["located"]
     if len(located) < 2:
         return None
 
-    masks = app.segmenter.segment(image, boxes)
+    masks = app.segmenter.segment(image, [obj["box"] for obj in located])
     return {
         "tool": "spatial_relations",
         "objects": [obj["label"] for obj in located],
@@ -480,22 +502,30 @@ def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], st
 _COMPARE_TIE: Final[float] = 0.05
 
 
-def _attach_annotated_images(images: list[Image], results: list[dict[str, Any]], fallback_label: str = "") -> None:
+def _attach_annotated_images(
+    images: list[Image], results: list[dict[str, Any]], fallback_label: str = "", *, top_first: bool = False
+) -> None:
     """Render boxes onto each image and record the path on its result, in place.
 
     `fallback_label` names the detections when the backend returned none -- counting
     reports a tally without per-box labels, so the boxes would otherwise be unlabelled.
+    `top_first` (`detect_objects`) draws the first box apart from the candidates. A result with no box gets
+    `annotated_image_path: None`, so the key is always there when it was asked for (Output_And_Ingestion_Plan step 16).
     """
     from fusion_vision_mcp.annotator import save_annotated_image
 
     for img, res in zip(images, results, strict=False):
         boxes = res.get("bboxes")
         if not boxes:
+            res["annotated_image_path"] = None
             continue
         labels = res.get("labels")
         if not labels and fallback_label:
             labels = [f"{fallback_label} {i + 1}" for i in range(len(boxes))]
-        res["annotated_image_path"] = save_annotated_image(img, boxes, labels)
+        scores = res.get("scores")
+        res["annotated_image_path"] = save_annotated_image(
+            img, boxes, labels, scores if isinstance(scores, list) else None, top_first=top_first
+        )
 
 
 def _aesthetic_comparison(
@@ -1012,6 +1042,16 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
         if isinstance(values, list) and len(values) == len(boxes):
             result[field] = [values[i] for i in kept]
     result["count"] = new
+    # Provenance for the lowered count (Output_And_Ingestion_Plan step 7, 2026-12-07). `count_basis` keeps naming the
+    # count before this step, as documented, and `count_reliability` (`count_reliability`) is withheld: no figure was
+    # measured for a count the crop check lowered.
+    result["crop_check"]["boxes_dropped"] = count - new
+    result["crop_check"]["count_reliability"] = CROP_CHECK_RELIABILITY_NOTE
+    agreement = result.get("count_agreement")
+    if isinstance(agreement, dict):
+        agreement["note_after_crop_check"] = (
+            f"This compares the count before the crop check, which then lowered it from {count} to {new}."
+        )
 
 
 def finish_count(
@@ -1207,6 +1247,7 @@ def _framing_one(
     image and the reference. See that tool's docstring for the return shape.
     """
     subject = target_subject or name_main_subject(app, image)
+    source = "caller" if target_subject else "moondream_named"
     box: list[int] | None = None
     if subject:
         detected = app.florence2.detect_objects([image], subject)[0]
@@ -1218,6 +1259,7 @@ def _framing_one(
     if not target_subject and (box is None or whole_frame):
         box = _pick_primary_subject(app.florence2.dense_region_caption([image])[0], (image.width, image.height))
         subject = ""  # the box is no longer the named subject's
+        source = "dense_region_fallback"
 
     style: dict[str, Any] | None = None
     if style_context:
@@ -1234,6 +1276,8 @@ def _framing_one(
             "aesthetics": aesthetics,
             "note": "Could not locate a subject to assess framing for.",
         }
+        if target_subject:
+            result["target_subject"] = target_subject  # which name was not found (Output_And_Ingestion_Plan step 13)
         if style is not None:
             result["style"] = style["style"]
             result["style_distribution"] = style["distribution"]
@@ -1245,6 +1289,9 @@ def _framing_one(
         "image_size": [image.width, image.height],
         "subject": subject or None,
         "subject_box": box,
+        # How the box was chosen, and the box on a 0-1000 grid (Output_And_Ingestion_Plan step 13).
+        "subject_source": source,
+        "subject_box_norm": _norm_boxes([box], image.width, image.height)[0],
         "aesthetics": aesthetics,
         "framing": {
             **geometry.rule_of_thirds(box, (image.width, image.height)),
@@ -1261,6 +1308,29 @@ def _framing_one(
             [image], "Critique this photo's composition and framing in 2 concise sentences."
         )[0]
     return result
+
+
+def framing_diff(image_result: dict[str, Any], reference_result: dict[str, Any]) -> dict[str, Any] | None:
+    """`measure_framing(compare_with=...)`'s `framing_diff`: image minus reference for the framing measurements, and
+    which placement bins changed. None unless both sides located a subject. Arithmetic on the two results only."""
+    a, b = image_result.get("framing"), reference_result.get("framing")
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return None
+
+    def delta(key: str) -> float | None:
+        x, y = a.get(key), b.get(key)
+        if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+            return None
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return None
+        return round(float(x) - float(y), 4)
+
+    return {
+        "area_share_delta": delta("area_share"),
+        "thirds_offset_delta": delta("thirds_offset"),
+        "center_offset_delta": delta("center_offset"),
+        "placement_changed": {key: a.get(key) != b.get(key) for key in ("horizontal", "vertical", "size")},
+    }
 
 
 #: A page reads as sideways when at least this many of its regions are tall...
@@ -1311,19 +1381,29 @@ def _read_upright(app: AppContext, image: Image) -> list[dict[str, Any]]:
     characters wins, and its boxes are mapped back onto the page as sent. An upright
     page costs nothing extra: the check reads the regions it already has.
     """
+    return _read_upright_turn(app, image)[0]
+
+
+#: `ocr(detail=true)`'s `rotated_degrees` for a page read turned (counter-clockwise, PIL's `Transpose` names).
+_TURN_DEGREES: Final = {Transpose.ROTATE_90: 90, Transpose.ROTATE_270: 270}
+
+
+def _read_upright_turn(app: AppContext, image: Image) -> tuple[list[dict[str, Any]], int]:
+    """`_read_upright`, plus the turn the winning reading used: 0, or 90 / 270 counter-clockwise."""
     regions = _read_page(app, image)
     if not _looks_sideways(regions):
-        return regions
+        return regions, 0
 
     def chars(found: list[dict[str, Any]]) -> int:
         return sum(len(r["text"].strip()) for r in found)
 
-    best = regions
+    best, degrees = regions, 0
     for turn in (Transpose.ROTATE_90, Transpose.ROTATE_270):
         turned = _read_page(app, image.transpose(turn))
         if chars(turned) > chars(best):
             best = [{**r, "box": _unrotate_box(r["box"], turn, image.width, image.height)} for r in turned]
-    return best
+            degrees = _TURN_DEGREES[turn]
+    return best, degrees
 
 
 def ocr_pages(
@@ -1347,15 +1427,28 @@ def ocr_pages(
     first reading alone.
 
     `lfm_read=False` skips LFM2.5-VL's transcription (OCR_LFM_PROMPT); the same two callers pass it, for the same reason.
+
+    Each span says which reading found it (`source`: "ocr", "ocr_sharpened" or "lfm"), and each page carries
+    `image_size` and, when the page was read turned, `rotated_degrees` (90 or 270, counter-clockwise; boxes are still
+    on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged.
     """
     pages: list[dict[str, Any]] = []
     for image in images:
-        regions = _read_upright(app, image)
+        first, degrees = _read_upright_turn(app, image)
+        regions = [{**r, "source": "ocr"} for r in first]
         if sharpened:
-            regions += _sharpened_extra(app, image, "\n".join(r["text"] for r in regions))
+            sharp = _sharpened_extra(app, image, "\n".join(r["text"] for r in regions))
+            regions += [{**r, "source": "ocr_sharpened"} for r in sharp]
         if lfm_read:
             regions += _lfm_extra(app, image, "\n".join(r["text"] for r in regions))
-        pages.append({"text": "\n".join(r["text"] for r in regions), "text_regions": regions})
+        page: dict[str, Any] = {
+            "text": "\n".join(r["text"] for r in regions),
+            "text_regions": regions,
+            "image_size": [image.width, image.height],
+        }
+        if degrees:
+            page["rotated_degrees"] = degrees
+        pages.append(page)
     return pages
 
 
@@ -1429,9 +1522,18 @@ def _word_run_in(needle: list[str], haystack: list[str]) -> bool:
 
 def image_type_lines(app: AppContext, images: Sequence[Image]) -> list[str]:
     """`Image type: <x>.` per image: CLIP's top pick among CAPTION_IMAGE_TYPES (VisionBench `caption_type_line.py`)."""
+    return [f"Image type: {label}." for label, _ in image_type_picks(app, images)]
+
+
+def image_type_picks(app: AppContext, images: Sequence[Image]) -> list[tuple[str, float]]:
+    """CLIP's top pick among CAPTION_IMAGE_TYPES per image, with its softmax probability over the 24 types."""
     prompts = [("an " if t[0].lower() in "aeiou" else "a ") + t for t in CAPTION_IMAGE_TYPES]
     rows = app.aesthetic.zero_shot(list(images), prompts)
-    return [f"Image type: {CAPTION_IMAGE_TYPES[max(range(len(row)), key=row.__getitem__)]}." for row in rows]
+    picks = []
+    for row in rows:
+        best = max(range(len(row)), key=row.__getitem__)
+        picks.append((CAPTION_IMAGE_TYPES[best], float(row[best])))
+    return picks
 
 
 _TEXT_QUESTION_RE: Final = re.compile(VQA_TEXT_QUESTION, re.IGNORECASE)
@@ -1548,12 +1650,18 @@ def smart_ocr_excerpt(ocr_text: str, question: str, max_words: int = VQA_OCR_WOR
     return head + " / ... / " + " / ".join(" ".join(tail_words[lo:hi]) for lo, hi in merged[:VQA_OCR_WINDOWS])
 
 
+def vqa_ocr_quote(question: str, ocr_text: str, *, english_engine: bool = True) -> str:
+    """The OCR text `lfm_vqa_prompt` quotes for `question` ("" when it says no text was found): `clean_ocr_page`, then
+    `smart_ocr_excerpt`. `query_image(include_context=true)` reports exactly this string."""
+    return smart_ocr_excerpt(clean_ocr_page(question, ocr_text, english_engine=english_engine), question)
+
+
 def lfm_vqa_prompt(question: str, ocr_text: str, *, english_engine: bool = True) -> str:
     """The prompt LFM gets for a text question: the `ocr` reading in front (`clean_ocr_page`, then
     `smart_ocr_excerpt`), VQA_TEXT_SUFFIX after (VisionBench `vqa_gate_v8_screen.arm_prompt` for arm NE, whose
     unchanged pages are `vqa_gate_v1.ocr_prompt` with VERBATIM_PREFIX / VERBATIM_SUFFIX, Gate V5's, byte for byte).
     `english_engine` is whether the reading came from PP-OCRv6 English (see `clean_ocr_page`)."""
-    quoted = smart_ocr_excerpt(clean_ocr_page(question, ocr_text, english_engine=english_engine), question)
+    quoted = vqa_ocr_quote(question, ocr_text, english_engine=english_engine)
     if not quoted:
         return "An OCR pass found no readable text in this image.\n" + question + VQA_TEXT_SUFFIX
     return f'{VQA_OCR_PREFIX}"{quoted}"\n' + question + VQA_TEXT_SUFFIX
@@ -1583,13 +1691,19 @@ def vqa_answers(
     ocr_readings: Sequence[dict[str, Any]] | None = None,
     presence_check: bool = True,
     route_as: str | None = None,
+    context: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     """`query_image`'s answers: LFM2.5-VL-3B ONNX (`app.answerer`), a text question carrying the `ocr` reading, an
     unrouted What/Which/Who/Where question the presence check first (`presence_prompts`, unless `presence_check` is
     false); Moondream2 (`app.vqa`) without an answerer or when LFM cannot load or is refused for memory. `ocr_readings`,
     one per image, stands in for the reading a text question would otherwise run. `route_as` routes `question` as that
     question would be routed (`check_consistency`'s control, "Looking carefully ...: {q}", is routed as `q`: the
-    What/Which/Who/Where lookup pattern is anchored at the start, so the control itself never matched it)."""
+    What/Which/Who/Where lookup pattern is anchored at the start, so the control itself never matched it).
+
+    `context`, when a list is passed, is filled with one record per image of what the answering model was given
+    (`vqa_context`), only for the path that produced the answers. It never changes a prompt or an answer."""
+    used: list[dict[str, Any]]
+    fallback = False  # LFM2.5-VL raised, so Moondream2 answers in its place (`context`'s `fallback`)
     if app.answerer is not None:
         try:
             if _TEXT_QUESTION_RE.search(route_as if route_as is not None else question):
@@ -1597,14 +1711,51 @@ def vqa_answers(
                     ocr_readings = ocr_pages(app, images, sharpened=False, lfm_read=False)
                 english = _english_ocr(app)
                 prompts = [lfm_vqa_prompt(question, p["text"], english_engine=english) for p in ocr_readings]
+                used = [_ocr_context(question, p["text"], english_engine=english) for p in ocr_readings]
             elif presence_check and presence_checked(question):
-                prompts = presence_prompts(app.answerer, images, question)[1]
+                replies, prompts = presence_prompts(app.answerer, images, question)
+                used = [
+                    {"route": "presence_check", "presence_check": {"reply": r, "said_absent": _polarity(r) == "no"}}
+                    for r in replies
+                ]
             else:
                 prompts = [question] * len(images)
-            return app.answerer.answer(list(images), prompts)
+                used = [{"route": "question_only"} for _ in images]
+            answers = app.answerer.answer(list(images), prompts)
+            if context is not None:
+                context[:] = [{**u, "model": VQA_CONTEXT_MODEL_LFM} for u in used]
+            return answers
         except (OSError, ImportError, MemoryError) as exc:
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); answering with Moondream2")
-    return app.vqa.query(list(images), question)
+            fallback = True
+    answers = app.vqa.query(list(images), question)
+    if context is not None:
+        record: dict[str, Any] = {"route": "question_only", "model": VQA_CONTEXT_MODEL_MOONDREAM}
+        if fallback:
+            record["fallback"] = True
+        context[:] = [dict(record) for _ in images]
+    return answers
+
+
+#: `context_used.model` values (`query_image(include_context=true)`).
+VQA_CONTEXT_MODEL_LFM: Final = "LFM2.5-VL-3B"
+VQA_CONTEXT_MODEL_MOONDREAM: Final = "Moondream2"
+
+
+def _ocr_context(question: str, reading: str, *, english_engine: bool) -> dict[str, Any]:
+    """`context_used` for a question routed to the OCR context: the exact text quoted in the prompt ("" when the
+    prompt said no readable text was found), its word count, and whether the 160-word excerpt rule cut it."""
+    quoted = vqa_ocr_quote(question, reading, english_engine=english_engine)
+    cleaned = clean_ocr_page(question, reading, english_engine=english_engine)
+    joined = " / ".join(line.strip() for line in cleaned.splitlines() if line.strip()).split()
+    return {
+        "route": "ocr_text",
+        "ocr": {
+            "text": quoted,
+            "words": sum(w not in {"/", "..."} for w in quoted.split()),
+            "excerpted": len(joined) > VQA_OCR_WORDS,
+        },
+    }
 
 
 def _text_line_key(line: str) -> str:
@@ -1625,6 +1776,17 @@ def visible_text_line(text: str, max_words: int = CAPTION_TEXT_WORDS) -> str:
     is under 2 characters or repeats an earlier line. A cut line says how many words it left
     out, since `ocr` has them all.
     """
+    parts = _visible_text_parts(text, max_words)
+    if parts is None:
+        return ""
+    shown, cut = parts
+    if cut:
+        return f'Visible text: "{shown}…" ({cut} more words not shown; ocr returns the full text).'
+    return f'Visible text: "{shown}".'
+
+
+def _visible_text_parts(text: str, max_words: int = CAPTION_TEXT_WORDS) -> tuple[str, int] | None:
+    """`visible_text_line`'s quoted text and the words it left out, or None for a text-free page."""
     lines, seen = [], set()
     for line in text.splitlines():
         key = _text_line_key(line)
@@ -1633,13 +1795,26 @@ def visible_text_line(text: str, max_words: int = CAPTION_TEXT_WORDS) -> str:
         seen.add(key)
         lines.append(line.strip())
     if not lines:
-        return ""
+        return None
     words = " / ".join(lines).split()
     shown = " ".join(words[:max_words]).rstrip(" /")
-    cut = sum(word != "/" for word in words[max_words:])
-    if cut:
-        return f'Visible text: "{shown}…" ({cut} more words not shown; ocr returns the full text).'
-    return f'Visible text: "{shown}".'
+    return shown, sum(word != "/" for word in words[max_words:])
+
+
+def visible_text_info(text: str, max_words: int = CAPTION_TEXT_WORDS) -> dict[str, int] | None:
+    """`caption(structured=true)`'s `visible_text_info`: words the text line shows and leaves out (None: no line)."""
+    parts = _visible_text_parts(text, max_words)
+    if parts is None:
+        return None
+    shown, cut = parts
+    return {"words_shown": sum(word != "/" for word in shown.split()), "words_omitted": cut}
+
+
+#: `caption(structured=true)`'s `caption_model`, by the captioner that wrote the prose.
+CAPTION_MODEL_LFM: Final = "LFM2.5-VL-3B (ONNX)"
+CAPTION_MODEL_LFM_DEEP: Final = "LFM2.5-VL-3B (bf16, deep)"
+CAPTION_MODEL_MOONDREAM_DEEP: Final = "Moondream2 (deep fallback)"
+CAPTION_MODEL_FLORENCE: Final = "Florence-2-large (fallback)"
 
 
 def caption_parts(
@@ -1662,12 +1837,18 @@ def caption_parts_with_regions(
     image_type: bool = True,
     read_text: bool = True,
     regions: bool = False,
+    meta: list[dict[str, Any]] | None = None,
 ) -> tuple[list[str], list[str], list[str], list[list[dict[str, Any]]]]:
     """`caption_parts` plus each page's `ocr` first-reading spans (`[{text, box}, ...]`; empty lists unless
     `regions`). `caption(verify_text=true)` checks the prose against these spans: the reading the text line is built
     from, so with `read_text` on it costs nothing more (Wave 1 CAP-1, VisionBench `wave1_cap1_screen.py`: key phrases
-    in the spans 54.9 -> 74.2% against Florence-2's `<OCR_WITH_REGION>`, correction precision level, 1.9 s vs 12.4 s)."""
+    in the spans 54.9 -> 74.2% against Florence-2's `<OCR_WITH_REGION>`, correction precision level, 1.9 s vs 12.4 s).
+
+    `meta`, when a list is passed, is filled with one record per image of what made the caption (`caption_model`,
+    `image_type_detail` with CLIP's probability, `visible_text_info`): `caption(structured=true)`'s fields. It never
+    changes a caption (Output_And_Ingestion_Plan step 11)."""
     images = list(images)
+    type_details: list[dict[str, Any] | None] = [None] * len(images)
     types = [""] * len(images)
     lfm_default = False
     # Moondream2's `deep` (the fallback) reads the text first: a text-heavy page keeps 12 crops (DEEP_CROPS).
@@ -1684,26 +1865,33 @@ def caption_parts_with_regions(
     ]
     if deep and app.deep_captioner is not None:
         captions = app.deep_captioner.caption(images)
+        model = CAPTION_MODEL_LFM_DEEP
     elif deep:
         crops = [deep_crops(t) for t in page_texts]
         captions = app.vqa.caption(images, length="long", max_crops=crops)
+        model = CAPTION_MODEL_MOONDREAM_DEEP
     elif app.captioner is not None:
         try:
             captions = app.captioner.caption(images)
             lfm_default = True
+            model = CAPTION_MODEL_LFM
         except (OSError, ImportError) as exc:
             # No network for the first download, or no onnxruntime: the caption before 2026-10-23.
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); caption falls back to Florence-2")
             captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
+            model = CAPTION_MODEL_FLORENCE
     else:
         captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
+        model = CAPTION_MODEL_FLORENCE
     # The type line was measured on the LFM default caption (round 21) and on LFM `deep` (Wave 1 CAP-4, VisionBench
     # `wave1_cap4_deep_type.py`: round 21 +1.7, CI 0.9 to 2.7), not on a region, Florence-2's or Moondream2's `deep`.
     # A CLIP that cannot load drops the line, never the caption.
     lfm_deep = deep and app.deep_captioner is not None
     if (lfm_default or lfm_deep) and image_type:
         try:
-            types = image_type_lines(app, images)
+            picks = image_type_picks(app, images)
+            types = [f"Image type: {label}." for label, _ in picks]
+            type_details = [{"label": label, "probability": round(prob, 4)} for label, prob in picks]
         except (OSError, ImportError) as exc:
             logger.warning(f"CLIP unavailable ({exc}); caption without the image type line")
     texts = page_texts if read_text else [""] * len(captions)
@@ -1712,6 +1900,17 @@ def caption_parts_with_regions(
     # Appended after any verify step, so `verify_text` checks only the prose's own
     # quotes, never the verbatim line.
     lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
+    if meta is not None:
+        records: list[dict[str, Any]] = []
+        for detail, text in zip(type_details, texts, strict=True):
+            record: dict[str, Any] = {"caption_model": model}
+            if detail is not None:
+                record["image_type_detail"] = detail
+            info = visible_text_info(text) if read_text else None
+            if info is not None:
+                record["visible_text_info"] = info
+            records.append(record)
+        meta[:] = records
     return captions, lines, types, page_regions
 
 
@@ -1734,9 +1933,24 @@ def verify_objects(app: AppContext, image: Image, caption_text: str) -> dict[str
     try:
         if locator is None:
             raise OSError("no SAM 3 locator")
+        boxes: dict[str, Any] = {}
         for noun in named:
-            found = locator.detect_objects([image], noun, threshold=LOCATE_BOX_THRESHOLD)[0]["count"] > 0
+            hit = locator.detect_objects([image], noun, threshold=LOCATE_BOX_THRESHOLD)[0]
+            found = hit["count"] > 0
             out["verified_objects" if found else "unverified_objects"].append(noun)
+            if found and hit.get("bboxes"):
+                # The boxes SAM 3 already returned (Output_And_Ingestion_Plan step 11); highest score first.
+                top = [round(float(v), 1) for v in hit["bboxes"][0]]
+                scores = hit.get("scores")
+                boxes[noun] = {
+                    "top_box": top,
+                    "top_box_norm": _norm_boxes([top], image.width, image.height)[0],
+                    "top_score": round(float(scores[0]), 4) if scores else None,
+                    "candidate_count": hit["count"],
+                }
+        if boxes:
+            out["verified_object_boxes"] = boxes
+            out["image_size"] = [image.width, image.height]
     except OSError as exc:
         logger.warning(f"SAM 3 unavailable ({exc}); verify_objects skipped")
         return {"verified_objects": [], "unverified_objects": [], "objects_checked": [],
@@ -1777,11 +1991,14 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             add_image_geometry(image, result)
         return detections
     if operation == "dense_caption":
-        return app.florence2.dense_region_caption(images)
+        return dense_regions(app, images)
     if operation == "query":
         if not question:
             raise ValueError("question is required for the 'query' operation")
-        return vqa_answers(app, images, question)
+        # `query_image`'s default shape (since Output_And_Ingestion_Plan step 6, 2026-12-07; bare strings before).
+        used: list[dict[str, Any]] = []
+        answers = vqa_answers(app, images, question, context=used)
+        return [{"answer": a, **answer_metadata(question, a, u)} for a, u in zip(answers, used, strict=True)]
     if operation == "count":
         if not object_name:
             raise ValueError("object_name is required for the 'count' operation")
@@ -1849,6 +2066,29 @@ def answer_reliability(question_text: str, answer: str) -> dict[str, Any]:
             f"({QUERY_NONE_ANSWER_RIGHT} of {QUERY_NONE_ANSWER_N} fresh questions, {QUERY_NONE_ANSWER_BASIS}); "
             "it is still a small model's answer."
         )
+    return out
+
+
+#: `query_image`'s note when Moondream2 answered (Output_And_Ingestion_Plan step 6): `kind_reliability` and the
+#: "there is none" figure were measured on LFM2.5-VL with its OCR routing and presence check, none of which ran.
+VQA_MOONDREAM_NOTE: Final = (
+    "Moondream2 answered (LFM2.5-VL was not available), without the OCR reading or the presence check; the "
+    "reliability figures this tool quotes were measured on LFM2.5-VL, so none is given for this answer."
+)
+
+
+def answer_metadata(question_text: str, answer: str, used: dict[str, Any] | None) -> dict[str, Any]:
+    """What `query_image` (and `batch_analyze_images`' "query") adds to an answer, by the model that gave it.
+
+    `used` is the answer's `vqa_answers(context=...)` record. LFM2.5-VL (or no record): `answer_reliability`.
+    Moondream2: `kind`, `model`, `fallback` when LFM failed to load, and `VQA_MOONDREAM_NOTE` instead of the figures.
+    """
+    if used is None or used.get("model") != VQA_CONTEXT_MODEL_MOONDREAM:
+        return answer_reliability(question_text, answer)
+    out: dict[str, Any] = {"kind": QUERY_KIND_REPORTED[question.question_kind(question_text)], "model": used["model"]}
+    if used.get("fallback"):
+        out["fallback"] = True
+    out["note"] = VQA_MOONDREAM_NOTE
     return out
 
 
@@ -1929,6 +2169,12 @@ def verify_presence(app: AppContext, image: Image, question_text: str, answer: s
     return {"answer": answer if found else VERIFY_PRESENCE_NO.format(target=target), "presence": info}
 
 
+#: `crop_check.count_reliability` when the crop check lowered the count (step 7): why `count_reliability` is absent.
+CROP_CHECK_RELIABILITY_NOTE: Final = (
+    "not given: the crop check lowered this count, and no exact rate was measured for a count it lowered"
+)
+
+
 def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
     """`count_objects`' `count_reliability`: how often a count this size was exact (`COUNT_RELIABILITY_BY_REPORTED`).
 
@@ -1939,6 +2185,8 @@ def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
     detector = result.get("detector")
     if not isinstance(count, int) or count < 1:
         return None
+    if (result.get("crop_check") or {}).get("boxes_dropped"):
+        return None  # a count the crop check lowered: none of the tables measured it (step 7)
     key = "4+" if count >= 4 else str(count)
     if result.get("count_basis") == "lfm3_boxes" and detector in COUNT_RELIABILITY_LFM3:
         pct, n = COUNT_RELIABILITY_LFM3[detector][key]
@@ -1981,6 +2229,16 @@ def add_image_geometry(image: Image, result: dict[str, Any]) -> None:
     held = result.get("detector_boxes")
     if isinstance(held, dict):
         held["bboxes_norm"] = _norm_boxes(held.get("bboxes") or [], width, height)
+
+
+def dense_regions(app: AppContext, images: Sequence[Image]) -> list[dict[str, Any]]:
+    """`dense_region_caption` (and batch "dense_caption"): Florence-2's regions plus `points` (box centres) and
+    `image_size`, as every other box-returning tool gives (Output_And_Ingestion_Plan step 12). Additive."""
+    results = app.florence2.dense_region_caption(list(images))
+    for image, result in zip(images, results, strict=True):
+        result["points"] = [[(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] for b in result.get("bboxes") or []]
+        result["image_size"] = [image.width, image.height]
+    return results
 
 
 def defect_status(anomalies: Sequence[Any]) -> str:

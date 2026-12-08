@@ -225,3 +225,45 @@ def test_agreement_only_on_the_grounding_dino_path() -> None:
 def test_agreement_is_skipped_when_lfm_cannot_load() -> None:
     out = _agree(_gd(_one(0.9)), _Answerer(fail=OSError("gone")))
     assert out["count"] == 1 and "count_agreement" not in out and "skipped" in out["count_check"]
+
+
+# ---- vqa_estimate=true is always answered (Output_And_Ingestion_Plan step 7) ---------------------------------------
+
+
+def _count_tool(monkeypatch: Any, tmp_path: Any) -> Any:
+    from fusion_vision_mcp.tools import detection
+
+    monkeypatch.setattr(
+        detection,
+        "execute_detection",
+        lambda app, images, name, **k: [
+            {"detector": "grounding_dino", "count": 1, "bboxes": [[0, 0, 4, 4]], "labels": [name]} for _ in images
+        ],
+    )
+    monkeypatch.setattr(detection, "count_report", lambda *a, **k: None)
+    monkeypatch.setattr(detection, "vqa_count_estimate", lambda app, image, name: {"value": 5, "note": "judgment"})
+    tools: dict[str, Any] = {}
+
+    class _Mcp:
+        def tool(self, *a: Any, **k: Any) -> Any:
+            return lambda fn: tools.setdefault(fn.__name__, fn)
+
+    detection.register(_Mcp())  # type: ignore[arg-type]
+    path = tmp_path / "x.png"
+    from PIL import Image
+
+    Image.new("RGB", (8, 8)).save(path)
+    ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=SimpleNamespace()))
+    return lambda **kw: tools["count_objects"](ctx, str(path), "cup", verify_silhouette=False, **kw)
+
+
+def test_an_explicit_vqa_estimate_is_answered_without_a_rosette(monkeypatch: Any, tmp_path: Any) -> None:
+    count = _count_tool(monkeypatch, tmp_path)
+    out = count(vqa_estimate=True)[0]
+    assert out["estimates"] == {"vqa": {"value": 5, "note": "judgment"}}
+    assert "outline" not in out["estimates"]
+
+
+def test_no_vqa_estimate_no_rosette_no_estimates(monkeypatch: Any, tmp_path: Any) -> None:
+    count = _count_tool(monkeypatch, tmp_path)
+    assert "estimates" not in count()[0]

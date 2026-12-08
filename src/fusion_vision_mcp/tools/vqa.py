@@ -11,7 +11,7 @@ from fusion_vision_mcp.analysis import (
     _dispatch,
     _vqa_consistency,
     _vqa_cross_check,
-    answer_reliability,
+    answer_metadata,
     classify_pages,
     clean_labels,
     defect_probe_figures,
@@ -25,7 +25,7 @@ from fusion_vision_mcp.analysis import (
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
-from fusion_vision_mcp.params import ImagePath, Operation
+from fusion_vision_mcp.params import ImagePath, Operation, Pages
 from fusion_vision_mcp.protocols import AppContext
 
 logger = logging.getLogger(__name__)
@@ -76,7 +76,12 @@ def register(mcp: MCPServer) -> None:
                     "missed. Every probe crop's score is listed in `observations` (source "
                     "'defect_probe'). A per-person body-part count also reports any person with too many "
                     "limbs as an observation (source 'detector'), not an anomaly: on clean images it is "
-                    "usually a detection error. Loads DINOv2-large (~1.2GB) when a hand or face is found."
+                    "usually a detection error. Loads DINOv2-large (~1.2GB) when a hand or face is found. "
+                    "Each entry has `image_size`, and an observation or anomaly about one region carries "
+                    "`box` ([x1, y1, x2, y2] pixels, ready for caption(region=...)) and `part`. The metadata "
+                    "check reads the Software tag and the records generators write themselves "
+                    "(Automatic1111/Forge and ComfyUI PNG chunks, InvokeAI metadata, an XMP digital source "
+                    "type of trained algorithmic media); finding none is no evidence either way."
                 )
             ),
         ] = False,
@@ -111,6 +116,22 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = False,
+        include_context: Annotated[
+            bool,
+            Field(
+                description=(
+                    "When true, each result gets `context_used`: what the answering model was given besides the "
+                    "image and question, so an answer can be traced to it. `route` is 'ocr_text' (the question got "
+                    "the `ocr` reading: `ocr.text` is the exact text quoted in the prompt, '' when the prompt said "
+                    "no readable text was found; `ocr.words`; `ocr.excerpted` when a long page was cut to 160 words "
+                    "plus windows around the question's key words), 'presence_check' (`presence_check.reply`, and "
+                    "`said_absent` when it told the model to answer that there is none) or 'question_only'; `model` "
+                    "says which model answered. Describes the main answer, not check_consistency's control "
+                    "question. Changes no answer. Default false."
+                )
+            ),
+        ] = False,
+        pages: Pages = None,
     ) -> list[Any]:
         """Ask a free-form question about an image (visual question answering).
 
@@ -130,7 +151,9 @@ def register(mcp: MCPServer) -> None:
         was under 90% precise on them); `kind_reliability` `{pct, n, basis}`, how often answers to questions of
         that kind were right on round 32 (yes_no 94.4%, colour 81.9%, text 75.1%, other 81.0%); and, when the
         question is not yes/no and the answer says there is none, a `note` quoting its 93.0% rate. These are
-        rates over a set of questions, not a confidence in this answer.
+        rates over a set of questions, not a confidence in this answer. When Moondream2 answered instead (`--vqa-model
+        moondream`, or LFM2.5-VL could not load), the answer carries `model: "Moondream2"` (and `fallback: true`
+        when LFM failed) and a `note` in place of `kind_reliability`: those figures were measured on LFM2.5-VL.
 
         Answers come back as free text, often a sentence rather than a single
         word, and the model paraphrases. To read text in the image -- signage,
@@ -177,14 +200,20 @@ def register(mcp: MCPServer) -> None:
         applies or the names can't be parsed -- it never guesses.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             # With check_consistency the control question asks the same thing, so both calls share one reading.
             control_question = f"Looking carefully at this image, answer precisely: {question}"
             readings = text_question_readings(app, images, question, *([control_question] if check_consistency else []))
-            answers = vqa_answers(app, images, question, ocr_readings=readings, presence_check=presence_check)
+            used: list[dict[str, Any]] = []
+            answers = vqa_answers(
+                app, images, question, ocr_readings=readings, presence_check=presence_check, context=used
+            )
+
+            def _with_context(i: int, entry: dict[str, Any]) -> dict[str, Any]:
+                return {**entry, "context_used": used[i]} if include_context else entry
 
             if structured_analysis:
-                results = []
+                results: list[dict[str, Any]] = []
                 for image, answer in zip(images, answers, strict=True):
                     observations, anomalies = analyze_inspection(app, image, [answer])
 
@@ -213,23 +242,31 @@ def register(mcp: MCPServer) -> None:
                                         f"Confidence score {r['confidence']:.2f} is abnormally low indicating structural hallucination.",
                                         f"Box: {r['box']}",
                                     ],
+                                    box=[round(float(v)) for v in r["box"]],
+                                    part="text",
                                 )
                                 anom = Anomaly(
                                     description=f"Generative text hallucination detected (gibberish/malformed): '{r['text']}'",
                                     observations=[obs],
+                                    box=obs.box,
+                                    part="text",
                                 )
                                 anomalies.append(anom)
                     except Exception as e:  # noqa: BLE001 - third-party OCR; logged, never fatal
                         logger.warning(f"Failed to run EasyOCR text hallucination check: {e}")
 
                     results.append(
-                        {
-                            "answer": answer,
-                            "observations": [o.as_dict() for o in observations],
-                            "anomalies": [a.as_dict() for a in anomalies],
-                            "defect_status": defect_status(anomalies),
-                            "defect_probe_figures": defect_probe_figures(),
-                        }
+                        _with_context(
+                            len(results),
+                            {
+                                "answer": answer,
+                                "image_size": [image.width, image.height],
+                                "observations": [o.as_dict() for o in observations],
+                                "anomalies": [a.as_dict() for a in anomalies],
+                                "defect_status": defect_status(anomalies),
+                                "defect_probe_figures": defect_probe_figures(),
+                            },
+                        )
                     )
                 return results
 
@@ -256,7 +293,10 @@ def register(mcp: MCPServer) -> None:
                 return out
 
             if not check_consistency:
-                return [_final(i, {"answer": a, **answer_reliability(question, a)}) for i, a in enumerate(answers)]
+                return [
+                    _with_context(i, _final(i, {"answer": a, **answer_metadata(question, a, used[i])}))
+                    for i, a in enumerate(answers)
+                ]
 
             # A rephrasing a genuinely-looking model answers with the same substance,
             # but a model defaulting to a flat answer returns the same short default to.
@@ -265,7 +305,10 @@ def register(mcp: MCPServer) -> None:
 
             results = []
             for i, (image, answer, control_answer) in enumerate(zip(images, answers, control_answers, strict=True)):
-                entry = {**_vqa_consistency(answer, control_answer, question), **answer_reliability(question, answer)}
+                entry = {
+                    **_vqa_consistency(answer, control_answer, question),
+                    **answer_metadata(question, answer, used[i]),
+                }
                 # When the VQA judgment is unreliable, route to the measurement that
                 # actually answers the question (measure, don't judge): classify the
                 # question's wording and, if a measurable category applies and the
@@ -275,7 +318,7 @@ def register(mcp: MCPServer) -> None:
                     cross = _vqa_cross_check(app, image, question)
                     if cross is not None:
                         entry["cross_check"] = cross
-                results.append(_final(i, entry))
+                results.append(_with_context(i, _final(i, entry)))
             return results
 
     @mcp.tool()
@@ -293,6 +336,7 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ],
+        pages: Pages = None,
     ) -> list[dict[str, Any]]:
         """Pick which of your labels an image shows, with a probability for each (CLIP zero-shot).
 
@@ -317,7 +361,7 @@ def register(mcp: MCPServer) -> None:
         """
         app = ctx.request_context.lifespan_context
         names = clean_labels(labels)
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             return classify_pages(app, images, names)
 
     @mcp.tool()
@@ -329,6 +373,7 @@ def register(mcp: MCPServer) -> None:
         operation: Operation,
         question: Annotated[str, Field(description="Required when operation is 'query'.")] = "",
         object_name: Annotated[str, Field(description="Required when operation is 'detect' or 'count'.")] = "",
+        pages: Pages = None,
     ) -> list[dict[str, Any]]:
         """Run one operation across many images in a single call.
 
@@ -344,6 +389,7 @@ def register(mcp: MCPServer) -> None:
 
         Each operation runs its named tool's default pipeline: 'caption' is `caption`'s
         default (with the image type and visible-text lines), 'detect' carries `trust`,
+        'query' returns `query_image`'s default per-image dicts (`answer`, `kind`, `kind_reliability`, ...),
         and 'count' is `count_objects` at its defaults (LFM checks, LFM3 boxes,
         `count_agreement`, `crop_check`, `count_reliability`) without the SAM2
         silhouette check, so there are no `silhouette`, `consensus` or `estimates`
@@ -356,7 +402,7 @@ def register(mcp: MCPServer) -> None:
         results = []
         for src in srcs:
             try:
-                with get_images(src) as images:
+                with get_images(src, pages) as images:
                     result = _dispatch(
                         ctx.request_context.lifespan_context,
                         operation,

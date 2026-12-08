@@ -151,7 +151,7 @@ def test_caption_and_vqa_reading_skips_the_sharpened_pass(monkeypatch: pytest.Mo
 
     from fusion_vision_mcp import analysis
 
-    monkeypatch.setattr(analysis, "_read_upright", lambda app, image: [])
+    monkeypatch.setattr(analysis, "_read_upright_turn", lambda app, image: ([], 0))
     app = SimpleNamespace(ocr_engine=_FakeEngine(["Exit"]), answerer=None)
     page = Image.new("RGB", (64, 64))
     assert analysis.ocr_pages(app, [page])[0]["text"] == "Exit"  # type: ignore[arg-type]
@@ -177,7 +177,9 @@ def test_lfm_read_appends_only_lines_whose_words_are_new(monkeypatch: pytest.Mon
     from fusion_vision_mcp import analysis
     from fusion_vision_mcp.constants import OCR_LFM_MAX_NEW_TOKENS, OCR_LFM_PROMPT
 
-    monkeypatch.setattr(analysis, "_read_upright", lambda app, image: [{"text": "OPEN 24h", "box": [0, 0, 9, 9]}])
+    monkeypatch.setattr(
+        analysis, "_read_upright_turn", lambda app, image: ([{"text": "OPEN 24h", "box": [0, 0, 9, 9]}], 0)
+    )
     lfm = _FakeAnswerer("Open 24H\nNONE\nNo text here\nA7\nx\n13\nFresh Bread Daily\n\nEst. 1921\n24h")
     app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=lfm)
     page = analysis.ocr_pages(app, [Image.new("RGB", (64, 64))])[0]  # type: ignore[arg-type]
@@ -197,7 +199,7 @@ def test_lfm_read_compares_whole_words_not_letters(monkeypatch: pytest.MonkeyPat
     from fusion_vision_mcp import analysis
 
     monkeypatch.setattr(
-        analysis, "_read_upright", lambda app, image: [{"text": "OPEN since 1721", "box": [0, 0, 9, 9]}]
+        analysis, "_read_upright_turn", lambda app, image: ([{"text": "OPEN since 1721", "box": [0, 0, 9, 9]}], 0)
     )
     app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=_FakeAnswerer("PEN\n7\nsince 1721\nopen since"))
     page = analysis.ocr_pages(app, [Image.new("RGB", (64, 64))])[0]  # type: ignore[arg-type]
@@ -248,7 +250,7 @@ def test_lfm_read_never_runs_on_a_page_read_empty(monkeypatch: pytest.MonkeyPatc
 
     from fusion_vision_mcp import analysis
 
-    monkeypatch.setattr(analysis, "_read_upright", lambda app, image: [])
+    monkeypatch.setattr(analysis, "_read_upright_turn", lambda app, image: ([], 0))
     lfm = _FakeAnswerer("STOP")
     app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=lfm)
     assert analysis.ocr_pages(app, [Image.new("RGB", (64, 64))])[0]["text"] == ""  # type: ignore[arg-type]
@@ -266,7 +268,7 @@ def test_lfm_read_is_skipped_when_off_or_lfm_unavailable(monkeypatch: pytest.Mon
         def answer(self, *a: object, **k: object) -> list[str]:
             raise OSError("no weights")
 
-    monkeypatch.setattr(analysis, "_read_upright", lambda app, image: [{"text": "Exit", "box": [0, 0, 9, 9]}])
+    monkeypatch.setattr(analysis, "_read_upright_turn", lambda app, image: ([{"text": "Exit", "box": [0, 0, 9, 9]}], 0))
     page = Image.new("RGB", (64, 64))
     lfm = _FakeAnswerer("Fire door")
     app = SimpleNamespace(ocr_engine=_FakeEngine([]), answerer=lfm)
@@ -277,3 +279,23 @@ def test_lfm_read_is_skipped_when_off_or_lfm_unavailable(monkeypatch: pytest.Mon
     engine = _FakeEngine([])
     engine.sharpened_pass = False  # EasyOCR (non-English) was not measured
     assert analysis.ocr_pages(SimpleNamespace(ocr_engine=engine, answerer=lfm), [page])[0]["text"] == "Exit"  # type: ignore[arg-type]
+
+
+def test_every_span_says_which_reading_found_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Output_And_Ingestion_Plan step 12: `source` on each span; the text itself is unchanged."""
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from fusion_vision_mcp import analysis
+
+    monkeypatch.setattr(analysis, "_read_upright_turn", lambda app, image: ([{"text": "OPEN", "box": [0, 0, 9, 9]}], 0))
+    lines = ["OPEN", "Exit", "Fresh Bread"]
+    app = SimpleNamespace(ocr_engine=_FakeEngine(["Exit"]), answerer=_FakeAnswerer(f"{lines[0]}\n{lines[2]}"))
+    page = analysis.ocr_pages(app, [Image.new("RGB", (64, 32))])[0]  # type: ignore[arg-type]
+    assert [(r["text"], r["source"]) for r in page["text_regions"]] == [
+        ("OPEN", "ocr"),
+        ("Exit", "ocr_sharpened"),
+        ("Fresh Bread", "lfm"),
+    ]
+    assert page["text"] == "\n".join(lines) and page["image_size"] == [64, 32]

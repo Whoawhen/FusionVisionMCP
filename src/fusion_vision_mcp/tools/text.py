@@ -11,14 +11,29 @@ from typing import Annotated, Any
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
 
-from fusion_vision_mcp.analysis import caption_parts_with_regions, caption_with_text, ocr_pages
+from fusion_vision_mcp.analysis import _norm_boxes, caption_parts_with_regions, caption_with_text, ocr_pages
 from fusion_vision_mcp.analysis import verify_objects as verify_objects_check
-from fusion_vision_mcp.images import crop_region, get_images
+from fusion_vision_mcp.images import crop_region, get_images, region_box
 from fusion_vision_mcp.ocr_fusion import fuse_caption_ocr
-from fusion_vision_mcp.params import CustomPrompt, ImagePath
+from fusion_vision_mcp.params import CustomPrompt, ImagePath, Pages
 from fusion_vision_mcp.protocols import AppContext
 
 logger = logging.getLogger(__name__)
+
+
+def _boxes_to_page(checked: dict[str, Any], crop_box: list[int], page_size: list[int]) -> None:
+    """`verify_objects`' boxes on a `region` crop, moved into the page's pixels (and re-normalised to the page), so they
+    share `crop_box`'s and `image_size`'s coordinates and can go straight back into `region`."""
+    boxes = checked.get("verified_object_boxes")
+    if not boxes:
+        return
+    dx, dy = crop_box[0], crop_box[1]
+    width, height = page_size
+    for entry in boxes.values():
+        x1, y1, x2, y2 = entry["top_box"]
+        entry["top_box"] = [x1 + dx, y1 + dy, x2 + dx, y2 + dy]
+        entry["top_box_norm"] = _norm_boxes([entry["top_box"]], width, height)[0]
+    checked["image_size"] = list(page_size)
 
 
 def register(mcp: MCPServer) -> None:
@@ -32,8 +47,10 @@ def register(mcp: MCPServer) -> None:
                 description=(
                     "When true, return verbatim text *and* the bounding box and confidence score "
                     "for each text span. Each page becomes a dict with `text_regions` "
-                    "({text, confidence, box}[], box=[x1,y1,x2,y2] in page coordinates) and the "
-                    "joined `text`. Use this when you need to know *where* a phrase is. Spans below "
+                    "({text, confidence, box, source}[], box=[x1,y1,x2,y2] in page coordinates; source is "
+                    "'ocr', 'ocr_sharpened' or 'lfm', the reading that found it, and an 'lfm' line has no box), the "
+                    "joined `text`, `image_size`, and `rotated_degrees` (90 or 270) when a sideways page was read "
+                    "turned. Use this when you need to know *where* a phrase is. Spans below "
                     "0.75 confidence are already dropped, so this is not a gibberish detector -- use "
                     "query_image(structured_analysis=true) for that."
                 )
@@ -52,6 +69,7 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = True,
+        pages: Pages = None,
     ) -> list[Any]:
         """Read the text in an image or PDF verbatim.
 
@@ -102,9 +120,9 @@ def register(mcp: MCPServer) -> None:
         are verbatim. Set `detail=true` for per-span boxes and confidence scores.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as images:
-            pages = ocr_pages(app, images, lfm_read=lfm_read)
-            return pages if detail else [page["text"] for page in pages]
+        with get_images(src, pages) as images:
+            read = ocr_pages(app, images, lfm_read=lfm_read)
+            return read if detail else [page["text"] for page in read]
 
     @mcp.tool()
     def caption(
@@ -124,7 +142,10 @@ def register(mcp: MCPServer) -> None:
                     "caption quotes can be confirmed against `text_regions` and the corrected caption "
                     "used directly. Default false keeps the original list[str] return shape; true "
                     "returns one dict per page ({caption, text_regions, corrections, caption_corrected, "
-                    "caption_text_warning, text_consensus})."
+                    "caption_text_warning, text_consensus, text_matches}): `text_consensus` is the "
+                    "quote that differs from the OCR when one does (else the first match), and "
+                    "`text_matches` lists every quote matched to a span, each {caption, ocr, "
+                    "agreeing_sources}."
                 )
             ),
         ] = False,
@@ -154,6 +175,8 @@ def register(mcp: MCPServer) -> None:
                     "ones, so an empty unverified list is not proof. Other nouns are not checked "
                     "(`objects_checked` lists what was). Photos only: on a flat image (clip art, chart, "
                     "screenshot) nothing is checked and `verify_objects_note` says so. About 7 s per image. "
+                    "Each verified object's top SAM 3 box comes in `verified_object_boxes` (with `image_size`), "
+                    "in the page's pixels. "
                     "Returns one dict per page, with `verify_text`'s fields too when both are set."
                 )
             ),
@@ -202,6 +225,20 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = None,
+        structured: Annotated[
+            bool,
+            Field(
+                description=(
+                    "When true, return one dict per page instead of a string: `caption` (the same text), "
+                    "`caption_model` (which captioner wrote the prose, e.g. a fallback), `image_type_detail` "
+                    "{label, probability} (CLIP's pick and its probability over the 24 types; a best guess), "
+                    "`visible_text_info` {words_shown, words_omitted} when there is a text line, and with "
+                    "`region` the `crop_box` actually captioned (after widening and clipping) and `image_size`. "
+                    "`verify_text` / `verify_objects` results carry these fields too. Adds no model call."
+                )
+            ),
+        ] = False,
+        pages: Pages = None,
     ) -> list[Any]:
         """Describe what an image shows, as one detailed prose caption.
 
@@ -292,8 +329,9 @@ def register(mcp: MCPServer) -> None:
         crops cut words at the edge) and left `query_image` unchanged.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src) as pages:
-            images = [crop_region(page, region) for page in pages] if region is not None else pages
+        with get_images(src, pages) as loaded:
+            images = [crop_region(page, region) for page in loaded] if region is not None else loaded
+            meta: list[dict[str, Any]] = []
             captions, lines, types, regioned = caption_parts_with_regions(
                 app,
                 images,
@@ -301,35 +339,45 @@ def register(mcp: MCPServer) -> None:
                 image_type=image_type and region is None,
                 read_text=read_text,
                 regions=verify_text,
+                meta=meta,
             )
+            # `structured`'s fields (Output_And_Ingestion_Plan step 11), also on the verify modes' dicts.
+            if region is not None:
+                for record, page in zip(meta, loaded, strict=True):
+                    record["crop_box"] = list(region_box(page, region))
+                    record["image_size"] = [page.width, page.height]
+            extra = meta if (structured or verify_text or verify_objects) else [{} for _ in images]
             checked = (
                 [verify_objects_check(app, img, c) for img, c in zip(images, captions, strict=True)]
                 if verify_objects
                 else [{} for _ in images]
             )
+            if region is not None and verify_objects:
+                for v, record in zip(checked, meta, strict=True):
+                    _boxes_to_page(v, record["crop_box"], record["image_size"])
             if not verify_text:
-                if not verify_objects:
+                if not verify_objects and not structured:
                     return [caption_with_text(c, line, k) for c, line, k in zip(captions, lines, types, strict=True)]
                 return [
-                    {"caption": caption_with_text(c, line, k), **v}
-                    for c, line, k, v in zip(captions, lines, types, checked, strict=True)
+                    {"caption": caption_with_text(c, line, k), **e, **v}
+                    for c, line, k, e, v in zip(captions, lines, types, extra, checked, strict=True)
                 ]
 
             # The `ocr` engine's first reading, the one the text line is built from (Florence-2's
             # <OCR_WITH_REGION> before Wave 1 CAP-1, 2026-12-04).
             results = []
-            for caption_text, text_regions, line, kind, v in zip(
-                captions, regioned, lines, types, checked, strict=True
+            for caption_text, text_regions, line, kind, e, v in zip(
+                captions, regioned, lines, types, extra, checked, strict=True
             ):
                 fused = fuse_caption_ocr(caption_text, text_regions)
                 for key in ("caption", "caption_corrected"):
                     if isinstance(fused.get(key), str):
                         fused[key] = caption_with_text(fused[key], line, kind)
-                results.append(fused | v)
+                results.append(fused | e | v)
             return results
 
     @mcp.tool()
-    def process(ctx: Context[AppContext], src: ImagePath, prompt: CustomPrompt) -> list[str]:
+    def process(ctx: Context[AppContext], src: ImagePath, prompt: CustomPrompt, pages: Pages = None) -> list[str]:
         """Run a raw Florence-2 task token against an image (escape hatch).
 
         `prompt` must be a Florence-2 task token, not an instruction: '<OD>',
@@ -343,5 +391,5 @@ def register(mcp: MCPServer) -> None:
         the common tokens, parse the structured output into usable fields, and
         document where each one misleads. This returns raw text either way.
         """
-        with get_images(src) as images:
+        with get_images(src, pages) as images:
             return ctx.request_context.lifespan_context.florence2.generate(prompt, images)
