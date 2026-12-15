@@ -1,7 +1,7 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **decided, not started.** The user answered the three decisions the same day (see "Decisions"
-at the end). Stage 0 waits on the user's go-ahead; stages run one at a time, with a stop for the go-ahead between them.
+Status (2026-12-15): **B1 done; B0 next.** The user answered the three decisions the same day (see "Decisions"
+at the end). B1's result moved M2 ahead of M1. B0 needs an otherwise idle machine; stages run one at a time, with a stop for the go-ahead between them.
 
 ## Why now
 
@@ -30,7 +30,7 @@ Those figures come from different dates and machine states; no one has measured 
   room for one that takes 2.5 s.
 
 Some of these loads were during benchmark sessions, not ordinary use, so the counts show how loads behave under
-memory pressure, not how often an ordinary call reloads. Stage 0 settles that.
+memory pressure, not how often an ordinary call reloads. B1 (below) found most of them were one benchmark.
 
 Peaks today (`constants.MODEL_MEMORY_GB`, measured 2026-10-25 onward): LFM2.5-VL ONNX 8.7, SAM 3 7.3, LFM2.5-VL bf16
 7.0, Moondream2 5.0 (fp32, kept only for `measure_framing`'s two questions and `deep`'s fallback), LFM3 ONNX 5.0,
@@ -79,6 +79,24 @@ Output: one table, seconds and GB by tool and by stage, committed to VisionBench
 **B1, real-use reloads** (Sonnet 5.5, new session + handoff: a log parser to a spec). Parse the shared server's log
 into loads, releases (with reason) and calls, split by whether a benchmark was running (VisionBench's results files
 give the run windows). **It decides** whether M1 matters in ordinary use or only under benchmark load.
+
+**B1 result (2026-12-15, Opus 5.5).** VisionBench `speed_b1_reloads.py` -> `results/speed_b1_loads.csv` (241 loads) and
+`speed_b1_releases.csv` (237 logged releases), log 2026-10-25 to 2026-12-13, queried with DuckDB.
+- **The thrash in "Why now" was mostly one benchmark.** Q2-F's gate (`q2f_gate.py`, the only benchmark that drove the
+  shared server, 2026-11-30 18:46 to 2026-12-01 02:26) accounts for 64 of the 89 LFM2.5-VL ONNX loads and every one of
+  the CLIP/LFM2.5 swaps but 10.
+- **Real use is light but squeezed.** Outside that window the server loaded models on 5 days: 48 reloads, 421 s of
+  reload time in all. 43% of those loads started with under 8 GB RAM free (other programs held the rest).
+- **In real use the swaps are inside `count_objects` more than `caption`:** LFM2.5-VL ONNX pushed out by LFM3 10 times,
+  SAM 3 by LFM2.5 9, LFM3 by SAM 3 7; CLIP and LFM2.5 5 each way. A count with `lfm_check`, C1 and P2 needs LFM2.5
+  (8.7 GB), LFM3 (5.0) and SAM 3 (7.3) in one call, about 21 GB of peaks, with 8-10 GB free.
+- **The idle timer never fired:** no release in seven weeks says "idle"; every model was pushed out by memory
+  pressure, all within six minutes of loading. Not a sign of a bug, since no model stayed loaded long enough.
+
+**What it decides.** M1 (cost-aware eviction) can only choose *which* model goes; with 8-10 GB free and ~21 GB needed
+by one count, something reloads whatever the policy. So **M2 (smaller ONNX footprints) moves ahead of M1**, and M1 is
+re-judged after M2 on how much thrash is left. M1's design should also cover the count pipeline's three-model sequence,
+not only the caption's two.
 
 ## Stage 1: equivalence changes (outputs byte-identical)
 
@@ -165,7 +183,7 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 | Step | Kind | Status | Script | Result |
 | --- | --- | --- | --- | --- |
 | B0 | measure | not started | `speed_baseline.py` | |
-| B1 | measure | not started | | |
+| B1 | measure | done 2026-12-15 | `speed_b1_reloads.py` | thrash mostly Q2-F's gate; real use 48 reloads / 421 s on 5 days, count's 3 models; M2 moved before M1 |
 | M1 | equivalence | not started | `memory_stress.py` replay | |
 | M2 | equivalence | not started | | |
 | S3 | equivalence | not started | | |
