@@ -133,6 +133,33 @@ barred; needs a non-Chinese model).
   count, joint angles, left/right consistency) rather than hand crops, and a Stage 0 on round 10's user-graded
   images, scored against the shipped probe, before anything is built. GeminiVisionMCP's `analyze_character` and
   `detect_generation_errors` are the cloud analogs.
+- **Pixel-level output and layer isolation** (the user's idea, 2026-12-15): masks, depth, surface normals, RGBA layers
+  and SVG. Most of it is code on top of models already loaded; only depth needs a new model.
+  - *Code only:*
+    - **Instance masks.** Export the SAM 3 / SAM2 masks the tools already compute (PNG or run-length encoded).
+      SAM 3's masks stop short of hands, which is why `spatial_relations` stayed on SAM2.
+    - **"Segment everything."** SAM2's automatic mask generator, with regions named by CLIP over each crop or by
+      Florence-2's dense regions.
+    - **RGBA cutouts.** The mask becomes the alpha channel. Soft edges (hair, fur) can be refined with closed-form
+      matting (`pymatting`, an algorithm, MIT), using an eroded and dilated mask as the trimap. BiRefNet and
+      ViTMatte are Chinese, so they are barred.
+    - **Flat-image layers.** Colour quantisation plus connected components on images the router's pixel test calls
+      flat.
+    - **SVG.** Trace the masks or colour layers with vtracer (MIT) or OpenCV contours and curve fitting. Not potrace:
+      it is GPL. Clip art traces well; a photo comes out as a poster.
+  - *Needs a model:*
+    - **Depth** (row 9 above). Non-Chinese candidates to vet: MiDaS/DPT (Intel, MIT), Depth Pro (Apple, check its
+      licence), Marigold (ETH, built on Stable Diffusion, heavy on CPU).
+    - **Normals.** Can be computed from depth as gradients in numpy, assuming a field of view; noisy at edges. Clean
+      normals need their own model (Marigold-normals, DSINE, Omnidata).
+    - **Photo layers.** The background behind a removed object needs filling. OpenCV inpainting (Telea or
+      Navier-Stokes) handles small holes; large ones need a model (LaMa, Samsung, Apache-2.0).
+  - *Open questions:*
+    - How a tool returns images, given every tool returns JSON now: a written file path or base64. Follow the
+      Output_And_Ingestion_Plan's conventions.
+    - A `MODEL_MEMORY_GB` entry for any depth model.
+    - A gate: SAM masks can be scored against COCO's own masks; depth needs a new labelled set.
+  - *Suggested order:* masks and cutouts, then flat layers and SVG, then depth and normals.
 
 ## Parked
 
