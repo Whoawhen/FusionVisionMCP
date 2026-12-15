@@ -7,11 +7,11 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 No improvement plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
 still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
-A code-only plan, [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md), has steps 1-3 and 6-16 shipped, steps 5a and 17 failed their screens, and step 4's timed run still to do.
+A code-only plan, [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md), is done: steps 1-3 and 6-16 shipped, step 4 kept 72 dpi, steps 5a and 17 failed their screens.
 
 | File | What it is |
 | --- | --- |
-| [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md) | 2026-12-07: steps 1-3 shipped (`pages=`, `query_image` context, page scope), step 4 queued (PDF render scale), step 5a failed (OCR groups), steps 6-16 shipped (honesty/parity, `NaN` cleanup, zero-cost signals, metadata/payload controls), step 17 failed (`diff_images` screen) |
+| [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md) | 2026-12-07: steps 1-3 shipped (`pages=`, `query_image` context, page scope), step 4 kept 72 dpi (PDF render scale, no gain), step 5a failed (OCR groups), steps 6-16 shipped (honesty/parity, `NaN` cleanup, zero-cost signals, metadata/payload controls), step 17 failed (`diff_images` screen) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |

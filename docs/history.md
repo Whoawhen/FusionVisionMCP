@@ -822,6 +822,20 @@ check ("Is there a giraffe in this image?" must start yes/no): median <= 8.0 s o
 Granite Vision 3.2-2B, the plan's named model, was about 3x too slow (22.8 s on 4 items; the rest not run). Phi-4-
 multimodal's ONNX release is CUDA-only. No accuracy figure exists for either Granite.
 
+## PDF render scale: 72 dpi stays (2026-12-08)
+
+Step 4 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). VisionBench
+`pdf_render_scale_screen.py`, rules committed before the run (`3b03c01`): `pdf_round42`, 31 born-digital PDFs (US
+government forms and reports, Wikimedia Commons), 58 pages, each rendered at pdfium scale 1, 2 and 3, read by the
+shipped `ocr`, word recall against the PDF's own text layer, paired per page, CI by bootstrap over PDFs. Rule: ship
+the smallest scale gaining >= +5.0 with CI > 0 at <= 1.5x scale 1's median latency.
+
+Nothing passed. Scale 1 already reads 98.6% of the words; scale 2 +0.05 (CI -0.72 to 0.81), scale 3 +0.17 (CI -0.53
+to 0.97); latency level. The first reading alone gains +1.96 at scale 3 (CI 0.56 to 3.55, reported, not gated), so
+`caption`'s text line and `query_image`'s OCR context might gain a little from a higher scale; that would need its own
+gate. `images._pdf_pages` keeps `page.render()` at its default. A first run on 2026-12-07 died after 19 rows on a
+memory refusal while another process held about 24 GB; it was set aside and the screen re-run clean.
+
 ## `diff_images` fails its screen: pixel thresholds cannot tell an edit from compression (2026-12-07)
 
 Step 17 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The plan's review

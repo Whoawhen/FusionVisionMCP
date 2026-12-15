@@ -1,17 +1,14 @@
 # Output and ingestion plan (code-only)
 
-Status (end of 2026-12-07): **steps 1-3 and 6-16 are done. Steps 5 and 17 failed their screens. Only step 4's timed
-run is open.** Steps 6-16 ran in one night session on the user's instruction to continue without stopping; the
-summary to the user lists the judgement calls made.
+Status (2026-12-08): **done. Steps 1-3 and 6-16 shipped (commit `21176ca`). Steps 4, 5 and 17 were measured and
+not shipped: 4 kept 72 dpi, 5 and 17 failed their screens.** Steps 6-16 ran in one night session on the user's
+instruction to continue without stopping; the summary to the user lists the judgement calls made.
 
 Steps 1-3 were done 2026-12-07, with no page limit, by the user's choice.
-- **Step 4 is built and queued, and still needs a clean run.** Its data is `pdf_round42`: 31 PDFs and 58 pages. The
-  script is VisionBench `pdf_render_scale_screen.py`, with its rules committed in `3b03c01`. It runs about an hour
-  and is timed.
-  - The 2026-12-07 night run stopped after 19 of 174 rows. A load was refused with 1.4 GB of commit free: another
-    session's ComfyUI render held about 24 GB.
-  - Those rows were timed under contention, so they are set aside (VisionBench
-    `results/pdf_render_scale_rows.partial_20261207_contended.jsonl`).
+- **Step 4 ran clean on 2026-12-08 and keeps 72 dpi.** VisionBench `pdf_render_scale_screen.py` (rules `3b03c01`),
+  `pdf_round42`: 31 PDFs, 58 pages, 174 rows, after ComfyUI was closed. See the step's outcome below.
+  - The 2026-12-07 night run had stopped after 19 rows on a refused load (another session's ComfyUI held about
+    24 GB); those rows stay set aside as `results/pdf_render_scale_rows.partial_20261207_contended.jsonl`.
   - Re-run when no other heavy process is running.
 - **Step 5 failed its screen (5a) on 2026-12-07, so 5b will not run.** The result is at the end of step 5.
 - **Steps 6-17 (added 2026-12-07) were reviewed the same day and amended (rule exception, steps 7, 10, 14, 16, 17).
@@ -170,6 +167,14 @@ at about 2× (144 dpi) should read PDFs better, but it changes what every tool s
 - The scale applies to every tool, because it is the same page at higher resolution. Caption and detection models
   resize to their own input sizes, so expect little change there. As a check, caption and detect outputs on 5 pages
   are compared at the chosen scale and reported, without a gate.
+
+**Outcome (2026-12-08): keep scale 1 (72 dpi).** The shipped `ocr` already found 98.6% of the text layer's words at
+scale 1; scale 2 gained +0.05 (CI -0.72 to 0.81) and scale 3 +0.17 (CI -0.53 to 0.97), far from the +5.0 rule.
+Latency was level (median 33.3 s per page at scale 1, 0.96x at scale 3; peak working set 8.3-8.5 GB). Reported, not
+gated: the first reading alone (what `caption`'s text line and `query_image`'s context use) went 93.7 -> 95.7% at
+scale 3 (+1.96, CI 0.56 to 3.55), and token precision rose 68.2 -> 72.0%. The second and LFM readings already recover
+what 72 dpi loses. No code change; the caption/detect side check applies only to a shipped scale and was not run.
+Result: VisionBench `benchmarks/results/pdf_render_scale_screen.json`.
 
 ## Step 5: OCR reading order and groups from the OCR boxes (Opus 5.5)
 

@@ -120,6 +120,17 @@ detector is AGPL), 7 handwriting OCR (needs handwriting test images), 8 multilin
 recognisers are barred; waiting on round 6's language tags), 9 depth (Depth Anything V2 is ByteDance/HKU, so
 barred; needs a non-Chinese model).
 
+- **An anatomy check tool** (the user's idea, 2026-12-14): a tool of its own that checks people and creatures for
+  anatomy errors (extra or missing fingers and limbs, impossible joints, mismatched sides), possibly with
+  MediaPipe's pose, hand and face landmarks (Google, so not barred; `mediapipe` is already in `.venv`, outside
+  `uv.lock`). Today the only anatomy signal is the defect probe inside `query_image(structured_analysis=true)`.
+  Know before starting: **MediaPipe hand landmarks were tried on the probe's hand crops and gave nothing**: they
+  landmarked only 17% of crops, defective or not ([docs/history.md](../docs/history.md), "the probe reads
+  DINOv2-large", 2026-10-09). A retry needs a different angle, such as whole-body pose on the full image (limb
+  count, joint angles, left/right consistency) rather than hand crops, and a Stage 0 on round 10's user-graded
+  images, scored against the shipped probe, before anything is built. GeminiVisionMCP's `analyze_character` and
+  `detect_generation_errors` are the cloud analogs.
+
 ## Parked
 
 - **Gemini as an optional backend** for `caption` and `query_image`. Built on branch `feat/gemini-optional-backend`
