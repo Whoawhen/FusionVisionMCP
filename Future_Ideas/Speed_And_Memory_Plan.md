@@ -1,0 +1,177 @@
+# Speed and memory efficiency plan
+
+Status (2026-12-15): **decided, not started.** The user answered the three decisions the same day (see "Decisions"
+at the end). Stage 0 waits on the user's go-ahead; stages run one at a time, with a stop for the go-ahead between them.
+
+## Why now
+
+Every accuracy plan has closed, and what they shipped made the tools slower and larger. Today, from the figures the
+tools' own records quote:
+
+| Tool (defaults) | Time per call, CPU | Where it goes |
+| --- | --- | --- |
+| `caption` | ~14 s (prose ~11 s) | LFM2.5-VL ONNX prose, CLIP type line, PP-OCRv6 text line |
+| `caption(deep=true)` | ~35 s | LFM2.5-VL bf16 (a second copy of the same model, 7.0 GB peak), 4 tiles |
+| `ocr` | PP-OCRv6 + ~1.4 s sharpened + ~5 s `lfm_read` on a page with text | |
+| `query_image` | ~5 s; `verify_presence` +11 s median on a yes | LFM2.5-VL ONNX; SAM 3, then Grounding DINO |
+| `detect_objects` | ~7 s; 4 names 8.9 s (S2 cache) | SAM 3 encode at 1008 px, fp32 |
+| `count_objects` | detector + 4-8 s `lfm_check` + ~5 s LFM3 + P2's SAM 3 (+12-15 s median on agreeing 1-2 counts) + `crowd_range` ~7 s when run | five models in one call |
+
+Those figures come from different dates and machine states; no one has measured every tool end to end on one set.
+
+**The shared server's log shows memory turning into time.** `%LOCALAPPDATA%\FusionVisionMCP\shared_server.log`,
+2026-10-25 to 2026-12-13 (read 2026-12-15):
+
+- LFM2.5-VL ONNX was loaded **89 times, 16.7 s each on average** (1,486 s in all), far more than any other model.
+- It was released **31 times to make room for CLIP** ("Aesthetic", 2.0 GB, a 2.5 s load) and CLIP 32 times to make
+  room for it: the default `caption` uses both, so on a squeezed machine each caption can evict the other's model and
+  the next call pays a 16.7 s reload. It was also released 28 times for a SAM 3 call and 10 times for LFM3.
+- The manager evicts the least recently used idle model, so it threw out a model that takes 16.7 s to reload to make
+  room for one that takes 2.5 s.
+
+Some of these loads were during benchmark sessions, not ordinary use, so the counts show how loads behave under
+memory pressure, not how often an ordinary call reloads. Stage 0 settles that.
+
+Peaks today (`constants.MODEL_MEMORY_GB`, measured 2026-10-25 onward): LFM2.5-VL ONNX 8.7, SAM 3 7.3, LFM2.5-VL bf16
+7.0, Moondream2 5.0 (fp32, kept only for `measure_framing`'s two questions and `deep`'s fallback), LFM3 ONNX 5.0,
+Florence-2 2.9, Grounding DINO 2.1, CLIP 2.0. Everything at once would peak near 45 GB on a 31.5 GB machine.
+
+## Rules
+
+- **Two kinds of change, two bars.**
+  - *Equivalence changes* (no output may change): every output byte-identical to the shipped code on a fixed set,
+    old code frozen in the gate script and run side by side in one process, as Wave 0B's `S1` and `S2` were. Ship bar
+    (decided 2026-12-15): median wall time at least 5% lower on the tools the change touches, or peak memory at least
+    0.5 GB lower, and neither worse beyond `S1`'s 1.02 ratio. **A change that is identical but under the bar goes to
+    the user with its figures, who decides; it is neither shipped nor dropped without asking.**
+  - *Output-changing changes* (dtype, resolution, a different runtime, thread counts that change results): each needs
+    the accuracy gate of every tool whose output moves, with rules fixed before the run. A screen on speed and memory
+    comes first, so no accuracy scoring is spent on a change that is not faster or smaller.
+  - **No new images (the user's decision, 2026-12-15).** Every gate scores against sets and labels that already exist
+    (VisionBench rounds, their cached shipped outputs and the user's earlier blind checks), even where a tool's CLAUDE.md
+    section would ask for a fresh round. Each result names the set it used and is quoted as a seen-set figure. A gate
+    with no existing set that fits does not run; it comes back to the user.
+- **Timing hygiene.** No timed run while another heavy process holds memory (the 2026-12-07 ComfyUI run had to be
+  thrown away) or while a benchmark times. Arms are interleaved in one process, medians over the whole set, cold and
+  warm loads reported separately. Long timed runs start when the user says bed or work.
+- **Standing constraints.** No new Chinese-developed models; no heavy tuning of Grounding DINO or PP-OCRv6 while they
+  wait for replacement (so they are measured here, not tuned). CPU only (see "Not in this plan"). Any change to a
+  model's footprint updates `MODEL_MEMORY_GB` / `MODEL_RESIDENT_GB` from VisionBench `model_memory.py`, not by hand.
+- **No run without a decision.** Each step says what its result decides; a step whose outcome is already settled by
+  an earlier one is dropped, not run.
+
+## Stage 0: measure (no change to any output)
+
+**B0, the baseline profile** (Opus 5.5 to write the rules; the run in the same session). A VisionBench script,
+`speed_baseline.py`, on a fixed stratified set (`stratified_probe_items`, the 20 generalist images `S1` and `S2`
+used; seen images are fine, since nothing here is an accuracy figure):
+
+- every tool at its defaults, plus the opt-ins people use (`deep`, `verify_presence`, `check_consistency`,
+  `verify_objects`), each called through the real MCP wire protocol against a fresh server;
+- wall time cold (first call after start) and warm, and per stage. Per-stage timing needs a small source change: a
+  `timed(stage)` context manager that logs at DEBUG and never touches a result. That change is checked byte-identical on
+  the set like any equivalence change, and ships on its own;
+- peak private bytes per call (the method `model_memory.py` uses) and each model's load time.
+
+Output: one table, seconds and GB by tool and by stage, committed to VisionBench `results/` and summarised here.
+**It decides** which Stage 1 and Stage 2 steps run and in what order; the estimates below are guesses until then.
+
+**B1, real-use reloads** (Sonnet 5.5, new session + handoff: a log parser to a spec). Parse the shared server's log
+into loads, releases (with reason) and calls, split by whether a benchmark was running (VisionBench's results files
+give the run windows). **It decides** whether M1 matters in ordinary use or only under benchmark load.
+
+## Stage 1: equivalence changes (outputs byte-identical)
+
+**M1, cost-aware eviction** (Opus 5.5 to design, Sonnet 5.5 to build to the spec + tests). `MemoryManager` picks idle
+models to release by least recent use. Pick instead by what the release costs: the model's measured reload time
+(B0, or the log's means) times a recency weight, so CLIP (2.5 s) goes before LFM2.5-VL ONNX (16.7 s). Also keep a
+model that the running tool call has already used (the caption's LFM while CLIP loads), unless nothing else can make
+room. Server-side only: no output changes by construction, and `tests/test_memory*.py` gets the thrash case as a
+regression test. **Measured by** replaying the B1 call sequence against the old and new policy in a memory-stress
+run (`memory_stress.py` already squeezes RAM): reload seconds avoided, no new refusals. Expected to matter most on a
+squeezed machine; worth nothing if B1 shows reloads are rare in real use.
+
+**M2, ONNX Runtime memory options** (Opus 5.5). LFM2.5-VL ONNX holds 7.7 GB between calls and peaks at 8.7 GB, though
+its files (fp32 vision encoder and embeddings, q8 decoder) are much smaller than that. ORT keeps prepacked copies of
+weights and an arena. Try, one at a time and together: `enable_cpu_mem_arena=False`, `enable_mem_pattern=False`,
+`session.disable_prepacking`, and loading external initializers by memory map. Same for LFM3 ONNX (5.0 GB). Gate: the
+`S1` gate's 40 replies byte-identical, speed within 1.02, resident and peak from `model_memory.py`. **Decides** the new
+`MODEL_MEMORY_GB` figures; at least 1 GB off LFM2.5-VL ONNX would also ease M1's thrash, since a caption needs both
+models at once.
+
+**S3, LFM2.5-VL encodes an image once** (Opus 5.5 rules, Sonnet 5.5 build). As `S2` did for SAM 3: keep the vision
+encoder's output for the last image, keyed by a digest of the exact pixel tensor. Several tool calls ask LFM2.5 more
+than once about one image: `check_consistency`'s control question, `count_objects`' presence and count questions
+(`lfm_check`), and `verify_presence`'s count step. B0 says how much of a ~5 s answer the encode is; if under 10%, drop
+the step. Gate: byte-identical replies on the set, as `S1`.
+
+**S4, cold-load time** (Sonnet 5.5, new session + handoff). LFM2.5-VL ONNX takes 16.7 s to load, Florence-2 24 s.
+For the ONNX models, save the graph-optimised model once (`optimized_model_filepath`) and load that; for the torch
+models, check what the load spends (safetensors read vs `trust_remote_code` import vs `.to()`). Gate: byte-identical
+outputs, load time from B0's method. **Decides** nothing if M1 makes reloads rare, so it runs after M1.
+
+**S5, overlapping independent stages** (screen first, Opus 5.5). `caption`'s CLIP type line, its text line and the LFM
+prose do not depend on each other; neither do `count_objects`' SAM 3 runs and its LFM steps. Running them in threads
+is identical by construction if no model is shared, but the CPU has 24 threads and ONNX already uses 18, so it may be
+no faster. Screen: wall time on B0's set with two thread pools; continue only at 10%+ on a tool.
+
+## Stage 2: changes that move outputs (accuracy-gated)
+
+Each starts with a speed/memory screen on B0's set; only a pass is scored for accuracy, on existing sets only.
+
+**Q1, `deep` on the ONNX model** (Opus 5.5). `deep` loads a second copy of LFM2.5-VL in bf16 (7.0 GB peak, ~35 s). The
+ONNX copy is already loaded for every other tool, and four tiles on it took 20 s when the caption plan measured it
+(2026-10-23). Moving `deep` there would drop a 6.6 GB resident model and about 15 s per call. Gate: `deep`'s figures
+(74.8% key facts on the 280 held-out images, its CHAIR, the type line's +1.3 matched on round 21) re-scored on those
+same sets against the cached shipped `deep` captions, rules fixed before. Largest expected gain in the plan; also the largest accuracy risk (the 768-token budget, the ONNX decoder's
+q8 weights).
+
+**Q2, Moondream2 in bf16** (Opus 5.5). It runs in fp32 on CPU (5.0 GB peak) for two questions in `measure_framing`
+and `deep`'s fallback. bf16 would roughly halve it, as Florence-2's move did. Gate: `measure_framing`'s subject naming
+(84.4% box match on the 96 photos) and the busy-background hint (69% agreement with the user's blind calls), re-scored on
+those same photos and labels. Retiring Moondream2 is not
+part of this: LFM2.5 and LFM3 both failed to replace it (K3, 2026-12-07).
+
+**Q3, SAM 3 cheaper** (Opus 5.5, screen first). SAM 3 runs in fp32 at 1008 px: 7.3 GB peak, ~7 s an image, and it now
+runs on most agreeing counts of 1-2 (P2) and in `verify_presence`. Screen bf16 for speed first: bf16 on this CPU may be
+slower than fp32, and then the step stops. Gate if it passes: `replacement_gate2.py` (the detection rules) and P2's
+round 40 gate.
+
+**Q4, thread counts** (Sonnet 5.5 for the sweep, Opus 5.5 to judge). ONNX runs at 18 threads (as the caption gate ran);
+torch at its default. On a 24-thread hybrid CPU the best count may differ per model, and two clients on the shared
+server oversubscribe. First check whether a different count changes any output; if it does not, it is an equivalence
+change and Stage 1's bar applies; if it does, the gate of every tool the model serves.
+
+## Not in this plan
+
+- **GPU inference.** The laptop's RTX 5060 is out: CUDA phases crashed it (I/O MMU bugcheck), and the server is CPU by
+  default for everyone who downloads it. Revisit only on the user's word, guarded as C4-4 was.
+- **Replacing a model for speed alone**, Grounding DINO and PP-OCRv6 included: they wait for accuracy-led replacement.
+- **Shrinking LFM2.5-VL ONNX's vision encoder to fp16 or q8.** Only the fp32 encoder is in the local cache (whether the
+  repo offers others at the pinned revision is unchecked); any lower precision would move every LFM2.5 output (caption, `query_image`, `lfm_read`, `lfm_check`) at once. Add
+  it later only if Stage 0 shows the encoder is the bottleneck.
+- **Lowering `--memory-mode` timeouts** or other per-user settings: they trade memory for reloads on purpose.
+
+## Decisions (the user, 2026-12-15)
+
+1. **Ship bar:** 5% faster or 0.5 GB smaller. A change under it is brought to the user with its figures, not decided
+   by the session.
+2. **Order:** no preference. The plan's order stands (Stage 1 before Stage 2), and B0 may reorder steps by the size
+   of the gain it shows; a reorder is stated when it happens.
+3. **Stage 2 is in, with no new images:** Q1-Q4 are scored only against existing sets and labels (see Rules).
+
+## Record
+
+| Step | Kind | Status | Script | Result |
+| --- | --- | --- | --- | --- |
+| B0 | measure | not started | `speed_baseline.py` | |
+| B1 | measure | not started | | |
+| M1 | equivalence | not started | `memory_stress.py` replay | |
+| M2 | equivalence | not started | | |
+| S3 | equivalence | not started | | |
+| S4 | equivalence | not started | | |
+| S5 | screen | not started | | |
+| Q1 | gated | not started | | |
+| Q2 | gated | not started | | |
+| Q3 | screen, then gated | not started | | |
+| Q4 | sweep | not started | | |

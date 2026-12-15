@@ -4,13 +4,17 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
-No improvement plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
+**Live: [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md)** (2026-12-15, decided, not started; Stage 0
+waits on the user's go-ahead).
+
+No accuracy plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
 still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
 The code-only [Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) is done too (2026-12-08) and archived.
 
 | File | What it is |
 | --- | --- |
+| [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md) | 2026-12-15: baseline profile, then equivalence changes (cost-aware eviction, ORT memory options, LFM encode cache, cold load, overlap), then gated ones (`deep` on ONNX, Moondream2 bf16, SAM 3, threads) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
