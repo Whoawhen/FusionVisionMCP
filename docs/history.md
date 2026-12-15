@@ -824,7 +824,7 @@ multimodal's ONNX release is CUDA-only. No accuracy figure exists for either Gra
 
 ## PDF render scale: 72 dpi stays (2026-12-08)
 
-Step 4 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). VisionBench
+Step 4 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). VisionBench
 `pdf_render_scale_screen.py`, rules committed before the run (`3b03c01`): `pdf_round42`, 31 born-digital PDFs (US
 government forms and reports, Wikimedia Commons), 58 pages, each rendered at pdfium scale 1, 2 and 3, read by the
 shipped `ocr`, word recall against the PDF's own text layer, paired per page, CI by bootstrap over PDFs. Rule: ship
@@ -838,7 +838,7 @@ memory refusal while another process held about 24 GB; it was set aside and the 
 
 ## `diff_images` fails its screen: pixel thresholds cannot tell an edit from compression (2026-12-07)
 
-Step 17 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The plan's review
+Step 17 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). The plan's review
 required a measured screen before this new tool could ship, because its `noise_floor` and minimum region size are new
 thresholds.
 
@@ -868,7 +868,7 @@ rather than per pixel; that would be a new plan.
 
 ## `structured_analysis`: boxes as fields, `image_size`, and generators' own metadata records (2026-12-07)
 
-Step 14 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md);
+Step 14 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md);
 `structured_analysis` is opt-in.
 - **Boxes as fields.** `Observation` and `Anomaly` gain optional `box` and `part`, left out when None. They are set
   on the defect probe's observation and anomaly (the top crop), on the per-person part count (the person box) and
@@ -898,7 +898,7 @@ Step 14 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_An
 
 ## `return_annotated`: readable boxes, a null path when nothing was boxed, old files pruned (2026-12-07)
 
-Step 16 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); this only
+Step 16 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md); this only
 changes the opt-in annotated image.
 - **A null path when nothing was boxed.** `_attach_annotated_images` sets `annotated_image_path: null` on such a
   result. Before, the key was left out.
@@ -916,7 +916,7 @@ changes the opt-in annotated image.
 
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 
-Step 15 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); opt-in, and the
+Step 15 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md); opt-in, and the
 default output is unchanged.
 - **What it does:** keeps the first N boxes in `bboxes`, `bboxes_norm`, `points`, `labels`, `scores` and `trust`. The
   boxes already come best first. It adds `total_candidates` and `boxes_truncated`.
@@ -928,7 +928,7 @@ default output is unchanged.
 
 ## `measure_framing`: the reference looks for the caller's subject; `subject_source` and `framing_diff` (2026-12-07)
 
-Step 13 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+Step 13 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md).
 - **`compare_with` with `target_subject`.** The reference was measured with `""`, so Moondream2 named its own subject.
   That loaded a model the caller had made unnecessary, and could box a different thing. The reference now looks for
   the caller's subject too. If it is not found there, the reference auto-picks as before and says
@@ -944,7 +944,7 @@ Step 13 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_An
 
 ## `ocr(detail=true)` says which reading found each span; `dense_region_caption` gets `points` and `image_size` (2026-12-07)
 
-Step 12 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The additions
+Step 12 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). The additions
 are additive. The text `ocr` returns is unchanged.
 - **`analysis.ocr_pages`** tags each span with `source`: `ocr` (the first reading), `ocr_sharpened` (`_sharpened_extra`)
   or `lfm` (already set). Each page carries `image_size`, and `rotated_degrees` (90 or 270, counter-clockwise) when
@@ -956,7 +956,7 @@ are additive. The text `ocr` returns is unchanged.
 
 ## `caption(structured=true)`, and `verify_objects` keeps SAM 3's boxes (2026-12-07)
 
-Step 11 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The default
+Step 11 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). The default
 `caption` still returns `list[str]`, byte-identical. Every addition is opt-in and adds no model call.
 - **`structured=true`** returns one dict per page. Its fields come from `caption_parts_with_regions(meta=...)`:
   - `caption`, the same text;
@@ -976,7 +976,7 @@ Step 11 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_An
 
 ## `spatial_relations` names what it did not report, and gives scale-free gaps (2026-12-07)
 
-Step 10 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). The new fields
+Step 10 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). The new fields
 are additive.
 - **One locating step.** `analysis.locate_related` now serves both the tool and `query_image`'s spatial cross-check.
   The cross-check used to call Grounding DINO directly, without `execute_detection`'s generic-name guard and adaptive
@@ -992,7 +992,7 @@ are additive.
 
 ## `count_objects`: a count the crop check lowered says so; `vqa_estimate` always answers (2026-12-07)
 
-Step 7 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md), as amended in
+Step 7 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md), as amended in
 its review.
 - **When C3/P2's crop check drops a box**, `count` falls, but `count_agreement` still compared the count before and
   `count_reliability` quoted C1's table for the new count. No table measured a count the crop check lowered. Now:
@@ -1011,7 +1011,7 @@ its review.
 
 ## `caption(verify_text=true)`: `ocr` key, and the consensus the warning is about (2026-12-07)
 
-Step 9 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md); an opt-in output.
+Step 9 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md); an opt-in output.
 - **`text_consensus.florence_ocr` is now `ocr`.** Since Wave 1 CAP-1 (2026-12-04) the span text comes from the `ocr`
   engine, not Florence-2. No VisionBench script reads either key (its `florence_ocr` hits are arm names), so it was
   renamed, not duplicated.
@@ -1024,7 +1024,7 @@ Step 9 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And
 
 ## `query_image` says when Moondream2 answered; batch `"query"` matches `query_image` (2026-12-07)
 
-Step 6 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). Both are default
+Step 6 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). Both are default
 outputs changed under the plan's exception for wrong values.
 - **Moondream2's answers quoted LFM's figures.** When `--vqa-model moondream` is set, or LFM2.5-VL fails to load
   (`OSError`, `ImportError`, `MemoryError`), Moondream2 answers without the OCR reading or the presence check. Those
@@ -1038,7 +1038,7 @@ outputs changed under the plan's exception for wrong values.
 
 ## Tool results are valid JSON: `null`, not `NaN` (2026-12-07)
 
-This was step 8 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+This was step 8 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md).
 `geometry` returns `nan` for values it could not measure. Examples:
 - a relation between empty masks;
 - the lobe strength of a convex or elongated outline;
@@ -1060,7 +1060,7 @@ tool, so a new tool gets this without extra code. Any non-finite float becomes `
 
 ## OCR groups built from the OCR boxes fail the owner's screen (2026-12-07)
 
-This was step 5a of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md): the
+This was step 5a of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md): the
 retry of the failed 12-05 block ids, this time with no image pixels. Each `ocr` span's box was grouped into lines,
 lines into paragraphs, and paragraphs into columns where 2 or more stacks of 3+ lines stand side by side. Paragraphs
 were numbered in a proposed reading order.
@@ -1076,7 +1076,7 @@ Nothing shipped. The module moved to VisionBench (`text_groups_5a.py`), and the 
 
 ## `measure_framing` and `compare_with` say which PDF page they used (2026-12-07)
 
-This was step 3 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). Two tools
+This was step 3 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). Two tools
 quietly use one page of a multi-page PDF:
 - `measure_framing` assesses the first page it gets;
 - `compare_with` compares against the reference's page 1.
@@ -1100,7 +1100,7 @@ Tests:
 
 ## `query_image(include_context=true)`: what the answering model was given, per answer (2026-12-07)
 
-Step 2 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md).
+Step 2 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md).
 
 The problem: a text or name question gets the `ocr` reading in its prompt, but the result never said what that
 reading was. So a quoted name could not be told apart from a made-up one.
@@ -1127,7 +1127,7 @@ Checks:
 
 ## Image loading: PDFs recognised by content, `pages=` on every tool, a 100 MB download cap (2026-12-07)
 
-This was step 1 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/Output_And_Ingestion_Plan.md). It
+This was step 1 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md). It
 fixes three things in `images.get_images`:
 
 - **How a URL was recognised as a PDF.** Only an exact `Content-Type == "application/pdf"` counted. A response with no

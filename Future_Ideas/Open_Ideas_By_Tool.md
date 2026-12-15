@@ -45,7 +45,7 @@ file, "What good means").
   judged on the same 43 pages: 16 b of 36 multi-group cards (limit 3), 1 b of 7 for the rest (limit 1). It passed
   every column fixture but did worse than the ink zones on real pages. Both kinds of geometry fail on photos,
   screenshots and flat graphics. Another rule set is unlikely to differ; it would need a layout model, which means a
-  new model. Source: [Output_And_Ingestion_Plan.md](Output_And_Ingestion_Plan.md) step 5; VisionBench
+  new model. Source: [archive/Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) step 5; VisionBench
   `ocr_groups_review.py`, `text_groups_5a.py`.
 - **Heavy blur** (Sonnet 84.4%, Opus 96.2% vs 62.2% on real blur). Every preprocessing arm gave about +0, and the one
   learned deblurrer shortlisted, Restormer (MIT, MBZUAI + Google), failed: +0.8 on 342 pages at ~41 s a page, heavy
@@ -96,6 +96,9 @@ file, "What good means").
 - **Specificity** is the open gap (66.7% of clean images left alone end to end). Fine-tuning DINOv2 itself is
   lower priority: more labels already made the linear probe worse on unseen images. Source: [docs/history.md](../docs/history.md), the defect
   probe sections; [archive/model_variants_and_loras.md](archive/model_variants_and_loras.md) section 5.
+- **C2PA manifests** are not read by the metadata check (`forensics.py`), which reads generators' own records
+  (A1111/Forge, ComfyUI, InvokeAI, XMP) and generator names. Reading them needs a new dependency. Source:
+  [archive/Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) step 14.
 
 ## Grounding DINO's remaining callers
 

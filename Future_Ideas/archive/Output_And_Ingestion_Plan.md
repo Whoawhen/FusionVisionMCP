@@ -66,7 +66,7 @@ output, honesty, schema, and capability enhancements audited against `main`.
 
 ## Step 1: image loading fixes, and `pages=` (Sonnet 5.5)
 
-**What's wrong now** ([images.py](../src/fusion_vision_mcp/images.py)):
+**What's wrong now** ([images.py](../../src/fusion_vision_mcp/images.py)):
 
 - `res.headers["Content-Type"] == "application/pdf"` has three problems:
   - It raises `KeyError` when a server sends no Content-Type.
@@ -233,7 +233,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 6 (Phase A, Sonnet 5.5): Fallback honesty in `query_image` and `batch_analyze_images(operation="query")` parity
 
-**What's wrong now** ([analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/vqa.py](../src/fusion_vision_mcp/tools/vqa.py)):
+**What's wrong now** ([analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/vqa.py](../../src/fusion_vision_mcp/tools/vqa.py)):
 
 - When `--vqa-model moondream` is set or LFM2.5-VL ONNX falls back to Moondream2 on `OSError`, `ImportError`, or `MemoryError`, `query_image` still attaches `answer_reliability(question, a)` -- quoting LFM2.5-VL's round-32 figures (`text: 75.1%`, `"there is none": 93.0%`) on a Moondream2 answer that received no OCR routing and no presence check (where Moondream2 scored 13.3% on `no_text`). Without `include_context=true`, the caller is not even told Moondream2 answered.
 - Wave 0A brought `"caption"`, `"detect"`, and `"count"` in `batch_analyze_images` up to parity with their named tools, but missed `"query"`: `_dispatch(..., operation="query")` still returns bare `list[str]` instead of `query_image`'s `{answer, kind, kind_reliability, note?}` dicts.
@@ -249,7 +249,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 7 (Phase A, Opus 5.5): `count_objects` post-`crop_check` provenance and `vqa_estimate` row-collapse fix
 
-**What's wrong now** ([analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../src/fusion_vision_mcp/tools/detection.py)):
+**What's wrong now** ([analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py)):
 
 - When C3/P2 `crop_check` drops 1 or 2 boxes, `result["count"]` drops (e.g. `2 -> 1` or `1 -> 0`), while `count_basis` stays `"lfm3_boxes"` and `count_agreement` still says `{"reported_count": 2, "agree": true}`. Worse, `count_report` runs `count_reliability(result)` *after* `crop_check`, attaching untouched-C1 figures (e.g. `COUNT_RELIABILITY_LFM3[detector]["1"]`) to a count altered by `crop_check`.
 - In `tools/detection.py`, `estimates` (including `vqa_estimate`) is nested inside `if result.get("separable") == "no":` **and** `if by_radial > 1:`. When `_separability` returns `"no"` via the row/distance path (`elongation > 1.6` sets `by_radial = 0`, `by_distance > 1` with `distance_support >= 0.5`), neither `estimates` nor `estimates.vqa` is emitted. And when a caller explicitly passes `vqa_estimate=true` on a non-rosette or convex collapse (`separable != "no"`), it silently produces nothing.
@@ -265,7 +265,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 8 (Phase A, Sonnet 5.5): Eliminate non-standard `NaN` floats in JSON outputs
 
-**What's wrong now** ([geometry.py](../src/fusion_vision_mcp/geometry.py), [analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../src/fusion_vision_mcp/tools/detection.py)):
+**What's wrong now** ([geometry.py](../../src/fusion_vision_mcp/geometry.py), [analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py)):
 
 - `geometry.py` (`elongation`, `width_profile`, `straightness`, `relation`, `count_lobes`) returns `float("nan")` for unmeasurable quantities (e.g. `radial_strength` on convex or elongated masks, `width_profile`/`straightness` on masks under 50 px, `relation` on empty masks). Python serializes these as bare `NaN`, which violates RFC 8259 JSON, breaks strict JSON parsers in MCP clients, and gives the calling model `NaN` instead of `null`.
 
@@ -278,7 +278,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 9 (Phase A, Sonnet 5.5): `caption(verify_text=true)` stale `"florence_ocr"` key and multi-span consensus contradiction
 
-**What's wrong now** ([ocr_fusion.py](../src/fusion_vision_mcp/ocr_fusion.py)):
+**What's wrong now** ([ocr_fusion.py](../../src/fusion_vision_mcp/ocr_fusion.py)):
 
 - Wave 1 CAP-1 (2026-12-04) moved `verify_text` off Florence-2 onto PP-OCRv6 (`app.ocr_engine`), yet `TextConsensus.as_dict()` still emits `"florence_ocr"`.
 - `fuse_caption_ocr` computes `caption_text_warning` across *all* matched candidates (`any(c.caption != c.florence_ocr for c in consensuses)`), but returns only `consensuses[0]` in `text_consensus`. When candidate 1 agrees and candidate 2 disagrees without triggering auto-substitution, the tool returns a contradictory payload: `caption_text_warning: true`, `corrections: []`, and `text_consensus` showing `agreeing_sources: 2`.
@@ -293,7 +293,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 10 (Phase B, Sonnet 5.5): `spatial_relations` multi-page PDF `page_scope`, `not_found`, Grounding DINO `score`, and scale-free `gap`
 
-**What's wrong now** ([tools/detection.py](../src/fusion_vision_mcp/tools/detection.py), [geometry.py](../src/fusion_vision_mcp/geometry.py)):
+**What's wrong now** ([tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py), [geometry.py](../../src/fusion_vision_mcp/geometry.py)):
 
 - Step 3 added `assessed_page` / `assessed_page_count` to tools that quietly use `images[0]` of a multi-page PDF, but missed `spatial_relations`.
 - Requested object names that Grounding DINO fails to box, or names past `_MAX_RELATED_OBJECTS` (12), are silently dropped from the result.
@@ -313,7 +313,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 11 (Phase B, Sonnet 5.5): `caption` free SAM 3 boxes in `verify_objects=true`, `Image type` probability, and `region` crop metadata
 
-**What's wrong now** ([analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/text.py](../src/fusion_vision_mcp/tools/text.py)):
+**What's wrong now** ([analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/text.py](../../src/fusion_vision_mcp/tools/text.py)):
 
 - In `verify_objects=true`, SAM 3 already detects each named COCO noun and discards the boxes and scores, keeping only `count > 0`.
 - In `image_type_lines`, CLIP already computes the full 24-class probability distribution and discards the winning probability (left open in `Tool_Assertions_Plan` because default `caption` returns `list[str]`).
@@ -330,7 +330,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 12 (Phase B, Sonnet 5.5): `ocr(detail=true)` span provenance & geometry + `dense_region_caption` `image_size`
 
-**What's wrong now** ([analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../src/fusion_vision_mcp/tools/detection.py)):
+**What's wrong now** ([analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py)):
 
 - In `ocr(detail=true)`, `lfm_read` lines carry `"source": "lfm"`, while spans from the unsharp-mask pass (`_sharpened_extra`, appended out of column reading order) carry no `source` tag. `ocr(detail=true)` also omits `image_size: [w, h]` and does not say when `_read_upright` rotated a sideways page 90° or 270°.
 - `dense_region_caption` is the one box-returning tool without `image_size: [w, h]` (or `points` centers).
@@ -345,7 +345,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 13 (Phase B, Sonnet 5.5): `measure_framing(compare_with=...)` subject symmetry, `subject_source`, and `framing_diff`
 
-**What's wrong now** ([tools/aesthetics.py](../src/fusion_vision_mcp/tools/aesthetics.py), [analysis.py](../src/fusion_vision_mcp/analysis.py)):
+**What's wrong now** ([tools/aesthetics.py](../../src/fusion_vision_mcp/tools/aesthetics.py), [analysis.py](../../src/fusion_vision_mcp/analysis.py)):
 
 - In `measure_framing(compare_with=..., target_subject="the dog")`, `target_subject` is passed for `image` (`_framing_one(..., target_subject, ...)`) while `""` is hardcoded for `reference` (`_framing_one(app, ref, "", ...)`). On a like-with-like comparison, this loads Moondream2 unnecessarily on the reference and risks boxing a different subject.
 - `_framing_one` silently falls back from Moondream2's named subject to `_pick_primary_subject` when a box covers >= 95% of the frame, setting `subject: None` without saying how the box was chosen (`subject_source`), and omits `target_subject` from soft-failure notes.
@@ -362,7 +362,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 14 (Phase C, Opus 5.5): `query_image(structured_analysis=true)` machine-readable boxes, `image_size`, and modern generator metadata
 
-**What's wrong now** ([tools/vqa.py](../src/fusion_vision_mcp/tools/vqa.py), [inspection.py](../src/fusion_vision_mcp/inspection.py), [forensics.py](../src/fusion_vision_mcp/forensics.py)):
+**What's wrong now** ([tools/vqa.py](../../src/fusion_vision_mcp/tools/vqa.py), [inspection.py](../../src/fusion_vision_mcp/inspection.py), [forensics.py](../../src/fusion_vision_mcp/forensics.py)):
 
 - `structured_analysis=true` embeds bounding boxes only inside English prose (`"Flagged for a look: the hand at [412, 608, 530, 740]..."`), with no `image_size` on the result and no machine-readable `box` field on `Anomaly` or `Observation`, forcing callers to regex-parse coordinates before chaining into `caption(region=...)`.
 - `forensics.py` only checks EXIF/info `Software` against 5 keywords, missing explicit positive generator metadata that PIL already loads into `image.info`.
@@ -380,7 +380,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 15 (Phase C, Sonnet 5.5): Crowded-scene payload cap on `detect_objects` (`max_boxes`)
 
-**What's wrong now** ([tools/detection.py](../src/fusion_vision_mcp/tools/detection.py)):
+**What's wrong now** ([tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py)):
 
 - On crowded scenes or busy screenshots, SAM 3 can return 50-163 candidate boxes per name (`bboxes`, `bboxes_norm`, `points`, `labels`, `scores`, `trust` repeated per box, up to 12 `object_names`), flooding the calling model's context even though only box 0 (`trust: "top"`) is calibrated for localization.
 
@@ -393,7 +393,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 16 (Phase C, Sonnet 5.5): `return_annotated=true` visual readability, schema consistency, and temp-dir hygiene
 
-**What's wrong now** ([annotator.py](../src/fusion_vision_mcp/annotator.py), [analysis.py](../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../src/fusion_vision_mcp/tools/detection.py)):
+**What's wrong now** ([annotator.py](../../src/fusion_vision_mcp/annotator.py), [analysis.py](../../src/fusion_vision_mcp/analysis.py), [tools/detection.py](../../src/fusion_vision_mcp/tools/detection.py)):
 
 - When `return_annotated=true` and `bboxes` is empty, `_attach_annotated_images` omits `"annotated_image_path"` completely instead of setting `None`, and `detect_objects`' docstring still claims `return_annotated` turns the return type into a top-level dict.
 - `annotator.py` draws every box in identical 3 px red with PIL's 10 px default bitmap font, no box index (`#0`, `#1`), no confidence score, no color distinction between `"top"` and `"candidate"` boxes, label boxes that clip off the top edge at `y1 == 0`, and never prunes `%TEMP%\.fusion_vision_temp`.
@@ -408,7 +408,7 @@ so the screen can be re-run. 5b (fresh pages) does not run.
 
 ## Step 17 (Phase D, Opus 5.5, measured): `diff_images` tool — Structural & regional visual comparison (no new model)
 
-**What's wrong now** ([Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md), [frontier_capability_gaps.md](frontier_capability_gaps.md) item #3):
+**What's wrong now** ([Open_Ideas_By_Tool.md](../Open_Ideas_By_Tool.md), [frontier_capability_gaps.md](../frontier_capability_gaps.md) item #3):
 
 - `compare_with` compares aesthetic/framing scores only; callers have no local tool to ask where image B differs from image A or whether an edit changed pixels outside a target region.
 
