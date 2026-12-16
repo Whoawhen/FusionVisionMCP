@@ -1,6 +1,6 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **Stage 0 done (B0, B1); Stage 1 under way, M2 next.** The user answered the three decisions the
+Status (2026-12-15): **Stage 0 done; M2 done (LFM3 shipped, one choice for the user); S3 next.** The user answered the three decisions the
 same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
 of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -160,6 +160,29 @@ weights and an arena. Try, one at a time and together: `enable_cpu_mem_arena=Fal
 `MODEL_MEMORY_GB` figures; at least 1 GB off LFM2.5-VL ONNX would also ease M1's thrash, since a caption needs both
 models at once.
 
+**M2 result (2026-12-16, Opus 5.5).** VisionBench `speed_m2_ort_memory.py` (rules in its docstring, fixed before run
+1) -> `results/speed_m2_ort_memory.json`; one fresh process per model and arm; LFM2.5-VL ONNX on the S1 set's 40 calls,
+LFM3 on 20 box requests. Two corrections, both recorded in the script: run 1 was stopped because `no_prepack` made each
+LFM2.5 call ~30x slower (221 s median against 7.6 s), so it and `all` were dropped (run 1 kept as
+`speed_m2_ort_memory_partial_run1.json`); and LFM3's replies carry their own `seconds`, which was stripped before
+comparing (the summary's "void" is that field; with it stripped base and base2 agree 20/20).
+
+| Arm | LFM2.5-VL ONNX (40 calls) | LFM3-VL ONNX (20 calls) | Verdict |
+| --- | --- | --- | --- |
+| `no_mempattern` | 40/40 identical; resident 7.45 GB, peak 8.7 (no change); x1.016 | 20/20; resident 4.74 -> 3.96 GB, peak 5.4 -> 4.5; x0.99 | **shipped on LFM3** |
+| `no_arena` | 40/40; resident 7.45 -> 6.63 GB, peak 8.7 (no change); **x1.056** | 20/20; resident 4.74 -> 3.19, peak 5.4 -> 4.1; **x1.136** | fails rule 2 on speed: **to the user** |
+| `no_prepack` | ~30x slower | not run | dropped |
+
+- **Shipped:** `lfm3_onnx` sets `enable_mem_pattern = False`; source re-run against the gate arm 20/20 identical, 3.96 GB
+  resident, 4.5 peak. With memory patterns on, LFM3 *grows* as it meets new input shapes (3.4 GB after load, 4.7 after 20
+  calls, peak 5.4, above the old 5.0 estimate); off, it stays at 4.0 / 4.5. `MODEL_MEMORY_GB` 5.0 -> 4.5 and
+  `MODEL_RESIDENT_GB` 4.4 -> 4.0 by the table's rule over those 20 calls (`model_memory.py`, now with LFM3, gives 4.5
+  -> 4.3 on its one call). LFM2.5 keeps the default: nothing to gain there.
+- **For the user:** `no_arena` trades speed for resident memory. On LFM2.5 ONNX: 0.8 GB less held between calls, 5.6%
+  slower, peak unchanged (so it does not let LFM2.5 and SAM 3 fit together on a 15 GB-free machine). On LFM3 on top of
+  `no_mempattern`: not measured as a pair.
+- Not tried: loading external initializers by memory map (no switch for it that a run could verify).
+
 **S3, LFM2.5-VL encodes an image once** (Opus 5.5 rules, Sonnet 5.5 build). As `S2` did for SAM 3: keep the vision
 encoder's output for the last image, keyed by a digest of the exact pixel tensor. Several tool calls ask LFM2.5 more
 than once about one image: `check_consistency`'s control question, `count_objects`' presence and count questions
@@ -228,7 +251,7 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 | B0 | measure | done 2026-12-15 | `speed_b0_baseline.py` | hook 293/294 identical (the one: Moondream2's unseeded critique); reloads ~half of a warm count; LFM2.5 most model time |
 | B1 | measure | done 2026-12-15 | `speed_b1_reloads.py` | thrash mostly Q2-F's gate; real use 48 reloads / 421 s on 5 days, count's 3 models; M2 moved before M1 |
 | M1 | equivalence | not started | `memory_stress.py` replay | |
-| M2 | equivalence | not started | | |
+| M2 | equivalence | done 2026-12-16 | `speed_m2_ort_memory.py` | LFM3 memory patterns off: peak 5.4 -> 4.5 GB, resident 4.7 -> 4.0, identical, x0.99 (shipped); `no_arena` slower, to the user; `no_prepack` ~30x slower |
 | S3 | equivalence | not started | | |
 | S4 | equivalence | not started | | |
 | S5 | screen | not started | | |

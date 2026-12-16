@@ -485,8 +485,10 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Moondream": 5.0,
     "LFM2.5-VL": 7.0,
     "LFM2.5-VL ONNX": 8.7,
-    # VisionBench `lfm3_stage0.py memory` (q8 at 512 image tokens), the larger of its two measurements.
-    "LFM3-VL ONNX": 5.0,
+    # Speed plan M2 (2026-12-16, VisionBench `speed_m2_ort_memory.py`, this table's rule over 20 box calls on images of
+    # different sizes): 4.5 with memory patterns off. With them on it had grown to 5.4 (one call: 4.5), which is why
+    # they are off (`lfm3_onnx`). Was 5.0, from `lfm3_stage0.py memory`.
+    "LFM3-VL ONNX": 4.5,
     "SAM2": 1.5,
     "SAM 3": 7.3,  # 7.1 measured, plus the previous image's cached encoding (S2, 0.24 GB)
     "Aesthetic": 2.0,
@@ -506,7 +508,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Moondream": 4.1,
     "LFM2.5-VL": 6.6,
     "LFM2.5-VL ONNX": 7.7,
-    "LFM3-VL ONNX": 4.4,
+    "LFM3-VL ONNX": 4.0,  # M2: 3.96 after 20 calls (4.74 with memory patterns on); was 4.4
     "SAM2": 0.3,
     "SAM 3": 3.8,
     "Aesthetic": 1.9,

@@ -249,6 +249,10 @@ class Lfm3OnnxBoxCounter:
 
         opts = ort.SessionOptions()
         opts.add_session_config_entry("session.set_denormal_as_zero", "1")
+        # Speed plan M2 (2026-12-16, VisionBench `speed_m2_ort_memory.py`): no memory-pattern planning. 20/20 box
+        # replies identical, resident 4.74 -> 3.96 GB, peak 5.4 -> 4.5 GB, median call x0.99. (On LFM2.5-VL ONNX it
+        # saved nothing, so that wrapper keeps the default.)
+        opts.enable_mem_pattern = False
         if threads > 0:
             opts.intra_op_num_threads = min(threads, os.cpu_count() or threads)
 

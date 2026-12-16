@@ -330,7 +330,7 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
 - **C1, LFM3 box count** (2026-11-27, arm `gate_shipped0_lfm3_boxes`, `analysis.lfm3_box_count`): after `lfm_check`, on
   photos at the defaults and on flat images the router picked (not `clip_art` forcing Florence-2 onto a photo), a count
   of 1 or more becomes LFM3-VL-2B's box count (`lfm3_onnx.Lfm3OnnxBoxCounter`, ONNX `q8`, revision `66c9ffa`, cache name
-  "LFM3-VL ONNX", 5.0 GB peak / 4.4 resident) after the envelope and nested filters (`lfm3_boxes.parse_norm_boxes`).
+  "LFM3-VL ONNX", 4.5 GB peak / 4.0 resident since speed plan M2 turned off its memory patterns) after the envelope and nested filters (`lfm3_boxes.parse_norm_boxes`).
   A 0 is never sent; an unparsed reply keeps the count; LFM3 unavailable keeps it with `box_check.skipped`. `bboxes`
   become LFM3's with `scores` null, `count_basis: "lfm3_boxes"`, `count_model`, and `detector_boxes` keeps the replaced
   ones. **The prompts, budgets (512 image / 1536 answer tokens), decoding and parser are VisionBench's verbatim**
@@ -513,7 +513,7 @@ peaks, measured** (2026-10-25, one fresh process per model, one call): the priva
 each load misses what a call adds (SAM 3 +3.2 GB loaded, 6.5 GB peak; Grounding DINO 0.7 / 1.9; SAM2 0.2 / 1.3) and
 reads ~0 for PP-OCRv6, EasyOCR and ImageQuality, which load on first call, so a logged size only ever raises a figure.
 `constants.MODEL_MEMORY_GB` / `MODEL_RESIDENT_GB` are the current figures (Moondream 5.0 / 4.1, LFM2.5-VL bf16 7.0 / 6.6,
-LFM2.5-VL ONNX 8.7 / 7.7, LFM3 ONNX 5.0 / 4.4); the 4.5 / 6.4 / 7.9 GB quoted here before were earlier readings. Everything loaded at once would peak near 45 GB.
+LFM2.5-VL ONNX 8.7 / 7.7, LFM3 ONNX 4.5 / 4.0 since M2, 2026-12-16); the 4.5 / 6.4 / 7.9 GB quoted here before were earlier readings. Everything loaded at once would peak near 45 GB.
 
 **Heavy calls are checked too, not only loads.** `MODEL_RESIDENT_GB` is what a model holds between calls; a call needs
 `MODEL_MEMORY_GB` minus that on top, on every call. A call adding at least `CALL_CHECK_MIN_GB` reserves its extra

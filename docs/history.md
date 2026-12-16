@@ -914,6 +914,21 @@ changes the opt-in annotated image.
   image is saved. This is said in the description: a returned path lasts at least 24 hours.
 - **Tests:** `tests/test_annotator.py`.
 
+## Speed plan B0 and M2: a timing hook, and LFM3 stops growing (2026-12-15 / 16)
+
+[Speed_And_Memory_Plan.md](../Future_Ideas/Speed_And_Memory_Plan.md). **B0** (VisionBench `speed_b0_baseline.py`) ran
+every tool on 20 images through fresh servers, with and without a new opt-in hook (`idle.record_timing`, on when
+`FUSION_VISION_TIMING_FILE` names a file): 293 of 294 results identical, the other `measure_framing`'s critique, which
+Moondream2 samples unseeded (temperature 0.5) and so is not repeatable whatever the code. At 13-15 GB free, reloads
+were about half of a warm `count_objects` (393 s over 19 calls), and LFM2.5-VL ONNX held most model time.
+
+**M2** (`speed_m2_ort_memory.py`, ONNX Runtime session options, one fresh process per arm): turning off memory
+patterns on **LFM3-VL ONNX** kept every box reply identical (20/20) and stopped it growing with each new input shape:
+resident after 20 calls 4.74 -> 3.96 GB, peak 5.4 -> 4.5 GB, speed x0.99. Shipped; `MODEL_MEMORY_GB` 5.0 -> 4.5,
+`MODEL_RESIDENT_GB` 4.4 -> 4.0. On LFM2.5-VL ONNX it saved nothing and was not applied. Turning off the arena saved
+0.8 GB resident on LFM2.5 (1.6 on LFM3) but cost 5.6% (14%) speed, so it failed the gate's speed rule and went to
+the user. Turning off weight prepacking made LFM2.5 about 30x slower.
+
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 
 Step 15 of [Future_Ideas/Output_And_Ingestion_Plan.md](../Future_Ideas/archive/Output_And_Ingestion_Plan.md); opt-in, and the
