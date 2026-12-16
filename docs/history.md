@@ -916,7 +916,7 @@ changes the opt-in annotated image.
 
 ## Speed plan: a timing hook, LFM3 stops growing, LFM2.5 encodes once, SAM 3 in bf16 (2026-12-15 / 16)
 
-[Speed_And_Memory_Plan.md](../Future_Ideas/Speed_And_Memory_Plan.md). **B0** (VisionBench `speed_b0_baseline.py`) ran
+[Speed_And_Memory_Plan.md](../Future_Ideas/archive/Speed_And_Memory_Plan.md). **B0** (VisionBench `speed_b0_baseline.py`) ran
 every tool on 20 images through fresh servers, with and without a new opt-in hook (`idle.record_timing`, on when
 `FUSION_VISION_TIMING_FILE` names a file): 293 of 294 results identical, the other `measure_framing`'s critique, which
 Moondream2 samples unseeded (temperature 0.5) and so is not repeatable whatever the code. At 13-15 GB free, reloads
@@ -943,6 +943,10 @@ user; **S5** (caption stages in threads) was x0.96, under its 10% screen.
 **Q4** moved LFM3-VL ONNX from 18 to 12 intra-op threads (`speed_q4_threads.py`: replies identical, x0.928); LFM2.5-VL
 ONNX was flat from 12 to 24 threads (identical replies) and moved to 12 too on the user's choice, to leave threads to a
 second client. The user declined M2's `no_arena` (slower, no lower peak) and S4's saved graph (~1.9 s for ~4 GB on C:).
+**Moondream2 is seeded** (`MOONDREAM_SEED`, `torch.manual_seed` before each image's `query`): it samples, so
+`measure_framing`'s subject name, busy hint and critique varied run to run (unseeded critiques repeated 15/20). Re-scored
+on existing sets (`speed_seed_moondream.py`, rules `37db2c6`): subject box 83.9% both (224), busy 75.2% both (77),
+critique F1 18.1 -> 18.2 (CI -0.1 to +0.4), seeded repeats 20/20. The plan is done and archived.
 
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 

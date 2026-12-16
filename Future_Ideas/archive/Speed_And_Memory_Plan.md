@@ -1,9 +1,8 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-16): **every step run.** Shipped: M2 (LFM3 memory patterns off), S3 (LFM2.5 encode cache), Q3 (SAM 3
-bf16), Q4 (LFM3 at 12 threads), and LFM2.5 at 12 threads (the user's choice). Dropped or failed: M1, S5, Q2; Q1
-settled by an earlier test; M2 `no_arena` and S4 declined by the user. **Open: seeding Moondream2**, then the plan can be
-archived.
+Status (2026-12-16): **done and archived.** Shipped: M2 (LFM3 memory patterns off), S3 (LFM2.5 encode cache), Q3
+(SAM 3 bf16), Q4 (LFM3 at 12 threads), LFM2.5 at 12 threads (the user's choice) and Moondream2 seeded (re-scored on
+existing sets). Dropped or failed: M1, S5, Q2; Q1 settled by an earlier test; M2 `no_arena` and S4 declined by the user.
 The user answered the plan's three decisions on 2026-12-15 (see "Decisions" at the end), then gave the go-ahead to carry
 on through the steps that need no decision of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -322,7 +321,21 @@ this was an equivalence change throughout.
   more threads to a second client on the shared server, but it is not 5% faster, so by the rules it is the user's call.
 - **User's decisions (2026-12-16):** LFM2.5 at 12 threads shipped (`CAPTION_ONNX_THREADS` 18 -> 12). M2's `no_arena`
   declined (slower, no lower peak). S4's saved graph declined (at most ~1.9 s of a 12 s reload for ~4 GB on C:).
-  Seeding Moondream2: explained, waiting on the user.
+  Seeding Moondream2: re-score on existing sets (below).
+
+**Seeding Moondream2 (2026-12-16, Opus 5.5).** VisionBench `speed_seed_moondream.py` (rules `37db2c6`, fixed before the
+run): `torch.manual_seed(0)` before each image's `query` against shipped (fresh entropy), both arms on every photo.
+
+| Question | Set | Unseeded | Seeded | Paired diff (CI) |
+| --- | --- | --- | --- | --- |
+| subject box IoU >= 0.5 | K1 + box2, 224 with a subject | 83.9% | 83.9% | 0.0 (0.0 to 0.0); same name 99.6% |
+| busy, balanced accuracy | the user's 77 calls | 75.2% | 75.2% | 0.0 (0.0 to 0.0) |
+| critique token F1 | 150 reference critiques | 18.1 | 18.2 | +0.1 (-0.1 to +0.4); contradictions 6.0 vs 6.7% |
+
+Repeat on 20 photos: seeded 20/20 on all three questions; unseeded 20/20 subject and busy, 15/20 critique. Speed
+level. All four rules passed; shipped as `MOONDREAM_SEED` in `Moondream.query` (per image). Source parity:
+`speed_seed_moondream_src_parity.py`, 60/60 replies identical (20 photos x 3 questions). Not measured: Moondream2's fallback uses (`query_image` and the
+count estimate when LFM2.5 cannot load).
 
 ## Not in this plan
 
@@ -356,4 +369,5 @@ this was an equivalence change throughout.
 | Q1 | gated | settled earlier | `deep_onnx.py` (2026-10-23) | ONNX `deep` lost 2.5-3.8 points on tune in every variant; not re-run |
 | Q2 | gated | screen failed 2026-12-16 | `speed_q2_moondream_bf16_screen.py` | bf16 no faster, no smaller |
 | Q3 | screen, then gated | done 2026-12-16 | `speed_q3_sam3_bf16.py` | bf16 on CPU: peak 6.4 -> 3.3 GB, recall -0.3 (CI -0.8 to +0.3), absent boxed same, P2 1 flip (shipped) |
-| Q4 | sweep | done 2026-12-16 | `speed_q4_threads.py` | LFM3 18 -> 12 threads, x0.93, identical (shipped); LFM2.5 flat 12-24, 12 to the user |
+| Q4 | sweep | done 2026-12-16 | `speed_q4_threads.py` | LFM3 18 -> 12 threads, x0.93, identical (shipped); LFM2.5 flat 12-24, 12 shipped (user) |
+| Seed | re-score | done 2026-12-16 | `speed_seed_moondream.py` | seeded repeats 20/20; subject, busy level, critique F1 +0.1 (shipped) |

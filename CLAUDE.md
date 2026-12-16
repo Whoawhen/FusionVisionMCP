@@ -272,7 +272,9 @@ Named `critique_composition` until 2026-11-03: it measures framing, it does not 
 VisionBench script before then uses the old name. Plan (done):
 [Future_Ideas/archive/Critique_Composition_Improvement_Plan.md](Future_Ideas/archive/Critique_Composition_Improvement_Plan.md).
 `background: {busy, reliability}` (`check_background`, off by default since 2026-11-03) is Moondream2's answer to `BUSY_BACKGROUND_QUESTION`, a hedged hint (69% agreement
-with the user's blind calls). Without `target_subject`, Moondream2 names the subject (`MAIN_SUBJECT_QUESTION`) and
+with the user's blind calls). Moondream2's `query` is seeded per image (`MOONDREAM_SEED`, speed plan 2026-12-16), so its
+three answers repeat on the same image; the re-score (`speed_seed_moondream.py`) left subject, busy and critique level.
+Without `target_subject`, Moondream2 names the subject (`MAIN_SUBJECT_QUESTION`) and
 Florence-2 boxes it; a box covering 95%+ of the frame (`_WHOLE_FRAME`) defers to the largest central dense region.
 Background blur, subject focus and awkward crops are not shipped: nothing measured matched the user's calls.
 `framing`'s `horizontal`/`vertical`/`size` (`geometry.placement`) are K1's bins exactly (five equal fifths per axis

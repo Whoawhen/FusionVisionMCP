@@ -6,7 +6,7 @@ import torch
 from PIL.Image import Image
 from transformers import AutoModelForCausalLM
 
-from .constants import DEFAULT_MOONDREAM_MODEL, DEFAULT_MOONDREAM_REVISION, THEME_PROMPT
+from .constants import DEFAULT_MOONDREAM_MODEL, DEFAULT_MOONDREAM_REVISION, MOONDREAM_SEED, THEME_PROMPT
 from .device import resolve_device
 from .repetition import cut_loop, loop_start
 
@@ -112,9 +112,12 @@ class Moondream:
             _slice_decode_kv(self.model)
 
     def query(self, images: list[Image], question: str) -> list[str]:
+        """Moondream2's answer per image. The model samples, so torch's generator is seeded with MOONDREAM_SEED before
+        each image: the same image and question give the same answer (VisionBench `speed_seed_moondream.py`)."""
         res = []
         for img in images:
             with img.convert("RGB") as rgb_img:
+                torch.manual_seed(MOONDREAM_SEED)
                 answer = self.model.query(rgb_img, question)["answer"]
                 res.append(answer)
         return res

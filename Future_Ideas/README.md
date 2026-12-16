@@ -4,16 +4,14 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
-**Live: [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md)** (2026-12-16; every step run, one choice waits for the user).
-
 No accuracy plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
 still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
 The code-only [Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) is done too (2026-12-08) and archived.
+The code-only [Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md) is done too (2026-12-16) and archived.
 
 | File | What it is |
 | --- | --- |
-| [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md) | 2026-12-15: baseline profile, then equivalence changes (cost-aware eviction, ORT memory options, LFM encode cache, cold load, overlap), then gated ones (`deep` on ONNX, Moondream2 bf16, SAM 3, threads) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
@@ -70,3 +68,4 @@ Finished, superseded or parked. Older commits, VisionBench scripts and notes cit
 | [Wave1_Peer_Review_Package.md](archive/Wave1_Peer_Review_Package.md) | `Future_Ideas/` | lagging tools | Step #3 done 2026-11-29: OT0, C3 shipped; C-Crowd dropped |
 | [Chart_Counter_Plan.md](archive/Chart_Counter_Plan.md) | (new 2026-12-07) | `count_objects` | Closed at Stage 0: geometry oracle fixed 4 of 38 flat chart/6+ misses (bar 8), broke 44 |
 | [Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) | `Future_Ideas/` | all | Done 2026-12-08: steps 1-3 shipped (`pages=`, `query_image` context, page scope), 4 kept 72 dpi, 5a failed (OCR groups), 6-16 shipped (honesty/parity, `NaN` cleanup, zero-cost signals, metadata/payload controls), 17 failed (`diff_images` screen) |
+| [Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md) | `Future_Ideas/` | server | Done 2026-12-16: M2 (LFM3 memory patterns off), S3 (LFM2.5 encode cache), Q3 (SAM 3 bf16), LFM3 and LFM2.5 at 12 threads, Moondream2 seeded; M1, S5, Q2 failed; `no_arena`, S4 declined |

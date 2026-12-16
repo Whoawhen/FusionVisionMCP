@@ -199,6 +199,11 @@ DEFAULT_MOONDREAM_MODEL: Final[str] = "vikhyatk/moondream2"
 #: count the petals in `tests/sample.jpg` the old pin answered 12 and then listed 6 colours
 #: for them, while this one answers 10 and lists exactly 10.
 DEFAULT_MOONDREAM_REVISION: Final[str] = "5d6c926f44e26b07957b0dd315bbedcb4c17a5fe"
+#: `Moondream.query` seeds torch's generator with this before each image (speed plan, 2026-12-16): the model samples
+#: (temperature 0.5, top-p 0.3), so `measure_framing`'s subject name, busy hint and critique varied run to run. VisionBench
+#: `speed_seed_moondream.py` on existing sets: seeded replies repeat 20/20 (unseeded critiques 15/20); subject box
+#: IoU>=0.5 83.9 -> 83.9% (224), busy balanced accuracy 75.2 -> 75.2% (77), critique F1 18.1 -> 18.2 (CI -0.1 to +0.4).
+MOONDREAM_SEED: Final[int] = 0
 
 #: The `-large` checkpoint is the shipped default: it backs caption, OCR-with-region,
 #: grounding and dense-region-caption. `-base` is used only by the CI server test, where
