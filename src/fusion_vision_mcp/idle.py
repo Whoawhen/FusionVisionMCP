@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import ctypes
 import gc
+import json
 import logging
+import os
 import sys
 import threading
 import time
@@ -38,6 +40,25 @@ if sys.platform == "win32":  # pragma: no cover - platform specific
         _KERNEL32.SetProcessWorkingSetSize.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t]
     except Exception:  # noqa: BLE001 - optional Win32 diagnostics; never fatal
         _KERNEL32 = None
+
+
+#: Opt-in timing (Speed_And_Memory_Plan B0): when this environment variable names a file, every model load and every
+#: call through `IdleProxy` appends one JSON line to it. Unset (the default), nothing is recorded. Read once at import.
+TIMING_FILE_ENV = "FUSION_VISION_TIMING_FILE"
+_TIMING_PATH = os.environ.get(TIMING_FILE_ENV) or None
+_TIMING_LOCK = threading.Lock()
+
+
+def record_timing(**fields: Any) -> None:
+    """Append one timing record when `FUSION_VISION_TIMING_FILE` is set; never raises, never touches a result."""
+    if _TIMING_PATH is None:
+        return
+    fields = {"t": round(time.time(), 3), "thread": threading.get_ident(), **fields}
+    try:
+        with _TIMING_LOCK, open(_TIMING_PATH, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(fields) + "\n")
+    except Exception:
+        logger.debug("Could not write a timing record", exc_info=True)
 
 
 def trim_working_set() -> None:
@@ -114,12 +135,14 @@ class IdleReleased[T]:
         """Return the object, building it if necessary, and restart the idle countdown."""
         with self._lock:
             if self._value is None:
+                start = time.perf_counter()
                 if self._manager is None:
                     logger.info("Loading %s", self._name)
                     self._value = self._factory()
                 else:
                     with self._manager.loading(self):
                         self._value = self._factory()
+                record_timing(event="load", model=self._name, s=round(time.perf_counter() - start, 3))
             self._last_used = time.monotonic()
             self._arm_timer()
             return self._value
@@ -259,9 +282,22 @@ class IdleProxy:
             return attr
 
         def _tracked(*args: Any, **kwargs: Any) -> Any:
+            start = time.perf_counter()
             with cache.in_use():
                 target = getattr(cache.get(), name)
                 with cache.calling():
-                    return target(*args, **kwargs)
+                    begun = time.perf_counter()
+                    try:
+                        return target(*args, **kwargs)
+                    finally:
+                        # wait_s: a reload and the memory manager's reservation; run_s: the call itself.
+                        done = time.perf_counter()
+                        record_timing(
+                            event="call",
+                            model=cache.name,
+                            method=name,
+                            wait_s=round(begun - start, 3),
+                            run_s=round(done - begun, 3),
+                        )
 
         return _tracked

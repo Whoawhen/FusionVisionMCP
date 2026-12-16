@@ -1,7 +1,8 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **B1 done; B0 next.** The user answered the three decisions the same day (see "Decisions"
-at the end). B1's result moved M2 ahead of M1. B0 needs an otherwise idle machine; stages run one at a time, with a stop for the go-ahead between them.
+Status (2026-12-15): **Stage 0 done (B0, B1); Stage 1 under way, M2 next.** The user answered the three decisions the
+same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
+of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
 ## Why now
 
@@ -63,7 +64,7 @@ Florence-2 2.9, Grounding DINO 2.1, CLIP 2.0. Everything at once would peak near
 ## Stage 0: measure (no change to any output)
 
 **B0, the baseline profile** (Opus 5.5 to write the rules; the run in the same session). A VisionBench script,
-`speed_baseline.py`, on a fixed stratified set (`stratified_probe_items`, the 20 generalist images `S1` and `S2`
+`speed_b0_baseline.py`, on a fixed stratified set (`stratified_probe_items`, the 20 generalist images `S1` and `S2`
 used; seen images are fine, since nothing here is an accuracy figure):
 
 - every tool at its defaults, plus the opt-ins people use (`deep`, `verify_presence`, `check_consistency`,
@@ -93,7 +94,49 @@ give the run windows). **It decides** whether M1 matters in ordinary use or only
 - **The idle timer never fired:** no release in seven weeks says "idle"; every model was pushed out by memory
   pressure, all within six minutes of loading. Not a sign of a bug, since no model stayed loaded long enough.
 
-**What it decides.** M1 (cost-aware eviction) can only choose *which* model goes; with 8-10 GB free and ~21 GB needed
+**B0 result (2026-12-15, Opus 5.5).** VisionBench `speed_b0_baseline.py` -> `results/speed_b0_summary.json`,
+`speed_b0_calls.jsonl` (588 calls), `speed_b0_timing.jsonl` (the new hook's records). 20 images x 15 tool variants, each
+tool on a fresh stdio server, two arms: `old` (the code at `7c6ef0d`, a worktree) and `new` (the working tree with the
+timing hook on). The machine had 13-15 GB free at the start of each arm (other programs held the rest; run with
+`--force`), so the squeeze B1 found in real use is in these figures too.
+
+- **The timing hook is identical:** 293 of 294 compared results byte-identical. The one difference is
+  `measure_framing`'s prose `critique` on one image: Moondream2's `query` samples (temperature 0.5, top-p 0.3) with no
+  seed, so that line is not repeatable between runs whatever the code. A finding in its own right (Q2 below).
+- Warm medians (seconds) and where they go:
+
+| Tool (variant) | Warm median | p90 | Model time (warm median) | Reloads in the 19 warm calls |
+| --- | --- | --- | --- | --- |
+| `caption` | 15.1 | 19.5 | LFM2.5 ONNX 12.6, PP-OCRv6 1.4, CLIP 0.6 | 0 |
+| `caption(deep)` | 36.0 | 44.8 | LFM2.5 bf16 34.1 | 0 |
+| `caption(verify_objects)` | 30.7 | 42.6 | + SAM 3 | 197 s |
+| `ocr` | 8.5 | 33.2 | LFM2.5 ONNX 4.5, PP-OCRv6 3.2 | 25 s |
+| `query_image` | 6.8 | 10.2 | LFM2.5 ONNX 4.9, PP-OCRv6 1.7 | 0 |
+| `query_image(check_consistency)` | 11.4 | 16.7 | LFM2.5 ONNX 9.6 (two asks) | 0 |
+| `query_image(verify_presence)`, present | 27.9 | 66.2 | SAM 3 8.5, LFM2.5 6.6 | 306 s |
+| `query_image(verify_presence)`, absent | 6.9 | 56.2 | LFM2.5 6.4 | 108 s |
+| `detect_objects` | 6.5 | 7.3 | SAM 3 6.4 | 0 |
+| `count_objects` | 38.6 | 51.9 | LFM3 4.3, LFM2.5 3.5, Grounding DINO 3.1, SAM2 0.7 | 393 s |
+| `measure_framing` | 21.1 | 28.5 | Moondream2 18.4 (two questions), Florence-2 2.5 | 0 |
+| `spatial_relations` | 7.0 | 7.4 | Grounding DINO 6.2, SAM2 0.6 | 0 |
+| `dense_region_caption` | 2.5 | 4.5 | Florence-2 2.5 | 0 |
+| `classify_image` / `score_aesthetics` | 0.3 / 0.7 | | CLIP | 0 |
+
+- Load times (median): LFM2.5 ONNX 12.2 s (62 loads), LFM2.5 bf16 11.6, Moondream2 7.0, LFM3 6.7, SAM 3 3.7, CLIP 1.9,
+  Florence-2 2.0, Grounding DINO 1.0.
+- **Reloads are the largest single cost** wherever a tool needs SAM 3 next to LFM2.5: about half of a warm `count`
+  (393 s over 19 calls) and most of `verify_presence`'s tail. On a 15 GB-free machine LFM2.5 ONNX (8.7 GB peak) and
+  SAM 3 (7.3) cannot both stay, and LFM2.5 is the one that takes 12 s to come back.
+- **Model time is mostly LFM2.5:** 1,350 s of the run's model time was LFM2.5 ONNX (`answer` 4.9 s median, `caption`
+  12.0 s), then LFM2.5 bf16 (`deep`, 683 s), SAM 3 (549 s), Moondream2 (308 s, 10.3 s a question).
+
+**What B0 decides.** Order stands with M2 first (smaller LFM2.5 is the lever on the reloads), then S3 (LFM2.5 is asked
+two or more times about one image in `check_consistency`, `count_objects` and `verify_presence`), then M1. In Stage 2,
+Q1 (`deep`, 34 s) and Q2 (Moondream2, 18 s per `measure_framing`) are the large ones; Q2 should also seed Moondream2's
+`query`, which would make `measure_framing` repeatable (an output change, so gated with it). S5 is screened only on
+`count_objects` and `caption(verify_objects)`: elsewhere one model holds over 80% of the time.
+
+**What B1 decides.** M1 (cost-aware eviction) can only choose *which* model goes; with 8-10 GB free and ~21 GB needed
 by one count, something reloads whatever the policy. So **M2 (smaller ONNX footprints) moves ahead of M1**, and M1 is
 re-judged after M2 on how much thrash is left. M1's design should also cover the count pipeline's three-model sequence,
 not only the caption's two.
@@ -182,7 +225,7 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 
 | Step | Kind | Status | Script | Result |
 | --- | --- | --- | --- | --- |
-| B0 | measure | not started | `speed_baseline.py` | |
+| B0 | measure | done 2026-12-15 | `speed_b0_baseline.py` | hook 293/294 identical (the one: Moondream2's unseeded critique); reloads ~half of a warm count; LFM2.5 most model time |
 | B1 | measure | done 2026-12-15 | `speed_b1_reloads.py` | thrash mostly Q2-F's gate; real use 48 reloads / 421 s on 5 days, count's 3 models; M2 moved before M1 |
 | M1 | equivalence | not started | `memory_stress.py` replay | |
 | M2 | equivalence | not started | | |

@@ -190,3 +190,52 @@ def test_proxy_release_does_not_load_the_object() -> None:
     proxy.release()
 
     assert Counter.builds == 0
+
+
+# ---- Speed_And_Memory_Plan B0: opt-in timing records -----------------------------------------------------------------
+
+
+def test_timing_records_a_load_and_each_call_when_the_file_is_set(tmp_path, monkeypatch) -> None:
+    import json
+
+    from fusion_vision_mcp import idle
+
+    path = tmp_path / "timing.jsonl"
+    monkeypatch.setattr(idle, "_TIMING_PATH", str(path))
+    proxy = IdleProxy(IdleReleased(Counter, timeout=0, name="Counter"))
+    assert proxy.double(4) == 8
+    assert proxy.double(5) == 10
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert [r["event"] for r in rows] == ["load", "call", "call"]
+    assert rows[1]["model"] == "Counter" and rows[1]["method"] == "double"
+    assert rows[1]["run_s"] >= 0 and rows[1]["wait_s"] >= 0
+
+
+def test_timing_writes_nothing_when_unset(tmp_path, monkeypatch) -> None:
+    from fusion_vision_mcp import idle
+
+    monkeypatch.setattr(idle, "_TIMING_PATH", None)
+    monkeypatch.chdir(tmp_path)
+    proxy = IdleProxy(IdleReleased(Counter, timeout=0, name="Counter"))
+    assert proxy.double(3) == 6
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_timing_records_a_call_that_raises(tmp_path, monkeypatch) -> None:
+    import json
+
+    import pytest
+
+    from fusion_vision_mcp import idle
+
+    class Boom:
+        def go(self) -> None:
+            raise ValueError("boom")
+
+    path = tmp_path / "timing.jsonl"
+    monkeypatch.setattr(idle, "_TIMING_PATH", str(path))
+    proxy = IdleProxy(IdleReleased(Boom, timeout=0, name="Boom"))
+    with pytest.raises(ValueError, match="boom"):
+        proxy.go()
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["event"] == "call" and rows[-1]["method"] == "go"
