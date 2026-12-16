@@ -941,7 +941,8 @@ decision changed on 1 of 174 round 40 rows. `MODEL_MEMORY_GB` 7.3 -> 3.8. **Q1**
 smaller; **S4** (a saved optimised LFM2.5 graph) could save at most ~1.9 s of a 12 s reload for ~4 GB on disk, left to the
 user; **S5** (caption stages in threads) was x0.96, under its 10% screen.
 **Q4** moved LFM3-VL ONNX from 18 to 12 intra-op threads (`speed_q4_threads.py`: replies identical, x0.928); LFM2.5-VL
-ONNX was flat from 12 to 24 threads and stays at 18 pending the user.
+ONNX was flat from 12 to 24 threads (identical replies) and moved to 12 too on the user's choice, to leave threads to a
+second client. The user declined M2's `no_arena` (slower, no lower peak) and S4's saved graph (~1.9 s for ~4 GB on C:).
 
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 

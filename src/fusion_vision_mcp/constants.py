@@ -308,8 +308,10 @@ CAPTION_PROMPT: Final[str] = "Describe only what is clearly visible in this imag
 CAPTION_MAX_NEW_TOKENS: Final[int] = 768
 #: Sampled, as measured; seeded so a caption repeats on the same image.
 CAPTION_SEED: Final[int] = 0
-#: As the gate ran (`-t 18` on a 24-thread CPU); capped at the machine's count.
-CAPTION_ONNX_THREADS: Final[int] = 18
+#: Capped at the machine's count. The gate ran `-t 18` on a 24-thread CPU; speed plan Q4 (2026-12-16, VisionBench
+#: `speed_q4_threads.py`) found 12 to 24 level (x0.998 at 12) with byte-identical replies, and 12 leaves threads to a
+#: second client on the shared server (the user's choice).
+CAPTION_ONNX_THREADS: Final[int] = 12
 #: `--caption-model` choices.
 CAPTION_MODELS: Final[tuple[str, ...]] = ("lfm-onnx", "florence2")
 

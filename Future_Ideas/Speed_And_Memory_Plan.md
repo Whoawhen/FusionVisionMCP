@@ -1,8 +1,9 @@
 # Speed and memory efficiency plan
 
 Status (2026-12-16): **every step run.** Shipped: M2 (LFM3 memory patterns off), S3 (LFM2.5 encode cache), Q3 (SAM 3
-bf16), Q4 (LFM3 at 12 threads). Dropped or failed: M1, S5, Q2; Q1 settled by an earlier test. **Open: four choices for
-the user** (M2 `no_arena`, S4 saved graph, LFM2.5 at 12 threads, seeding Moondream2), then the plan can be archived.
+bf16), Q4 (LFM3 at 12 threads), and LFM2.5 at 12 threads (the user's choice). Dropped or failed: M1, S5, Q2; Q1
+settled by an earlier test; M2 `no_arena` and S4 declined by the user. **Open: seeding Moondream2**, then the plan can be
+archived.
 The user answered the plan's three decisions on 2026-12-15 (see "Decisions" at the end), then gave the go-ahead to carry
 on through the steps that need no decision of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -315,10 +316,13 @@ this was an equivalence change throughout.
 | LFM2.5-VL ONNX (40 calls, 18 = 6.40 s) | x0.998 | x1.00 | x1.00 | x1.00 | x1.00 |
 | LFM3-VL ONNX (20 calls, 18 = 4.60 s) | **x0.928** | x0.985 | x1.029 | x1.104 | x0.993 |
 
-- **Shipped:** `LFM3_ONNX_THREADS` 18 -> 12 (7% faster, under the 5% bar; source re-run 20/20 identical, 4.25 s median).
+- **Shipped:** `LFM3_ONNX_THREADS` 18 -> 12 (7% faster, past the 5% bar; source re-run 20/20 identical, 4.25 s median).
 - **For the user:** LFM2.5-VL ONNX is flat from 12 to 24 threads (its q8 decode is bound by memory bandwidth, not
   cores; checked that the setting does reach its sessions). 12 instead of 18 would cost nothing measured and leave six
   more threads to a second client on the shared server, but it is not 5% faster, so by the rules it is the user's call.
+- **User's decisions (2026-12-16):** LFM2.5 at 12 threads shipped (`CAPTION_ONNX_THREADS` 18 -> 12). M2's `no_arena`
+  declined (slower, no lower peak). S4's saved graph declined (at most ~1.9 s of a 12 s reload for ~4 GB on C:).
+  Seeding Moondream2: explained, waiting on the user.
 
 ## Not in this plan
 
