@@ -289,6 +289,11 @@ stays, and a prose gain needs a different approach than re-prompting LFM.
 - **The image encode is cached for the last image** (`Sam3Detector._vision`, Wave 0B `S2`, 2026-12-02): keyed by a
   digest of the exact `pixel_values`, passed as `vision_embeds`. 80/80 identical, 4 names on one image 26.6 -> 8.9 s,
   235 MB held. A change to the processor call or the key needs VisionBench `wave0b_s2_sam3_cache.py` again.
+- **bf16 on CPU** (speed plan Q3, 2026-12-16): loaded in bf16, the pixels cast at the encode (the cache key stays the
+  float32 pixels), outputs cast back to float32 before the unchanged post-processing. Peak 6.4 -> 3.3 GB, resident
+  4.5 -> 2.5, speed level. VisionBench `speed_q3_sam3_bf16.py` on the sets SAM 3 shipped on: detect recall 76.4 ->
+  76.1% (CI -0.8 to +0.3), absent boxed unchanged, P2's zero decision changed on 1 of 174 round 40 rows; source parity
+  40/40. Not re-run: `verify_objects`' coco_chair3 and Q2-F's round 39. Other devices stay float32 (not measured).
 - **`object_names`** (2026-12-05, Structured_Output_Plan step 3) loops `_detect_one`, the single-name code, over the
   same image list, so each value is what a single-name call returns (live parity 88/88 on SAM 3, 88/88 on the
   fallbacks). Keep it calling that code; no merged tally or summary across names. Every result also carries
@@ -517,7 +522,7 @@ peaks, measured** (2026-10-25, one fresh process per model, one call): the priva
 each load misses what a call adds (SAM 3 +3.2 GB loaded, 6.5 GB peak; Grounding DINO 0.7 / 1.9; SAM2 0.2 / 1.3) and
 reads ~0 for PP-OCRv6, EasyOCR and ImageQuality, which load on first call, so a logged size only ever raises a figure.
 `constants.MODEL_MEMORY_GB` / `MODEL_RESIDENT_GB` are the current figures (Moondream 5.0 / 4.1, LFM2.5-VL bf16 7.0 / 6.6,
-LFM2.5-VL ONNX 8.7 / 7.7, LFM3 ONNX 4.5 / 4.0 since M2, 2026-12-16); the 4.5 / 6.4 / 7.9 GB quoted here before were earlier readings. Everything loaded at once would peak near 45 GB.
+LFM2.5-VL ONNX 8.7 / 7.7, LFM3 ONNX 4.5 / 4.0 since M2, SAM 3 3.8 / 2.4 in bf16 since Q3, 2026-12-16); the 4.5 / 6.4 / 7.9 GB quoted here before were earlier readings. Everything loaded at once would peak near 45 GB.
 
 **Heavy calls are checked too, not only loads.** `MODEL_RESIDENT_GB` is what a model holds between calls; a call needs
 `MODEL_MEMORY_GB` minus that on top, on every call. A call adding at least `CALL_CHECK_MIN_GB` reserves its extra

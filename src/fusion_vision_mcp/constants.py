@@ -478,7 +478,7 @@ MASK_DECODE_RESOLUTION: Final[int] = 256
 #: before a load. Measured 2026-10-25 on CPU (VisionBench `model_memory.py`: one fresh process per
 #: model, one representative call on a 2,000 px image), by a rule fixed before running: max(peak
 #: commit, peak working set) above the post-import baseline, x 1.1, rounded up to 0.1 GB. Peaks,
-#: not after-load sizes: SAM 3 holds 3.2 GB once loaded but peaks at 6.5 GB inside a call.
+#: not after-load sizes: SAM 3 (fp32 then) held 3.2 GB once loaded but peaked at 6.5 GB inside a call.
 #: A size measured on load in the running process can raise a figure there, never lower it.
 MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Florence-2": 2.9,
@@ -490,7 +490,7 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # they are off (`lfm3_onnx`). Was 5.0, from `lfm3_stage0.py memory`.
     "LFM3-VL ONNX": 4.5,
     "SAM2": 1.5,
-    "SAM 3": 7.3,  # 7.1 measured, plus the previous image's cached encoding (S2, 0.24 GB)
+    "SAM 3": 3.8,  # bf16 since speed plan Q3 (2026-12-16): 3.6 measured plus the cached encoding (S2); was 7.3 in fp32
     "Aesthetic": 2.0,
     "Grounding DINO": 2.1,
     "DINOv2": 1.4,
@@ -500,7 +500,7 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
-#: figures by the same rule. A call needs `MODEL_MEMORY_GB` minus this on top (SAM 3: 3.8 held,
+#: figures by the same rule. A call needs `MODEL_MEMORY_GB` minus this on top (SAM 3 in fp32: 3.8 held,
 #: 3.5 more inside a call; since Wave 0B `S2` it holds the last image's encoding, 235 MB, measured 2026-12-02). PP-OCRv6, EasyOCR and ImageQuality build their sessions on first call,
 #: so they are left out: taken to hold their peak once used. So is anything unmeasured.
 MODEL_RESIDENT_GB: Final[dict[str, float]] = {
@@ -510,7 +510,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "LFM2.5-VL ONNX": 7.7,
     "LFM3-VL ONNX": 4.0,  # M2: 3.96 after 20 calls (4.74 with memory patterns on); was 4.4
     "SAM2": 0.3,
-    "SAM 3": 3.8,
+    "SAM 3": 2.4,  # bf16 since Q3: 2.3 measured plus the cached encoding; was 3.8 in fp32
     "Aesthetic": 1.9,
     "Grounding DINO": 0.8,
     "DINOv2": 1.3,

@@ -914,7 +914,7 @@ changes the opt-in annotated image.
   image is saved. This is said in the description: a returned path lasts at least 24 hours.
 - **Tests:** `tests/test_annotator.py`.
 
-## Speed plan B0, M1, M2, S3: a timing hook, LFM3 stops growing, LFM2.5 encodes once (2026-12-15 / 16)
+## Speed plan: a timing hook, LFM3 stops growing, LFM2.5 encodes once, SAM 3 in bf16 (2026-12-15 / 16)
 
 [Speed_And_Memory_Plan.md](../Future_Ideas/Speed_And_Memory_Plan.md). **B0** (VisionBench `speed_b0_baseline.py`) ran
 every tool on 20 images through fresh servers, with and without a new opt-in hook (`idle.record_timing`, on when
@@ -933,6 +933,13 @@ the user. Turning off weight prepacking made LFM2.5 about 30x slower.
 model of `MemoryManager`): at 13-15 GB free no policy cut reload time by 20%, most made it worse, because one count needs
 more than fits whatever is kept. **S3** shipped: the ONNX captioner keeps the last image's vision tokens
 (`_features`), 100/100 replies identical, a repeat ask about one image 4.10 -> 2.37 s (`speed_s3_lfm_encode_cache.py`).
+
+**Q3** shipped SAM 3 in bf16 on CPU (`speed_q3_sam3_bf16.py`): peak 6.4 -> 3.3 GB, resident 4.5 -> 2.5, encode speed
+level; on the sets it shipped on, detect recall 76.4 -> 76.1% (CI -0.8 to +0.3), absent objects boxed unchanged, P2's zero
+decision changed on 1 of 174 round 40 rows. `MODEL_MEMORY_GB` 7.3 -> 3.8. **Q1** (`deep` on ONNX) was already settled by
+`deep_onnx.py` (2026-10-23, -2.5 to -3.8 points on tune) and not re-run; **Q2** (Moondream2 bf16) was neither faster nor
+smaller; **S4** (a saved optimised LFM2.5 graph) could save at most ~1.9 s of a 12 s reload for ~4 GB on disk, left to the
+user; **S5** (caption stages in threads) was x0.96, under its 10% screen.
 
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 

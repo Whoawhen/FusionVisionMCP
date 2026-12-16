@@ -13,6 +13,12 @@ Grounding DINO's envelope filter. Changing any step means re-running `replacemen
 The image encode (the 1008 px ViT, most of a call's ~7 s on CPU) is kept for the last image seen, keyed by a digest
 of the exact `pixel_values` the encoder would get, so asking for several names on one image encodes it once (Wave 0B
 `S2`, 2026-12-02; VisionBench `wave0b_s2_sam3_cache.py` checked boxes and scores byte-identical).
+
+On CPU the model runs in bf16 (speed plan Q3, 2026-12-16, VisionBench `speed_q3_sam3_bf16.py`): peak 6.4 -> 3.3 GB,
+resident 4.5 -> 2.5 GB, encode speed level. Gated on the sets SAM 3 shipped on: detect recall 76.4 -> 76.1% (CI -0.8 to
++0.3), absent objects boxed unchanged (p11 9.0%, COCO 0.0%), P2's zero decision unchanged on 173 of 174 round 40 rows.
+The cache key stays the float32 pixels; outputs are cast back to float32 before the unchanged post-processing. Other
+devices keep float32 (not measured).
 """
 
 from __future__ import annotations
@@ -46,7 +52,8 @@ class Sam3Detector:
         self.device = resolve_device(device)
         logger.info(f"Loading SAM 3 ({model_id})")
         self.processor = Sam3Processor.from_pretrained(model_id)
-        self.model = Sam3Model.from_pretrained(model_id).to(self.device).eval()  # type: ignore[arg-type]
+        self.dtype = torch.bfloat16 if self.device == "cpu" else torch.float32
+        self.model = Sam3Model.from_pretrained(model_id, torch_dtype=self.dtype).to(self.device).eval()  # type: ignore[arg-type]
         self._cache_lock = threading.Lock()
         self._cached: tuple[bytes, Any] | None = None
 
@@ -58,7 +65,7 @@ class Sam3Detector:
             if self._cached is not None and self._cached[0] == key:
                 return self._cached[1]
         with torch.inference_mode():
-            feats = self.model.get_vision_features(pixel_values=pixel_values)
+            feats = self.model.get_vision_features(pixel_values=pixel_values.to(self.dtype))
         with self._cache_lock:
             self._cached = (key, feats)
         return feats
@@ -68,6 +75,9 @@ class Sam3Detector:
         vision = self._vision(inputs.pop("pixel_values"))
         with torch.inference_mode():
             out = self.model(vision_embeds=vision, **inputs)
+        for k, v in list(out.items()):
+            if torch.is_tensor(v) and v.is_floating_point() and v.dtype != torch.float32:
+                out[k] = v.float()
         r = self.processor.post_process_instance_segmentation(
             out, threshold=_RAW_FLOOR, mask_threshold=0.5, target_sizes=inputs.get("original_sizes").tolist()
         )[0]

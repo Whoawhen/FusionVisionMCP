@@ -50,6 +50,9 @@ def _cached_detector() -> tuple[Sam3Detector, _FakeModel]:
     d.model = _FakeModel()  # type: ignore[assignment]
     d._cache_lock = threading.Lock()
     d._cached = None
+    import torch
+
+    d.dtype = torch.float32
     return d, d.model  # type: ignore[return-value]
 
 

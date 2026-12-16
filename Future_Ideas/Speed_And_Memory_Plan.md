@@ -1,6 +1,6 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **Stages 0 and 1 done: M2 (LFM3) and S3 shipped; M1 and S5 dropped; two choices for the user (M2 `no_arena`, S4). Stage 2 next.** The user answered the three decisions the
+Status (2026-12-15): **Stages 0 and 1 done; Stage 2: Q3 (SAM 3 bf16) shipped, Q1 settled earlier, Q2 screen failed; Q4 next. Shipped: M2 (LFM3), S3, Q3. Choices for the user: M2 `no_arena`, S4, seeding Moondream2.** The user answered the three decisions the
 same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
 of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -268,6 +268,42 @@ torch at its default. On a 24-thread hybrid CPU the best count may differ per mo
 server oversubscribe. First check whether a different count changes any output; if it does not, it is an equivalence
 change and Stage 1's bar applies; if it does, the gate of every tool the model serves.
 
+**Q1 result (2026-12-16, Opus 5.5): already settled, not re-run.** VisionBench `deep_onnx.py` (2026-10-23) tested exactly
+this on the 120 caption tune images against bf16 `deep`, rules fixed before it ran: 4 tiles lost 2.5 points of key facts
+(76.1 vs 78.5; matched -2.2), and the amendment's three variants (10 tiles; a "describe everything" prompt at 4 and 10
+tiles) lost 2.9 to 3.8. None met the -1.0 margin, so `chair` and `confirm` never ran. The plan missed this record;
+re-running it would spend a run on a settled question. Moving `deep` to ONNX needs something new (a different export or
+precision), not a re-test.
+
+**Q2 screen (2026-12-16, Opus 5.5): fails.** VisionBench `speed_q2_moondream_bf16_screen.py`, Moondream2 on 10 images x
+its two framing questions, a fresh process per arm: fp32 9.72 s median, 4.41 GB resident, 4.68 peak; loaded straight
+into bf16, 9.86 s, 4.43 GB, 4.69 peak. bf16 is neither faster nor smaller here (the resident figure did not move), so
+there is nothing to gate. Seeding its `query` (B0's finding) is left for the user: it would make `measure_framing`'s
+critique repeatable, but it changes that output.
+
+**Q3 screen (2026-12-16, Opus 5.5): passes.** VisionBench `speed_q3_sam3_bf16_screen.py`, SAM 3's encoder on 10 images:
+fp32 5.97 s median, 4.50 GB resident, 6.44 peak; loaded straight into bf16, 5.68 s, 2.49 GB resident, **3.28 peak**.
+Gate: VisionBench `speed_q3_sam3_bf16.py` (rules in its docstring, committed before the run).
+
+**Q3 result (2026-12-16, Opus 5.5): shipped.** VisionBench `speed_q3_sam3_bf16.py` -> `results/speed_q3_sam3_bf16.json`
+(one implementation fix to the gate script before the scored run: the encode-cache key is taken from the float32
+pixels, as numpy has no bf16; rules unchanged). Parity: today's fp32 reproduces the cache `replacement_gate2.py` scored,
+40/40.
+
+| Check (rule) | fp32 (shipped) | bf16 | Bar |
+| --- | --- | --- | --- |
+| detect recall, COCO + p11, confirm half (2) | 76.4% | 76.1% (-0.3, CI -0.8 to +0.3) | >= -1.0, CI low > -2.0 |
+| p11 absent boxed (2) | 9.0% | 9.0% | <= +1.0 |
+| COCO absent boxed (2) | 0.0% | 0.0% | <= +1.0 |
+| boxed or not, same answer | | 643 / 647 queries | reported |
+| P2 zero decision, round 40 (3) | | 1 flip of 174 (an absent look-alike, worst case 1 item) | <= 5 flips, <= 1 item |
+
+Shipped in `sam3.py` on CPU (other devices keep float32); source against the gate's bf16 rows 40/40 identical.
+`model_memory.py`: peak 3.27 GB, after load 2.05 GB, so `MODEL_MEMORY_GB` 7.3 -> 3.8 and `MODEL_RESIDENT_GB` 3.8 ->
+2.4 (each with the cached encoding, now bf16). Not re-run, named as such: `caption(verify_objects)`'s coco_chair3 confirm
+and Q2-F's round 39 (both use the same 0.125 floor rule 2 measured). With LFM2.5 ONNX (8.7) and SAM 3 (3.8) now ~12.5 GB
+of peaks together, the pair that caused most of B0's reloads fits beside each other on a 15 GB-free machine.
+
 ## Not in this plan
 
 - **GPU inference.** The laptop's RTX 5060 is out: CUDA phases crashed it (I/O MMU bugcheck), and the server is CPU by
@@ -297,7 +333,7 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 | S3 | equivalence | done 2026-12-16 | `speed_s3_lfm_encode_cache.py` | 100/100 identical; repeat asks 4.10 -> 2.37 s (x0.59) (shipped) |
 | S4 | equivalence | probed 2026-12-16 | `speed_s4_load_probe.py` | at most ~1.9 s off a 12 s LFM2.5 reload, costs ~4 GB on C:; to the user |
 | S5 | screen | failed 2026-12-16 | `speed_s5_caption_overlap.py` | caption threaded x0.96 (needs 0.90); count not overlappable |
-| Q1 | gated | not started | | |
-| Q2 | gated | not started | | |
-| Q3 | screen, then gated | not started | | |
+| Q1 | gated | settled earlier | `deep_onnx.py` (2026-10-23) | ONNX `deep` lost 2.5-3.8 points on tune in every variant; not re-run |
+| Q2 | gated | screen failed 2026-12-16 | `speed_q2_moondream_bf16_screen.py` | bf16 no faster, no smaller |
+| Q3 | screen, then gated | done 2026-12-16 | `speed_q3_sam3_bf16.py` | bf16 on CPU: peak 6.4 -> 3.3 GB, recall -0.3 (CI -0.8 to +0.3), absent boxed same, P2 1 flip (shipped) |
 | Q4 | sweep | not started | | |
