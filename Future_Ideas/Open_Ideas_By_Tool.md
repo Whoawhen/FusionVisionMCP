@@ -138,8 +138,14 @@ barred; needs a non-Chinese model).
   - *Code only:*
     - **Instance masks.** Export the SAM 3 / SAM2 masks the tools already compute (PNG or run-length encoded).
       SAM 3's masks stop short of hands, which is why `spatial_relations` stayed on SAM2.
+    - **Masks from box or point prompts.** SAM2 takes boxes and points natively, so a caller can pass a
+      `detect_objects` box or a point and get a mask back, with no text label.
     - **"Segment everything."** SAM2's automatic mask generator, with regions named by CLIP over each crop or by
       Florence-2's dense regions.
+    - **Part decomposition for game assets** (a target use, not a separate tool): name the parts ("hat", "belt",
+      "cloak"), mask each with SAM 3 as `detect_objects` does, and return cutouts, plus normals once those exist.
+    - **Character-level segmentation** (minor): split PP-OCR word boxes into characters and threshold each, to mask
+      every instance of a letter. Rough on clean print, poor on stylised text.
     - **RGBA cutouts.** The mask becomes the alpha channel. Soft edges (hair, fur) can be refined with closed-form
       matting (`pymatting`, an algorithm, MIT), using an eroded and dilated mask as the trimap. BiRefNet and
       ViTMatte are Chinese, so they are barred.
@@ -151,14 +157,22 @@ barred; needs a non-Chinese model).
     - **Depth** (row 9 above). Non-Chinese candidates to vet: MiDaS/DPT (Intel, MIT), Depth Pro (Apple, check its
       licence), Marigold (ETH, built on Stable Diffusion, heavy on CPU).
     - **Normals.** Can be computed from depth as gradients in numpy, assuming a field of view; noisy at edges. Clean
-      normals need their own model (Marigold-normals, DSINE, Omnidata).
+      normals need their own model (Marigold-normals, DSINE, Omnidata). Once a normal map exists, labelling each
+      surface as facing up, toward the camera or sideways is a few lines of numpy.
     - **Photo layers.** The background behind a removed object needs filling. OpenCV inpainting (Telea or
       Navier-Stokes) handles small holes; large ones need a model (LaMa, Samsung, Apache-2.0).
   - *Open questions:*
     - How a tool returns images, given every tool returns JSON now: a written file path or base64. Follow the
       Output_And_Ingestion_Plan's conventions.
     - A `MODEL_MEMORY_GB` entry for any depth model.
-    - A gate: SAM masks can be scored against COCO's own masks; depth needs a new labelled set.
+    - A gate: SAM masks can be scored against COCO's own masks; depth and normals need labelled sets. Candidates
+      (check each licence): iBims-1, MPI Sintel, ScanNet, KITTI, NYU Depth v2.
+  - *Source:* the user's question of 2026-12-15, then Google's "Visual perception with Nano Banana 3" page
+    (aistudio.google.com/learn/visual-perception-with-nano-banana-3). Its prompt-steered geometry (see through an
+    occluder, mirror surface vs reflection, glass vs what is behind it) needs a generative model and is filed as a
+    GeminiVisionMCP idea instead. Skipped from that page: relighting (rendering, the caller's job), masks shaded by
+    world knowledge (interpretation is the caller's job), metalness and roughness maps (a niche model), and dense
+    crowd segmentation (overlaps closed counting ideas: SAM 3 as a counter, tiling).
   - *Suggested order:* masks and cutouts, then flat layers and SVG, then depth and normals.
 
 ## Parked
