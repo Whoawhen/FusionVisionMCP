@@ -3,9 +3,9 @@
 (The file keeps its first name, `Handoff_And_Specialists_Plan.md`, so links hold. The hand-off of images to the caller
 was dropped on 2026-12-16; see "User's decisions" below.)
 
-Status (2026-12-16): **proposed, nothing built or run.** Revised the same day on the user's review: no image is handed
-back to the caller, specialists come before confidence work. Four decisions wait for the user (section 10). Written after
-the Lagging_Tools plan closed with no candidate in hand for any 🔻 row. Merged the same day with a second review of the
+Status (2026-12-16): **approved, nothing run yet.** Revised the same day on the user's review: no image is handed back
+to the caller, specialists come before confidence work. The user's decisions are in section 10. Written after the
+Lagging_Tools plan closed with no candidate in hand for any 🔻 row. Merged the same day with a second review of the
 full record (formerly `Review_And_Improvement_Plan_2026-12-16.md`), which endorsed this structure. That review's
 additions are its two adjustments (X1's separation screen, Wave A before any screen budget), the library review in
 section 7, img2table as the first table rung, the OCR-reader details and the "not in this plan" list.
@@ -250,14 +250,21 @@ in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement
 - **Specialists before confidence work** (the reorder in section 8), and the plan's other revisions: X1's fixed
   fit/test pairs, negative controls first for segment-and-count, Wave A described as model runs on existing images.
 
-**Open:**
-- **D1. Scoreboard:** add a confidence-separation column (accuracy above vs below the threshold) beside raw par for the
-  🔻 rows? Recommended: yes, once Wave C has a result.
-- **D2. Second frontier model for Wave A:** answering the cached images with Opus 5.5 is native vision and needs the
-  user's permission for that run, as the Sonnet runs had; Gemini via GeminiVisionMCP avoids that but sends the images
-  off the machine. Which, or skip it?
-- **D3. Fresh-image budget:** screens use existing images only. Wave D confirms need fresh rounds. How many rounds, and
-  who writes the labels (Gemini worker or Sonnet blind, with the user's spot-check)?
-- **D4. Licences:** OK to vet Surya, whose weights may carry commercial limits? DePlot (Apache-2.0) and TATR (MIT)
-  look clean; img2table's and winocr's licences are checked at their Stage 0 (X3's rule).
+**Answered (the user, 2026-12-16):**
+- **D1. Scoreboard:** yes, a confidence-separation column (accuracy above vs below the threshold) beside raw par for
+  the 🔻 rows, once Wave C has a result.
+- **D2. Second frontier model:** Gemini, run by the user in Antigravity. Blind workspaces and paste-in prompts are in
+  `C:\AI\Workbench\handoffs\wave_a_gemini\PROMPTS.md` (VQA r29 240 questions, OCR r22 154, blur confirm 89, counts
+  r33/r35 531); built by VisionBench `wave_a_gemini_prepare.py`, scored by `wave_a_gemini_collect.py` with the Sonnet
+  baselines' own scorers. The blur part has one model read all 89 confirm images (the single-subset fix).
+- **D3. Fresh rounds:** as few images as will pass, proposed and labelled by Gemini in Antigravity. Template with
+  minimum sizes per candidate: `C:\AI\Workbench\handoffs\wave_d_fresh_round\PROMPT_TEMPLATE.md`.
+- **D4. Surya:** check it. Checked 2026-12-16 (repo README and `MODEL_LICENSE`): code Apache-2.0; weights under a
+  modified OpenRAIL-M ("AI PUBS OPEN RAIL-M LICENSE (MODIFIED)"). Free below $5M revenue and $5M funding, and for
+  personal or research use above that; a paid licence otherwise. Two clauses matter for shipping it in a public
+  server: use is barred for anyone offering a product that **competes** with Datalab's (no personal or research
+  carve-out), and a share-alike clause reaches "the Output and any derivatives". Runtime: the `surya-ocr` client
+  starts llama-server on CPU (about 1.4 GB GGUF, 689M parameters; Windows not documented). **Stage 0 for benchmarking
+  is fine as personal research use; shipping it in FusionVisionMCP is the user's call after Stage 0**, with the
+  competing-product clause in view. winocr has no such question.
 - (Former D5, priority: settled by the reorder above.)

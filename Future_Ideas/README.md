@@ -6,7 +6,7 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 **Proposed: [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md)** (2026-12-16; the accuracy plan after
 Lagging_Tools, merged with a second full-record review and revised on the user's review: specialists first, confidence
-values but no image hand-off; nothing run, four decisions wait for the user).
+values but no image hand-off; decisions answered, nothing run yet).
 
 The previous accuracy plan (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
