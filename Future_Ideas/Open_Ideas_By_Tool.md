@@ -6,7 +6,8 @@ at the top of `Future_Ideas/`; when that plan is done it moves to `archive/` and
 
 No improvement plan is live (2026-12-07). The last one, [Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md),
 and its child plans are archived; its status table says what shipped, failed or closed. The lines below are what is
-still open.
+still open. Since 2026-12-16 [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) is proposed and picks up
+several of them (flat counts and charts, `ocr` blur, caption A4, tables, image diff, masks); nothing in it has run yet.
 
 Standing rules that shape every line below: no Chinese-developed models in new work, and no heavy tuning on
 Grounding DINO or PP-OCRv6 while they wait for replacement ([frontier_capability_gaps.md](frontier_capability_gaps.md),

@@ -4,7 +4,10 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
-No accuracy plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
+**Proposed: [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md)** (2026-12-16; the accuracy plan after
+Lagging_Tools, merged the same day with a second full-record review; nothing run, five decisions wait for the user).
+
+The previous accuracy plan (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
 still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
 The code-only [Output_And_Ingestion_Plan.md](archive/Output_And_Ingestion_Plan.md) is done too (2026-12-08) and archived.
@@ -12,6 +15,7 @@ The code-only [Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md) is do
 
 | File | What it is |
 | --- | --- |
+| [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) | 2026-12-16 review: what worked and failed, per-answer confidence and hand-off to the caller, standing model intake, measurement fixes, specialist models for charts, tables and diff, and a library review (merged with the 2026-12-16 review) |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
 | [image_sources_to_consider.md](image_sources_to_consider.md) | Candidate image sources for VisionBench (reference) |
