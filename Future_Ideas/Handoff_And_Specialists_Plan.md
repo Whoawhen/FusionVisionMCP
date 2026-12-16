@@ -1,6 +1,10 @@
-# Hand-off and specialists plan (Dec 2026 review)
+# Specialists and confidence plan (Dec 2026 review)
 
-Status (2026-12-16): **proposed, nothing built or run.** Five decisions wait for the user (section 10). Written after
+(The file keeps its first name, `Handoff_And_Specialists_Plan.md`, so links hold. The hand-off of images to the caller
+was dropped on 2026-12-16; see "User's decisions" below.)
+
+Status (2026-12-16): **proposed, nothing built or run.** Revised the same day on the user's review: no image is handed
+back to the caller, specialists come before confidence work. Four decisions wait for the user (section 10). Written after
 the Lagging_Tools plan closed with no candidate in hand for any 🔻 row. Merged the same day with a second review of the
 full record (formerly `Review_And_Improvement_Plan_2026-12-16.md`), which endorsed this structure. That review's
 additions are its two adjustments (X1's separation screen, Wave A before any screen budget), the library review in
@@ -17,14 +21,19 @@ Every 🔻 row has hit the wall described in [Open_Ideas_By_Tool.md](Open_Ideas_
 moves it, and no candidate model is in hand.** Another round of prompt, threshold, tile or preprocessing screens would
 repeat the ~20 failures recorded on 2026-12-07. This plan makes three changes:
 
-1. **Change what "closing the gap" means for judgement tasks.** The caller is already a frontier model. Make each weak
-   tool say per answer when it is unsure, and hand the caller a small crop to look at. Score each tool on accuracy and
-   on how much it escalates, not on raw par alone. Cached frontier answers already exist for the r29, r33/r35 and r22
-   sets, so this can be screened **without new images**.
+1. **Use specialist models for the gaps that are "Missing" or tied to one kind of image.** Charts, tables and image
+   diff are where frontier models lead most, and each has a small non-Chinese specialist to try. DePlot alone aims at
+   the largest measured gap (flat charts, −49) and adds a missing capability.
 2. **Make model intake a standing process.** Nearly every large gain came from a model swap, so a swap should not have
-   to wait for a big plan to start.
-3. **Use specialist models for the gaps that are "Missing" or tied to one kind of image.** Charts, tables and image
-   diff are where frontier models lead most, and each has a small non-Chinese specialist to try.
+   to wait for a big plan to start. It is the only concrete lever this plan has on the small gaps (`query_image` −6.7,
+   `ocr` photos −7.1), which sit near what a 3B model on CPU can do.
+3. **Say per answer how sure the tool is.** A calibrated confidence value on each answer, so the caller can weigh it.
+   **No image or crop is handed back** (the user's decision): it would need the caller's own vision, which the user's
+   rules allow only with permission per request, and cached whole-image frontier answers cannot score what a crop would
+   get. Confidence does not close a gap; it makes the gap visible per answer.
+
+**Accept, and label, what does not close.** Where no model is in hand, the honest state is a stated reliability, not
+another round of screens on the same model (the stop rule in [frontier_capability_gaps.md](frontier_capability_gaps.md)).
 
 **Measure before building.** The gap sizes are partly stale (the photo-count row predates P2; the last full phase 11
 run was 2026-10-21), so Wave A's re-measures run before any screen budget is spent: some rows may shrink on their own
@@ -63,7 +72,7 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
 
 ## 4. Cross-cutting tracks
 
-### X1. Per-answer confidence (code only; neither signal has been tried)
+### X1. Per-answer confidence (code only; neither signal has been tried; Wave C)
 - **Token confidence from LFM2.5 and LFM3.** The ONNX generate loop already computes logits. Record the probability of
   the answer's first token (Yes/No, the digit) and the mean log-probability over the answer. A code search on
   2026-12-16 found no logprob use anywhere in `src/` or the plans.
@@ -71,21 +80,23 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   the token confidence separates right from wrong answers. If it does not, stop after the screen and build no
   calibrator.
 - If it does, combine it with the signals the tools already compute (`kind_reliability`, `count_agreement`, crop check,
-  OCR span confidence, `check_consistency`, `Image type`) in one small logistic calibrator per tool. Fit it on seen sets.
+  OCR span confidence, `check_consistency`, `Image type`) in one small logistic calibrator per tool.
+- **Fit and test on different sets, fixed before the run.** The calibrator is fitted on older seen rounds and tested
+  only on sets it never saw during fitting: for `query_image` fit on r29 and test on r32, for counts fit on r26/r27 and
+  test on r33/r35, for `ocr` fit on its earlier rounds and test on r22. The pairing is written into the screen's
+  docstring and committed before any fit; a calibrator scored on its own fitting data is not a result.
 - **Equivalence gate:** answer text is byte-identical to the shipped code; only a field is added. Speed bar: ≤ 2% extra
   time.
 
-### X2. Hand-off to the caller: `escalate` and `look_here` (code only)
-- When the calibrated confidence falls below a threshold, return `escalate: true` with
-  `look_here: [{bbox, crop_path, reason}]`. The crop is the region the evidence points to: an unread text band, a
-  disputed count box, the object a question names. That way the caller spends its own vision tokens on a crop, not on
-  the whole image, which is the reason the project exists.
-- **New scoreboard measure:** routed accuracy (tool answer when kept, frontier answer when escalated) against the
-  escalation rate. Frontier answers are already cached for VQA r29 (240), counts r33/r35 (531) and OCR r22 (154), so
-  the **screen needs no new images and no model runs** for the frontier side.
-- **Screen bar (fix it before the run):** on each set, escalating ≤ 20% of items brings routed accuracy within the
-  ~5-point par band. Confirm on a fresh round, which is the user's call.
-- Possible target in place of the caller: GeminiVisionMCP, which costs less per token (decision D2).
+### X2. Reporting confidence (code only; Wave C) — no image hand-off
+- Each answer gets `confidence` (the calibrated probability it is right) and a plain `low_confidence: true` below a
+  threshold fixed before the run. **No crop, no `look_here`, no `escalate` to another model** (the user's decision,
+  2026-12-16). Boxes and text the tool already returns stay as they are.
+- **Scoreboard measure:** how well confidence separates right from wrong on the test sets: accuracy of the answers
+  above the threshold, accuracy below it, and the share below. The model `count_agreement` already follows (exact
+  86-88% when the counts agree, 30-45% when they don't).
+- **Screen bar (fix it before the run):** on each test set, answers above the threshold are right at least 10 points
+  more often than the set as a whole, with at most 25% of answers below it. Confirm on a fresh round, the user's call.
 
 ### X3. Standing model intake
 - **Stage 0 harness:** one VisionBench script that runs any candidate through CPU speed, peak memory, answer format and
@@ -111,12 +122,11 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
 ## 5. Per-tool plan
 
 ### `query_image` (−6.7)
-1. Apply X1 and X2 first. Count, object and false-premise questions hold most of the gap, and they are the kinds where
-   first-token confidence should separate right from wrong answers best. X1's separation screen on r29 and r32 checks
-   that before anything is built.
-2. When an escalated question is a count, give `look_here` the boxes `count_objects` found, so the caller checks the
-   boxes rather than counting from scratch.
-3. Change the model only through X3 intake. **Do not repeat:** a prompt or context change on LFM2.5, tile changes, or
+1. Change the model only through X3 intake: no other lever is in hand.
+2. X1 and X2 report confidence. Count, object and false-premise questions hold most of the gap, and they are the kinds
+   where first-token confidence should separate right from wrong answers best. X1's separation screen checks that
+   before anything is built.
+3. Otherwise accept the −6.7 and keep stating it (`kind_reliability` already does, per question kind). **Do not repeat:** a prompt or context change on LFM2.5, tile changes, or
    LFM3.
 
 ### `count_objects`, flat 6+ and vector charts (−48.9 / −42.6, the largest measured gap)
@@ -128,17 +138,20 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
    - The same model would give a new `chart_to_table` capability (Missing row), so one model covers two gaps.
 2. **Flat 6+ that are not charts:** SAM2 "segment everything" on flat images, name each segment with CLIP, count the
    segments that match the name. This defines "one mark" by the model's segments rather than by colour, which is the
-   change the colour-region post-mortem asked for. Run the ceiling check first, on r35's 6+ misses.
-3. Hand low-confidence flat counts to the caller (X2) in the meantime.
+   change the colour-region post-mortem asked for. **The 8 negative controls come first, `neg_spotted_ball` before
+   anything:** segmenting a patterned object is exactly how earlier ideas (interior colour, tiling, exemplars) turned
+   one ball into many. If any control breaks, stop; only then run the ceiling check on r35's 6+ misses.
+3. Report low confidence on flat counts (X2) in the meantime.
 
 ### `count_objects`, photo absent look-alikes
-- Re-measure first (X4). Only then decide whether more work is worth it. The existing `count_agreement` disagreement is
-  a strong escalation trigger already (exact 86-88% when the counts agree, 30-45% when they don't).
+- Re-measure first (X4). Only then decide whether more work is worth it. The existing `count_agreement` already
+  separates right from wrong well (exact 86-88% when the counts agree, 30-45% when they don't).
 
 ### `ocr`, photos (−7.1)
-1. **Return `unread_regions`:** text boxes PP-OCR detected but could not read confidently (recognition below the 0.75
-   floor). They go out as `look_here` crops. *Check in `ocr_pages` whether those boxes survive to the output today.*
-   Sonnet's 15 extra finds were small, real text, the kind these boxes would point to.
+1. **Report `unread_regions`:** the boxes of text bands PP-OCR detected but could not read confidently (recognition
+   below the 0.75 floor), as coordinates only, no crop: a stated "text here was not read", which is confidence
+   information about the reading. *Check in `ocr_pages` whether those boxes survive to the output today.* Sonnet's 15
+   extra finds were small, real text, the kind these boxes would mark.
 2. **Stage 0 for new readers** (both also serve the standing requirement to replace PP-OCRv6 under the no-Chinese rule):
    - **winocr** (PyPI): a wrapper over `Windows.Media.Ocr`. Nothing to download, runs locally inside Windows, never
      tried here. The cheapest Stage 0 in the plan; Windows-only, which fits this server's target.
@@ -149,9 +162,9 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
 3. **Do not repeat:** crop re-readers, `region=`, ungated medium models, global floors.
 
 ### `ocr`, heavy blur (−22 to −34)
-- Treat it as beyond what can be read locally. Ship X2 for it: when the first and sharpened readings disagree, or
-  recognition confidence is low on a band that was detected, report `degraded_text` and hand the band crops to the
-  caller. Score the flag on the existing blur pool and its ladders (blur at graded strengths). That replaces the
+- Treat it as beyond what can be read locally. Report it instead: when the first and sharpened readings disagree, or
+  recognition confidence is low on a band that was detected, return `degraded_text: true` (no crop).
+  Score the flag on the existing blur pool and its ladders (blur at graded strengths). That replaces the
   Laplacian flag, which failed with 36% false "sharp".
 - No more restorers (closed after Restormer).
 
@@ -201,8 +214,8 @@ replacement route).
 
 ```mermaid
 flowchart LR
-  A["Wave A: measure (offline, no new images)"] --> B["Wave B: X1 confidence (separation screen first) + X2 hand-off + unread_regions"]
-  A --> C["Wave C: specialist models (DePlot, img2table / TATR, DINOv2 diff, masks, OCR readers)"]
+  A["Wave A: re-measure (existing images; model runs, no new images)"] --> B["Wave B: specialists (DePlot, img2table / TATR, segment-and-count, OCR readers, diff, masks)"]
+  A --> C["Wave C: confidence (X1 separation screen first, X2 reporting, unread_regions)"]
   B --> D["Wave D: fresh-round confirms (user's image budget)"]
   C --> D
   X3["X3 model intake (standing, monthly)"] -.-> D
@@ -210,9 +223,9 @@ flowchart LR
 
 | Wave | Contents | Needs | Decides |
 |---|---|---|---|
-| A | X4: second frontier model on cached items, r33 replay with P2, phase 11 run #5. **Runs before any Wave B or C screen.** | CPU nights, frontier tokens | The real size of each gap |
-| B | X1 separation screen, then logprobs (equivalence) and calibrators; X2 screen on r29 / r33 / r35 / r22; `unread_regions` | Code + cached data | Whether hand-off reaches par at ≤ 20% escalation |
-| C | DePlot Stage 0 and chart ceiling check, SAM2 segment-and-count ceiling check, img2table then TATR Stage 0, DINOv2 diff screen, masks/cutouts, winocr and Surya Stage 0 | Licence checks, CPU | Which specialist models earn a fresh round |
+| A | X4: r33 replay with P2, phase 11 run #5, second frontier model on cached items. Model runs on existing images, no new images. **Runs before any Wave B or C screen.** | CPU nights; frontier answers (D2) | The real size of each gap |
+| B | DePlot Stage 0 and chart ceiling check (first: the largest gap), img2table then TATR Stage 0, SAM2 segment-and-count (negative controls, then ceiling), winocr and Surya Stage 0, DINOv2 diff screen, masks/cutouts | Licence checks, CPU | Which specialist models earn a fresh round |
+| C | X1 separation screen, then logprobs (equivalence) and calibrators on fixed fit/test pairs; X2 confidence reporting; `unread_regions`, `degraded_text` | Code + cached data | Whether confidence separates right from wrong |
 | D | Confirms on fresh rounds for whatever passed (the only new images in the plan) | New labelled images | What ships |
 | standing | X3 harness and watchlist | ~1 h per candidate | Whether a model swap is ready |
 
@@ -229,16 +242,22 @@ in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement
   wait for replacement.
 - Fine-tunes and LoRAs wait until the suite is "good".
 
-## 10. Decisions for the user
+## 10. Decisions
 
-- **D1. Scoreboard framing:** keep raw par as the headline, or add "routed accuracy at X% escalation" beside it for the
-  🔻 rows? Recommended: add it as a second column, not a replacement.
-- **D2. Hand-off target:** the calling model (default; it is already paying) or GeminiVisionMCP (cheaper per token;
-  would revive the parked backend idea in a new role)?
+**User's decisions (2026-12-16):**
+- **No image hand-off.** Tools return a confidence value; no crop, `look_here` or escalation to another model. The
+  former D1 (routed accuracy on the scoreboard) and D2 (hand-off target) are dropped with it.
+- **Specialists before confidence work** (the reorder in section 8), and the plan's other revisions: X1's fixed
+  fit/test pairs, negative controls first for segment-and-count, Wave A described as model runs on existing images.
+
+**Open:**
+- **D1. Scoreboard:** add a confidence-separation column (accuracy above vs below the threshold) beside raw par for the
+  🔻 rows? Recommended: yes, once Wave C has a result.
+- **D2. Second frontier model for Wave A:** answering the cached images with Opus 5.5 is native vision and needs the
+  user's permission for that run, as the Sonnet runs had; Gemini via GeminiVisionMCP avoids that but sends the images
+  off the machine. Which, or skip it?
 - **D3. Fresh-image budget:** screens use existing images only. Wave D confirms need fresh rounds. How many rounds, and
   who writes the labels (Gemini worker or Sonnet blind, with the user's spot-check)?
 - **D4. Licences:** OK to vet Surya, whose weights may carry commercial limits? DePlot (Apache-2.0) and TATR (MIT)
   look clean; img2table's and winocr's licences are checked at their Stage 0 (X3's rule).
-- **D5. Priority:** this plan puts measurement and the hand-off ahead of new capabilities. Lead with charts and tables
-  (Missing rows) instead? Recommended: Wave A first either way; it costs no new images and every later decision
-  depends on the real gap sizes.
+- (Former D5, priority: settled by the reorder above.)
