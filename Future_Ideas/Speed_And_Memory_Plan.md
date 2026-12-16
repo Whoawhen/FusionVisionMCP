@@ -1,6 +1,6 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **Stage 0 done; Stage 1: M2 (LFM3) and S3 shipped, M1 dropped, one M2 choice for the user; S4 and S5 next.** The user answered the three decisions the
+Status (2026-12-15): **Stages 0 and 1 done: M2 (LFM3) and S3 shipped; M1 and S5 dropped; two choices for the user (M2 `no_arena`, S4). Stage 2 next.** The user answered the three decisions the
 same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
 of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -227,6 +227,20 @@ prose do not depend on each other; neither do `count_objects`' SAM 3 runs and it
 is identical by construction if no model is shared, but the CPU has 24 threads and ONNX already uses 18, so it may be
 no faster. Screen: wall time on B0's set with two thread pools; continue only at 10%+ on a tool.
 
+**S4 probe (2026-12-16, Opus 5.5): not built, to the user.** VisionBench `speed_s4_load_probe.py` times each part of
+an LFM2.5-VL ONNX load, warm, in a fresh process: vision session 1.4 s, embeddings 1.3, decoder 5.0, processor 1.2
+(~9 s, plus imports in a fresh server). With graph optimisation off the decoder loads in 3.1 s, so a saved optimised
+model could take **at most ~1.9 s off a ~12 s reload**; the rest is reading weights. It would also write a second ~4 GB
+copy of the decoder to C: (and an ALL-level optimised graph can be machine-specific). Worth it only if reloads stay
+frequent; B1 found ~20 LFM2.5 reloads in seven weeks of real use, so ~40 s saved. **The user's call**; not built.
+
+**S5 screen (2026-12-16, Opus 5.5): fails.** VisionBench `speed_s5_caption_overlap.py`: `caption`'s LFM prose with the
+CLIP type line and the PP-OCRv6 reading run in a second thread, against one after the other, 11 images, order alternated:
+captions 11/11 identical, median wall 14.1 s sequential vs 16.3 s threaded, median paired ratio x0.96. Under the 10%
+screen: the CPU is already busy with LFM's 18 threads, so the side work slows the prose about as much as it saves.
+`count_objects` was not screened: its steps read each other's results (`lfm_check` the detector's count, C1 the checked
+count, P2 the agreement), leaving only `crowd_range`'s SAM 3 (rarely run) to overlap. Not built.
+
 ## Stage 2: changes that move outputs (accuracy-gated)
 
 Each starts with a speed/memory screen on B0's set; only a pass is scored for accuracy, on existing sets only.
@@ -281,8 +295,8 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 | M1 | equivalence | dropped 2026-12-16 | `speed_m1_sim.py` | simulated: no policy cuts reloads 20% at 13-15 GB free; most worse |
 | M2 | equivalence | done 2026-12-16 | `speed_m2_ort_memory.py` | LFM3 memory patterns off: peak 5.4 -> 4.5 GB, resident 4.7 -> 4.0, identical, x0.99 (shipped); `no_arena` slower, to the user; `no_prepack` ~30x slower |
 | S3 | equivalence | done 2026-12-16 | `speed_s3_lfm_encode_cache.py` | 100/100 identical; repeat asks 4.10 -> 2.37 s (x0.59) (shipped) |
-| S4 | equivalence | not started | | |
-| S5 | screen | not started | | |
+| S4 | equivalence | probed 2026-12-16 | `speed_s4_load_probe.py` | at most ~1.9 s off a 12 s LFM2.5 reload, costs ~4 GB on C:; to the user |
+| S5 | screen | failed 2026-12-16 | `speed_s5_caption_overlap.py` | caption threaded x0.96 (needs 0.90); count not overlappable |
 | Q1 | gated | not started | | |
 | Q2 | gated | not started | | |
 | Q3 | screen, then gated | not started | | |
