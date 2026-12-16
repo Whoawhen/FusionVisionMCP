@@ -105,7 +105,9 @@ LFM3_ONNX_META_FILES: Final[tuple[str, ...]] = (
     "tokenizer_config.json",
     "chat_template.jinja",
 )
-LFM3_ONNX_THREADS: Final[int] = 18
+#: Speed plan Q4 (2026-12-16, VisionBench `speed_q4_threads.py`): 12 threads gave the same 20/20 box replies as 18
+#: and ran 7% faster (paired median x0.928; 24 was x1.104). LFM2.5-VL ONNX (`CAPTION_ONNX_THREADS`) was flat from 12 to 24.
+LFM3_ONNX_THREADS: Final[int] = 12
 #: The model card's decoding (`generation_config.json`), as Stage 0 ran it.
 LFM3_DECODING: Final[dict[str, float]] = {
     "temperature": 0.1,

@@ -339,7 +339,7 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
 - **C1, LFM3 box count** (2026-11-27, arm `gate_shipped0_lfm3_boxes`, `analysis.lfm3_box_count`): after `lfm_check`, on
   photos at the defaults and on flat images the router picked (not `clip_art` forcing Florence-2 onto a photo), a count
   of 1 or more becomes LFM3-VL-2B's box count (`lfm3_onnx.Lfm3OnnxBoxCounter`, ONNX `q8`, revision `66c9ffa`, cache name
-  "LFM3-VL ONNX", 4.5 GB peak / 4.0 resident since speed plan M2 turned off its memory patterns) after the envelope and nested filters (`lfm3_boxes.parse_norm_boxes`).
+  "LFM3-VL ONNX", 4.5 GB peak / 4.0 resident since speed plan M2 turned off its memory patterns; 12 threads since Q4) after the envelope and nested filters (`lfm3_boxes.parse_norm_boxes`).
   A 0 is never sent; an unparsed reply keeps the count; LFM3 unavailable keeps it with `box_check.skipped`. `bboxes`
   become LFM3's with `scores` null, `count_basis: "lfm3_boxes"`, `count_model`, and `detector_boxes` keeps the replaced
   ones. **The prompts, budgets (512 image / 1536 answer tokens), decoding and parser are VisionBench's verbatim**

@@ -1,8 +1,10 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **Stages 0 and 1 done; Stage 2: Q3 (SAM 3 bf16) shipped, Q1 settled earlier, Q2 screen failed; Q4 next. Shipped: M2 (LFM3), S3, Q3. Choices for the user: M2 `no_arena`, S4, seeding Moondream2.** The user answered the three decisions the
-same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
-of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
+Status (2026-12-16): **every step run.** Shipped: M2 (LFM3 memory patterns off), S3 (LFM2.5 encode cache), Q3 (SAM 3
+bf16), Q4 (LFM3 at 12 threads). Dropped or failed: M1, S5, Q2; Q1 settled by an earlier test. **Open: four choices for
+the user** (M2 `no_arena`, S4 saved graph, LFM2.5 at 12 threads, seeding Moondream2), then the plan can be archived.
+The user answered the plan's three decisions on 2026-12-15 (see "Decisions" at the end), then gave the go-ahead to carry
+on through the steps that need no decision of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
 ## Why now
 
@@ -304,6 +306,20 @@ Shipped in `sam3.py` on CPU (other devices keep float32); source against the gat
 and Q2-F's round 39 (both use the same 0.125 floor rule 2 measured). With LFM2.5 ONNX (8.7) and SAM 3 (3.8) now ~12.5 GB
 of peaks together, the pair that caused most of B0's reloads fits beside each other on a 15 GB-free machine.
 
+**Q4 result (2026-12-16, Opus 5.5).** VisionBench `speed_q4_threads.py` (rules fixed before the run), one fresh process per
+(model, threads), M2's calls, 18 run first and last as a drift check. Every reply was byte-identical at every count, so
+this was an equivalence change throughout.
+
+| Model | 12 | 16 | 20 | 24 | 18 again |
+| --- | --- | --- | --- | --- | --- |
+| LFM2.5-VL ONNX (40 calls, 18 = 6.40 s) | x0.998 | x1.00 | x1.00 | x1.00 | x1.00 |
+| LFM3-VL ONNX (20 calls, 18 = 4.60 s) | **x0.928** | x0.985 | x1.029 | x1.104 | x0.993 |
+
+- **Shipped:** `LFM3_ONNX_THREADS` 18 -> 12 (7% faster, under the 5% bar; source re-run 20/20 identical, 4.25 s median).
+- **For the user:** LFM2.5-VL ONNX is flat from 12 to 24 threads (its q8 decode is bound by memory bandwidth, not
+  cores; checked that the setting does reach its sessions). 12 instead of 18 would cost nothing measured and leave six
+  more threads to a second client on the shared server, but it is not 5% faster, so by the rules it is the user's call.
+
 ## Not in this plan
 
 - **GPU inference.** The laptop's RTX 5060 is out: CUDA phases crashed it (I/O MMU bugcheck), and the server is CPU by
@@ -336,4 +352,4 @@ of peaks together, the pair that caused most of B0's reloads fits beside each ot
 | Q1 | gated | settled earlier | `deep_onnx.py` (2026-10-23) | ONNX `deep` lost 2.5-3.8 points on tune in every variant; not re-run |
 | Q2 | gated | screen failed 2026-12-16 | `speed_q2_moondream_bf16_screen.py` | bf16 no faster, no smaller |
 | Q3 | screen, then gated | done 2026-12-16 | `speed_q3_sam3_bf16.py` | bf16 on CPU: peak 6.4 -> 3.3 GB, recall -0.3 (CI -0.8 to +0.3), absent boxed same, P2 1 flip (shipped) |
-| Q4 | sweep | not started | | |
+| Q4 | sweep | done 2026-12-16 | `speed_q4_threads.py` | LFM3 18 -> 12 threads, x0.93, identical (shipped); LFM2.5 flat 12-24, 12 to the user |
