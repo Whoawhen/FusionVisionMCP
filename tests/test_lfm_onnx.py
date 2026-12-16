@@ -1,8 +1,11 @@
-"""The default captioner's sampling step (`lfm_onnx.pick_token`), checked without the model."""
+"""The default captioner without the model: its sampling step (`lfm_onnx.pick_token`) and its encode cache (S3)."""
+
+import threading
+from typing import Any
 
 import numpy as np
 
-from fusion_vision_mcp.lfm_onnx import DECODING, pick_token
+from fusion_vision_mcp.lfm_onnx import DECODING, LfmOnnxCaptioner, pick_token
 
 
 def test_temperature_zero_is_argmax() -> None:
@@ -38,3 +41,51 @@ def test_same_seed_same_choices() -> None:
 
     assert draws(7) == draws(7)
     assert len(set(draws(7))) > 1
+
+
+class _FakeVision:
+    def __init__(self) -> None:
+        self.runs = 0
+
+    def run(self, _outputs: Any, feeds: dict[str, np.ndarray]) -> list[np.ndarray]:
+        self.runs += 1
+        return [feeds["pixel_values"].reshape(-1, 2) * 2]
+
+
+def _captioner() -> tuple[LfmOnnxCaptioner, _FakeVision]:
+    m = LfmOnnxCaptioner.__new__(LfmOnnxCaptioner)
+    vision = _FakeVision()
+    m.sessions = {"vision": vision}
+    m._cache_lock = threading.Lock()
+    m._cached = None
+    return m, vision
+
+
+def _inp(pixels: list[float], shape: tuple[int, int] = (1, 1)) -> dict[str, np.ndarray]:
+    return {
+        "pixel_values": np.array(pixels, np.float32),
+        "pixel_attention_mask": np.ones(len(pixels), np.int64),
+        "spatial_shapes": np.array([shape], np.int64),
+    }
+
+
+def test_encode_cache_reuses_the_last_image() -> None:
+    """Speed plan S3: the same pixels are encoded once; the cached tokens are the encoder's own and read-only."""
+    m, vision = _captioner()
+    first = m._features(_inp([1, 2, 3, 4]))
+    again = m._features(_inp([1, 2, 3, 4]))
+    assert vision.runs == 1
+    assert again is first
+    np.testing.assert_array_equal(first, [[2, 4], [6, 8]])
+    assert not first.flags.writeable
+
+
+def test_encode_cache_misses_on_other_pixels_or_shapes() -> None:
+    m, vision = _captioner()
+    m._features(_inp([1, 2, 3, 4]))
+    m._features(_inp([1, 2, 3, 5]))
+    assert vision.runs == 2
+    m._features(_inp([1, 2, 3, 5], shape=(2, 2)))
+    assert vision.runs == 3
+    m._features(_inp([1, 2, 3, 4]))  # only the last image is kept
+    assert vision.runs == 4

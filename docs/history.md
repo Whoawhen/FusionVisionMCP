@@ -914,7 +914,7 @@ changes the opt-in annotated image.
   image is saved. This is said in the description: a returned path lasts at least 24 hours.
 - **Tests:** `tests/test_annotator.py`.
 
-## Speed plan B0 and M2: a timing hook, and LFM3 stops growing (2026-12-15 / 16)
+## Speed plan B0, M1, M2, S3: a timing hook, LFM3 stops growing, LFM2.5 encodes once (2026-12-15 / 16)
 
 [Speed_And_Memory_Plan.md](../Future_Ideas/Speed_And_Memory_Plan.md). **B0** (VisionBench `speed_b0_baseline.py`) ran
 every tool on 20 images through fresh servers, with and without a new opt-in hook (`idle.record_timing`, on when
@@ -928,6 +928,11 @@ resident after 20 calls 4.74 -> 3.96 GB, peak 5.4 -> 4.5 GB, speed x0.99. Shippe
 `MODEL_RESIDENT_GB` 4.4 -> 4.0. On LFM2.5-VL ONNX it saved nothing and was not applied. Turning off the arena saved
 0.8 GB resident on LFM2.5 (1.6 on LFM3) but cost 5.6% (14%) speed, so it failed the gate's speed rule and went to
 the user. Turning off weight prepacking made LFM2.5 about 30x slower.
+
+**M1** (cost-aware eviction) was dropped on a simulation (`speed_m1_sim.py`, B0's 799 model calls replayed through a
+model of `MemoryManager`): at 13-15 GB free no policy cut reload time by 20%, most made it worse, because one count needs
+more than fits whatever is kept. **S3** shipped: the ONNX captioner keeps the last image's vision tokens
+(`_features`), 100/100 replies identical, a repeat ask about one image 4.10 -> 2.37 s (`speed_s3_lfm_encode_cache.py`).
 
 ## `detect_objects(max_boxes=N)` (2026-12-07)
 

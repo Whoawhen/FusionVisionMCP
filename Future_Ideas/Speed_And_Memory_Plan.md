@@ -1,6 +1,6 @@
 # Speed and memory efficiency plan
 
-Status (2026-12-15): **Stage 0 done; M2 done (LFM3 shipped, one choice for the user); S3 next.** The user answered the three decisions the
+Status (2026-12-15): **Stage 0 done; Stage 1: M2 (LFM3) and S3 shipped, M1 dropped, one M2 choice for the user; S4 and S5 next.** The user answered the three decisions the
 same day (see "Decisions" at the end), then gave the go-ahead to carry on through the steps that need no decision
 of theirs. B1's result moved M2 ahead of M1; B0 kept that order.
 
@@ -152,6 +152,23 @@ regression test. **Measured by** replaying the B1 call sequence against the old 
 run (`memory_stress.py` already squeezes RAM): reload seconds avoided, no new refusals. Expected to matter most on a
 squeezed machine; worth nothing if B1 shows reloads are rare in real use.
 
+**M1 screen (2026-12-16, Opus 5.5): dropped.** VisionBench `speed_m1_sim.py` (no models; rule fixed before the run)
+replays B0's 799 model calls through a model of `MemoryManager` with the current `MODEL_MEMORY_GB` /
+`MODEL_RESIDENT_GB` and B0's load times, in B0's tool order and image by image, at 10, 13, 15 and 20 GB free. Against
+the shipped least-recently-used order, total reload seconds at 13 / 15 GB:
+
+| Policy | B0 order 13 / 15 GB | Image order 13 / 15 GB |
+| --- | --- | --- |
+| LRU (shipped) | 1,234 / 1,060 s | 2,179 / 2,005 s |
+| cheapest reload first | +2% / +10% | +6% / +3% |
+| cost x age decay | +2% / -5% | +6% / +3% |
+| cheapest first, pinning the running call's models | 0% / -10% | +4% / +6% |
+
+No policy cut reloads by the 20% the rule asked for in every case; most did worse. With 13-15 GB free a count or a
+`verify_presence` call needs more than fits whatever is kept, so choosing *which* model goes mostly moves the reload. Cost
+order helps only with room to spare (20 GB: 281 -> 198 s, 1,042 -> 873 s), which real use rarely has (B1: 8-10 GB free).
+M1 is not built; the lever is smaller models (M2, Q1-Q3).
+
 **M2, ONNX Runtime memory options** (Opus 5.5). LFM2.5-VL ONNX holds 7.7 GB between calls and peaks at 8.7 GB, though
 its files (fp32 vision encoder and embeddings, q8 decoder) are much smaller than that. ORT keeps prepacked copies of
 weights and an arena. Try, one at a time and together: `enable_cpu_mem_arena=False`, `enable_mem_pattern=False`,
@@ -188,6 +205,17 @@ encoder's output for the last image, keyed by a digest of the exact pixel tensor
 than once about one image: `check_consistency`'s control question, `count_objects`' presence and count questions
 (`lfm_check`), and `verify_presence`'s count step. B0 says how much of a ~5 s answer the encode is; if under 10%, drop
 the step. Gate: byte-identical replies on the set, as `S1`.
+
+**S3 result (2026-12-16, Opus 5.5): shipped.** VisionBench `speed_s3_lfm_encode_cache.py` (rules fixed before the run)
+-> `results/speed_s3_lfm_encode_cache.json`. 20 images x up to 5 asks in the order the tools make them (caption,
+`query_image`, `lfm_check`'s presence and count questions, `ocr`'s `lfm_read`), `old` (the pre-S3 `generate`, frozen in
+the script) and `new` (src) alternating per call in one process: **100/100 replies identical**; median per call 4.19 ->
+2.52 s; on the 80 repeat asks 4.10 -> 2.37 s (x0.59). The encoder alone measured 1.35 s median per image, so the saving
+on a repeat (~1.7 s) is the encode plus what feeding the session cost. `LfmOnnxCaptioner._features` keeps the last
+image's tokens (~2 MB), keyed by a blake2b digest of the three processor tensors with their shapes; read-only so no
+caller can change the cached copy. Helps every second ask about one image: `check_consistency`'s control,
+`count_objects`' presence and count questions, `verify_presence`'s count step, and one tool after another on the
+same picture. Pinned by `tests/test_lfm_onnx.py` (hit, miss on other pixels or shape, last image only).
 
 **S4, cold-load time** (Sonnet 5.5, new session + handoff). LFM2.5-VL ONNX takes 16.7 s to load, Florence-2 24 s.
 For the ONNX models, save the graph-optimised model once (`optimized_model_filepath`) and load that; for the torch
@@ -250,9 +278,9 @@ change and Stage 1's bar applies; if it does, the gate of every tool the model s
 | --- | --- | --- | --- | --- |
 | B0 | measure | done 2026-12-15 | `speed_b0_baseline.py` | hook 293/294 identical (the one: Moondream2's unseeded critique); reloads ~half of a warm count; LFM2.5 most model time |
 | B1 | measure | done 2026-12-15 | `speed_b1_reloads.py` | thrash mostly Q2-F's gate; real use 48 reloads / 421 s on 5 days, count's 3 models; M2 moved before M1 |
-| M1 | equivalence | not started | `memory_stress.py` replay | |
+| M1 | equivalence | dropped 2026-12-16 | `speed_m1_sim.py` | simulated: no policy cuts reloads 20% at 13-15 GB free; most worse |
 | M2 | equivalence | done 2026-12-16 | `speed_m2_ort_memory.py` | LFM3 memory patterns off: peak 5.4 -> 4.5 GB, resident 4.7 -> 4.0, identical, x0.99 (shipped); `no_arena` slower, to the user; `no_prepack` ~30x slower |
-| S3 | equivalence | not started | | |
+| S3 | equivalence | done 2026-12-16 | `speed_s3_lfm_encode_cache.py` | 100/100 identical; repeat asks 4.10 -> 2.37 s (x0.59) (shipped) |
 | S4 | equivalence | not started | | |
 | S5 | screen | not started | | |
 | Q1 | gated | not started | | |

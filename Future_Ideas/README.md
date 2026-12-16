@@ -4,7 +4,7 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
-**Live: [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md)** (2026-12-16; M2 done, S3 next).
+**Live: [Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md)** (2026-12-16; M2 and S3 shipped, M1 dropped; S4 next).
 
 No accuracy plan is live (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is

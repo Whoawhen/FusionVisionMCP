@@ -8,9 +8,15 @@ transformers' `masked_scatter` does, and the q8 decoder runs on its own conv and
 Wave 0B `S1` (2026-12-02, VisionBench `wave0b_s1_iobinding.py`): the state stays in ORT values between steps (IO
 binding) and the sessions flush denormals to zero. Both gave byte-identical replies on 40 of 40 calls; the speed is
 level (median 7.64 s before, 7.67 s with IO binding, 7.56 s with the flush too, a second load), not a measured gain.
+
+Speed plan S3 (2026-12-16, VisionBench `speed_s3_lfm_encode_cache.py`): the vision encoder's output for the last image is
+kept (`_features`), keyed by a digest of the exact processor tensors, as Wave 0B `S2` did for SAM 3, so a tool asking
+LFM2.5 twice about one image encodes it once.
 """
 
+import hashlib
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -97,6 +103,29 @@ class LfmOnnxCaptioner:
         self._embed_input = self.sessions["embed"].get_inputs()[0].name
         self._dec_inputs = [i.name for i in self.sessions["decoder"].get_inputs()]
         self._dec_outputs = [o.name for o in self.sessions["decoder"].get_outputs()]
+        self._cache_lock = threading.Lock()
+        self._cached: tuple[bytes, np.ndarray] | None = None
+
+    def _features(self, inp: Any) -> np.ndarray:
+        """The vision encoder's image tokens for the processor output `inp`, reused while the same pixels come back."""
+        feeds: dict[str, np.ndarray] = {
+            "pixel_values": np.ascontiguousarray(inp["pixel_values"], dtype=np.float32),
+            "pixel_attention_mask": np.ascontiguousarray(inp["pixel_attention_mask"], dtype=np.int64),
+            "spatial_shapes": np.ascontiguousarray(inp["spatial_shapes"], dtype=np.int64),
+        }
+        h = hashlib.blake2b(digest_size=16)
+        for name, arr in feeds.items():
+            h.update(f"{name}{arr.shape}".encode())
+            h.update(arr.tobytes())
+        key = h.digest()
+        with self._cache_lock:
+            if self._cached is not None and self._cached[0] == key:
+                return self._cached[1]
+        feats: np.ndarray = self.sessions["vision"].run(None, feeds)[0]
+        feats.setflags(write=False)
+        with self._cache_lock:
+            self._cached = (key, feats)
+        return feats
 
     def _embed(self, ids: np.ndarray) -> np.ndarray:
         out: np.ndarray = self.sessions["embed"].run(None, {self._embed_input: ids.astype(np.int64)})[0]
@@ -137,14 +166,7 @@ class LfmOnnxCaptioner:
             conv, add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors="np"
         )
         ids = inp["input_ids"][0].astype(np.int64)
-        feats = self.sessions["vision"].run(
-            None,
-            {
-                "pixel_values": inp["pixel_values"].astype(np.float32),
-                "pixel_attention_mask": inp["pixel_attention_mask"].astype(np.int64),
-                "spatial_shapes": inp["spatial_shapes"].astype(np.int64),
-            },
-        )[0]
+        feats = self._features(inp)
         embeds = self._embed(ids[None])
         slots = ids == self.image_token_id
         if int(slots.sum()) != feats.shape[0]:

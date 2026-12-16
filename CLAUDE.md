@@ -189,6 +189,10 @@ passed (same prompts, same decisions on cached replies).
 - **The ONNX decode uses IO binding and flushes denormals** (`lfm_onnx._step`, `denormal_as_zero`, Wave 0B `S1`,
   2026-12-02): 40/40 replies identical, speed level (7.64 -> 7.56 s median), not a gain. The export's KV cache grows
   each step, so a pre-allocated cache does not apply. Re-run VisionBench `wave0b_s1_iobinding.py` after changing it.
+- **The ONNX captioner encodes each image once** (`lfm_onnx._features`, speed plan S3, 2026-12-16): the last image's
+  vision tokens are kept, keyed by a digest of the exact processor tensors, so a second ask about one image (control
+  question, `lfm_check`, `verify_presence`) skips the encode. 100/100 replies identical, repeat asks 4.10 -> 2.37 s.
+  Re-run VisionBench `speed_s3_lfm_encode_cache.py` after changing the key or the processor call.
 - **llama-server runs on the GPU unless told not to.** The winget llama.cpp build defaults to Vulkan offload; any
   llama.cpp run here sets `LLAMA_ARG_N_GPU_LAYERS=0`, `LLAMA_ARG_DEVICE=none` and `LLAMA_ARG_MMPROJ_OFFLOAD=0` and
   checks `-v` for "offloaded 0/31 layers".
