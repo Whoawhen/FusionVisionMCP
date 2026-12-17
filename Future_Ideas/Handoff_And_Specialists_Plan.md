@@ -22,8 +22,8 @@ moves it, and no candidate model is in hand.** Another round of prompt, threshol
 repeat the ~20 failures recorded on 2026-12-07. This plan makes three changes:
 
 1. **Use specialist models for the gaps that are "Missing" or tied to one kind of image.** Charts, tables and image
-   diff are where frontier models lead most, and each has a small non-Chinese specialist to try. DePlot alone aims at
-   the largest measured gap (flat charts, −49) and adds a missing capability.
+   diff are where frontier models lead most, and each has a small non-Chinese specialist to try. (DePlot was meant to
+   cover the flat-chart count gap too; it cannot, see the 2026-12-16 finding under `count_objects` below.)
 2. **Make model intake a standing process.** Nearly every large gain came from a model swap, so a swap should not have
    to wait for a big plan to start. It is the only concrete lever this plan has on the small gaps (`query_image` −6.7,
    `ocr` photos −7.1), which sit near what a 3B model on CPU can do.
@@ -135,7 +135,15 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
    LFM3.
 
 ### `count_objects`, flat 6+ and vector charts (−48.9 / −42.6, the largest measured gap)
-1. **Read charts with a chart model, not geometry.** Run DePlot (Google, Pix2Struct, Apache-2.0, ~0.3B) when the image
+
+**Finding (2026-12-16, before any DePlot run):** round 35's chart and 6+ items are mostly **shapes and diagram
+elements, not data marks**. Of the 68 vector-chart items only about 12 present ones ask for bars, pie slices or line
+series (the rest: triangles, legends, arrows, grid lines, axes, panels, dashed lines, error bars, circles), and of the
+45 flat 6+ items only 6 do (the rest: stars, rays, rings, crosses, legs, squares, flags, boxes). A perfect chart reader
+would move the chart row by about +10 at most. So segment-and-count (item 2) goes first, and DePlot moves to the new
+`chart_to_table` capability (section 6), user's decision 2026-12-16.
+
+1. ~~**Read charts with a chart model, not geometry.**~~ (Superseded by the finding above; kept for the record.) Run DePlot (Google, Pix2Struct, Apache-2.0, ~0.3B) when the image
    type says "chart". A chart's mark count is then the number of rows or series points in the table it returns. Stage
    0: CPU time and memory, and a check that its Pix2Struct class still loads under the transformers 5 pin (SAM 3's move
    renamed internals once already). Ceiling check on r35's charts with cached labels (same pattern as the
@@ -189,7 +197,7 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
 
 | # | Capability | Candidate (origin, licence) | Why now |
 |---|---|---|---|
-| 1 | Chart → data table | DePlot (Google, Apache-2.0) | Shared with the flat-count fix above |
+| 1 | Chart → data table | DePlot (Google, Apache-2.0) | A capability of its own (it does not fix flat counting; see the 2026-12-16 finding). Stage 0 now; judging it needs charts with true tables, a small fresh Gemini-labelled set |
 | 2 | Tables | Two rungs: **img2table 2.0** (OpenCV only, no neural model, reuses the OCR engines already installed) for ruled, grid-like tables; **Table Transformer** (Microsoft, MIT, 28.8M params, trained on PubTables1M) for borderless and merged-cell tables, feeding its structure into PP-OCR text (later Surya or winocr) → Markdown or cells | Replaces the barred RapidOCR table package. The two layout failures were hand-written rule sets; img2table is someone else's maintained rule set (cheap to screen, easy to drop) and TATR is the model the post-mortem said a retry needs. Screen img2table on the existing layout fixtures and negative controls first; try TATR only on its misses |
 | 3 | Image diff | DINOv2 patch-feature distance (model **already loaded** for the probe) after ORB/ECC alignment, then a caption of the changed regions | The pixel diff failed because compression looked like edits; deep features ignore compression |
 | 4 | Masks / RGBA cutouts / SVG | SAM2 / SAM 3 masks already computed + pymatting + vtracer | Code only, the user's 2026-12-15 idea; order as already listed in Open_Ideas_By_Tool |
@@ -219,7 +227,7 @@ replacement route).
 
 ```mermaid
 flowchart LR
-  A["Wave A: re-measure (existing images; model runs, no new images)"] --> B["Wave B: specialists (DePlot, img2table / TATR, segment-and-count, OCR readers, diff, masks)"]
+  A["Wave A: re-measure (existing images; model runs, no new images)"] --> B["Wave B: specialists (segment-and-count first, DePlot for chart_to_table, img2table / TATR, OCR readers, diff, masks)"]
   A --> C["Wave C: confidence (X1 separation screen first, X2 reporting, unread_regions)"]
   B --> D["Wave D: fresh-round confirms (user's image budget)"]
   C --> D
@@ -229,7 +237,7 @@ flowchart LR
 | Wave | Contents | Needs | Decides |
 |---|---|---|---|
 | A | X4: r33 replay with P2, phase 11 run #5, second frontier model on cached items. Model runs on existing images, no new images. **Runs before any Wave B or C screen.** | CPU nights; frontier answers (D2) | The real size of each gap |
-| B | DePlot Stage 0 and chart ceiling check (first: the largest gap), img2table then TATR Stage 0, SAM2 segment-and-count (negative controls, then ceiling), winocr and Surya Stage 0, DINOv2 diff screen, masks/cutouts | Licence checks, CPU | Which specialist models earn a fresh round |
+| B | SAM2 segment-and-count first (negative controls, then the r35 6+ ceiling check), DePlot Stage 0 (for `chart_to_table`), img2table then TATR Stage 0, winocr and Surya Stage 0, DINOv2 diff screen, masks/cutouts | Licence checks, CPU | Which specialist models earn a fresh round |
 | C | X1 separation screen, then logprobs (equivalence) and calibrators on fixed fit/test pairs; X2 confidence reporting; `unread_regions`, `degraded_text` | Code + cached data | Whether confidence separates right from wrong |
 | D | Confirms on fresh rounds for whatever passed (the only new images in the plan) | New labelled images | What ships |
 | standing | X3 harness and watchlist | ~1 h per candidate | Whether a model swap is ready |
