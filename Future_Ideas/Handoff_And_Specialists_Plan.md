@@ -56,6 +56,11 @@ At or ahead of frontier: `spatial_relations` (contact +7-17, and no frontier mod
 `dense_region_caption` (box recall +4-14), `detect_objects` (recall, absent and top box all par after SAM 3),
 `classify_image` (98.5% vs `query_image`'s 77.5%), `measure_framing`, `score_aesthetics` (par).
 
+**Wave A result (2026-12-16):** done; figures in [frontier_capability_gaps.md](frontier_capability_gaps.md) ("Wave A
+re-measure"). Against Gemini: `query_image` −13.0, `ocr` photos −8.4, blur about −35, photo counts −22.1 (−7.8 against
+Sonnet with P2), flat −19.7 with vector charts −47 and flat 6+ −55.6. No gap shrank to par; the order of Wave B
+stands, DePlot first. The table above is the pre-Wave-A state.
+
 ## 3. What has worked and what has not
 
 | Worked (shipped, confirmed on fresh data) | Did not work (failed or dropped) |

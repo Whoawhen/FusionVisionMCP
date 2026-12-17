@@ -12,6 +12,32 @@ to match a frontier model everywhere. A gap is worth closing locally when a smal
 plain pixel maths can give the caller a **fact** it can't get otherwise: a position, a
 count, exact text, a measurement.
 
+## Wave A re-measure (2026-12-16): two frontier models on the same items
+
+Specialists and confidence plan, X4. Gemini ("Gemini 4 Hydrogen (Medium)", run by the user in Antigravity, blind,
+native vision, isolated workspaces) answered the items Sonnet 5.5 answered, scored by the same scorers (VisionBench
+`wave_a_gemini_collect.py`); `count_objects` on round 33 re-run as shipped today, C1 + C3 + P2 + SAM 3 bf16
+(`wave_a_r33_p2_rerun.py`). These figures supersede the matching gap cells in the capability table below.
+
+| Row | Items | Tool | Sonnet 5.5 | Gemini | Tool − Gemini (95% CI) |
+| --- | --- | --- | --- | --- | --- |
+| `query_image` (strict grader) | r29, 240 questions | 81.2% | 90.8% | 94.2% | −13.0 (−17.9 to −8.3) |
+| `ocr`, photos (answers read) | r22 confirm, 154 | 78.6% | 85.7% | 87.0% | −8.4 (−13.6 to −3.9) |
+| `ocr`, real blur (key phrases) | blur confirm, 89 | 62.2% | (split sets) | 97.1% | about −35; heavy blur 29.2 vs 95.8 |
+| `count_objects`, photos | r33, 231 | 64.5% | 72.3% | 86.6% | −22.1 (−29.0 to −15.2) |
+| — absent objects | 87 | 63.2% | 70.1% | 93.1% | −29.9 (−40.2 to −19.5) |
+| — 1-3 objects | 96 | 78.1% | 83.3% | 90.6% | −12.5 (−20.8 to −4.2) |
+| `count_objects`, flat | r35, 300 | 78.0% | 95.7% | 97.7% | −19.7 (−24.3 to −15.0) |
+| — vector charts | 68 | 51.5% | 94.1% | 98.5% | −47.0 |
+| — flat 6+ | 45 | 40.0% | 88.9% | 95.6% | −55.6 (−71.1 to −40.0) |
+
+What it changes: **every gap is larger against Gemini than against Sonnet**, so the Sonnet-only rows understated
+them. `query_image` text questions: Gemini 92.7% vs Sonnet 78.2% vs tool 67.3%. P2 narrowed the photo count gap
+against Sonnet (−9.5 estimate → −7.8 measured; absent 55.2 → 63.2%), not against Gemini. Gemini's own confidence is
+informative on counts (right 96.1% when high, 38.1% when low) and not on VQA (239 of 240 high or medium). The blur
+figure is phrase recall: extra or invented text is not penalised, so 97.1% is an upper bound. Round 33 is a seen set
+for the tool (estimate); the frontier sides are blind.
+
 ## Capability table
 
 | Capability | FusionVision today | Gap | Evidence |
@@ -182,3 +208,4 @@ exact boxes outright.
 - 2026-11-29 (later): the `ocr` TextVQA row is now **M**. Claude Sonnet 5.5 transcribed the 154 round 22 confirm images blind (images only, scrambled ids), scored by Gate 1's own rule: 85.7% vs `ocr` 78.6% (−7.1, CI 1.9 to 12.3; ≥ 3 annotators −8.4). The provisional ✅ against published figures becomes 🔻 −7.1 measured. Sonnet's 15 extra finds are real reads (brands, signs, calculator keys); `ocr` found 4 it missed. One frontier model; round 22 confirm was Gate 1's set, which does not bias a frontier measurement.
 - 2026-12-04: Lagging_Tools P2 shipped (`count_objects`): the crop check also runs on agreeing photo counts of 1–2 with a low Grounding DINO score or no SAM 3 box. On fresh round 40 look-alike absent photos counted 0 went 55.7 → 72.9%, present 1–2 exact 93.2 → 92.4%. It narrows the absent-photo gap; the round 33 photo estimate (about −9.5) was not re-run.
 - 2026-12-07: the Lagging_Tools plan is done and archived (status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md)). Since the P2 note: `caption` gained `verify_text` on the OCR engine's spans, opt-in `verify_objects` (fresh coco_chair3: an unboxed noun invented 92.7% vs 6.7%) and the `Image type:` line on `deep` (round 21, reused, +1.7); OCR-2's empty-page rescue was confirmed on round 41 but not shipped (+3 of 578). Every other screen failed: LFM3 for `lfm_read` and `measure_framing`, Restormer (+0.8 on blurred pages), Granite Vision for `query_image`, DINOv2-base. No row's figure changes; the four 🔻 rows stand.
+- 2026-12-16: Wave A of the Specialists and confidence plan: Gemini as a second frontier model on every measured row, and `count_objects` re-run on round 33 with P2 (table "Wave A re-measure" above). Every gap is larger against Gemini; the largest stay flat 6+ / vector charts and blur.
