@@ -293,6 +293,11 @@ mostly stat tiles; real 21 -> 9); F img2table + E 88.5% S, 50.0% R, 19 negatives
 fails H1 (R 83.3, 6 tables) and H2. Speed 0.07 s (img2table), 0.21 s (TATR). Real tables' shape is the open problem:
 no arm gets more than half of real tables' rows and columns right. Some real "no table" labels are disputable
 (tax forms, a 1973 ferry timetable, menus, a store directory): review cards pending the user's call.
+**Review (2026-12-17**, VisionBench `tables_round44_review.py` `c000d65`, the 13 real "no table" pages a reader drew a
+table on): the user called 2 tables (r23 ferry timetable, r39 cafeteria menu), 8 form boxes (r30 DS-160 and every IRS
+form: still negatives), 3 no table (r37, r43, r46). Dropping r23 and r39 from the negatives (no cell labels, so they
+can't be scored as tables): A 6/110 = 5.5% (G3 bar 5%, still fails), B 60/110, C 0, E 13/110, F 17/110, D low 61/110,
+D high 0. No arm's pass/fail changes; img2table's false tables are all forms.
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
