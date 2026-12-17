@@ -216,13 +216,23 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
 | 5 | Depth | MiDaS/DPT (Intel, MIT) | Needs a labelled set; after 1-4 |
 | 6 | Handwriting | TrOCR-handwritten (Microsoft) | Blocked until handwriting test images exist |
 
+
+**img2table result (2026-12-16): screened out.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
+rendered fully ruled tables (known cells) in 4 variants, cells filled from the shipped PP-OCRv6 spans. Clean and JPEG
+pages were perfect (table, shape and cell boxes 100%, cell text 99.6 / 98.6%) and downscaled-and-blurred nearly so
+(97.9% shape, 92.5% text), but a 0.8 degree tilt broke it (62.5% found, 41.1% of cells read): over all 192 pages
+90.1% found, 88.5% right shape, 84.3% cell boxes, 82.9% cell text, failing all four bars (95 / 90 / 90 / 85).
+Negatives held (0 tables on 60 prose pages and the fixtures, 2 of 165 text-free images). Row-ruled and borderless
+tables: 0 found, as expected without OCR. 0.05 s per page. Its rotation correction (`detect_rotation=True`) was
+not tried: that would be a rescue of a failed configuration. Next rung: Table Transformer, screened on its own.
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.
 
 | Option | What it is (verified) | Fits where | Viable? |
 | --- | --- | --- | --- |
-| **img2table 2.0** (PyPI) | OpenCV-only table finding and extraction: cell boxes, merged cells, DataFrame output; optional extras reuse OCR backends already installed (RapidOCR, EasyOCR, docTR, Surya); describes itself as a lighter, CPU alternative to neural models | Tables, first rung | Yes: screen first |
+| **img2table 2.0** (PyPI) | OpenCV-only table finding and extraction: cell boxes, merged cells, DataFrame output; optional extras reuse OCR backends already installed (RapidOCR, EasyOCR, docTR, Surya); describes itself as a lighter, CPU alternative to neural models | Tables, first rung | **Screened out 2026-12-16** (result at the end of section 6) |
 | **Table Transformer** (HF, microsoft) | DETR model, 28.8M params, trained on PubTables1M; loads through the pinned `transformers` | Tables, borderless and merged cells | Yes: small for a model; gates decide |
 | **DePlot** (HF, google) | Pix2Struct, chart image → linearised table; `Pix2StructForConditionalGeneration` in `transformers` | Charts and flat 6+ counts | Yes, after checking it loads under the transformers 5 pin |
 | **winocr** (PyPI) | Python wrapper over `Windows.Media.Ocr`; sync and async APIs, Pillow and OpenCV inputs, no model download | OCR reader Stage 0; PP-OCRv6 replacement watchlist | **Screened out 2026-12-16**: 20.8% vs 64.3% on r22 photos alone, +0 as an addition |
