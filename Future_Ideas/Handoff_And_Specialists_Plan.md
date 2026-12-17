@@ -250,8 +250,11 @@ set 2 (the user's photos of the 20-page print pack). **Set 3 failed R1 (2026-12-
 Commons tables usable (21 grid-ruled, 28 partly ruled); returned tables right **26.5%** (9 of 34) against the 70% bar.
 Grid-ruled: found 20/21, shape right 13/21, cell text 94.0% where the shape was right, returned right 9 of 22;
 partly ruled: 12 tables returned (fragments), 0 right. So on real images the misses are the table's shape (rows and
-columns), not reading the cells, and partly ruled tables come back as wrong fragments rather than nothing. Gemini's
-row and column counts are not checked; by the stop rule nothing is tuned. Ship recommendation: no, as gated.
+columns), not reading the cells, and partly ruled tables come back as wrong fragments rather than nothing. The user reviewed the 8 grid-ruled shape disagreements (VisionBench `tables_round43_review.py`, verdicts in
+`C:\AI\Workbench\handoffs\tables_round43\review\verdicts.json`): img2table's shape was right on 3 (r39 and r40 count a
+footer row Gemini left out; r48 13×8), Gemini's on 4, neither on r07 (6×4; Gemini 7, img2table 2). Even if all 3
+read their cells right, returned right is at most 12 of 34 (35.3%): R1 still fails. By the stop rule nothing is
+tuned. Ship recommendation: no, as gated.
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
