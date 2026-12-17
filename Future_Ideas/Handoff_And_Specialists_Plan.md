@@ -123,6 +123,12 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
 - **A fifth full phase 11 run** (overnight, CPU). The last was 2026-10-21. Since then the LFM caption, `lfm_read`, OT0,
   C1, C3, P2, `verify_*` and the S3/Q3/Q4 speed changes have shipped, and the caption row still waits on its "official
   figure after the next phase 11 run".
+  **Done 2026-12-17** (`reports/visionbench_report_20261216_223939.json`, 400 images, CPU, 10 h 11 m, 0 errors), against
+  2026-10-21: ocr key phrases 74.9 -> 81.1%; caption keywords 63.1 -> 72.0% (word forms 73.0%), key text phrases
+  75.2 -> 79.8%; detect recall 65.4 -> 65.3%, precision 23.1% (same), absent boxed 9.2 -> 9.5%, first box 68.1 -> 67.6%;
+  count exact 58.9 -> 72.6% (MAE 0.68 -> 0.71), truth in [count, upper] 77.5 -> 80.0%, `crowd_range` shown 12.6% and
+  holding the truth on 52.1%; VQA contained 78.8 -> 85.2%. These 400 images are a seen set (tuned against since
+  2026-10), so read them as the whole server's level, not fresh gains.
 
 ## 5. Per-tool plan
 
@@ -240,8 +246,12 @@ browser (12 styles, truth from the DOM; PDFs checked against their own text laye
 `tables_round43_gate.py` (rules `ad10586`) has bars for three sets. **Set 1 passed** (screens + PDFs at the server's
 72 dpi): grid-ruled 64/64 found, shape 100%, cell text 97.2%, returned tables right 93.8%; 0 of 30 grid-like
 negative pages (cards, form fields, pricing boxes); row-ruled and unruled styles 0 found, as expected. Waiting on
-set 2 (the user's photos of the 20-page print pack) and set 3 (real tables, Gemini via Antigravity:
-`C:\AI\Workbench\handoffs\tables_round43\PROMPTS.md`).
+set 2 (the user's photos of the 20-page print pack). **Set 3 failed R1 (2026-12-17)**: Gemini labelled 49 of 60 real
+Commons tables usable (21 grid-ruled, 28 partly ruled); returned tables right **26.5%** (9 of 34) against the 70% bar.
+Grid-ruled: found 20/21, shape right 13/21, cell text 94.0% where the shape was right, returned right 9 of 22;
+partly ruled: 12 tables returned (fragments), 0 right. So on real images the misses are the table's shape (rows and
+columns), not reading the cells, and partly ruled tables come back as wrong fragments rather than nothing. Gemini's
+row and column counts are not checked; by the stop rule nothing is tuned. Ship recommendation: no, as gated.
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
