@@ -154,6 +154,12 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
    change the colour-region post-mortem asked for. **The 8 negative controls come first, `neg_spotted_ball` before
    anything:** segmenting a patterned object is exactly how earlier ideas (interior colour, tiling, exemplars) turned
    one ball into many. If any control breaks, stop; only then run the ceiling check on r35's 6+ misses.
+   **Result (2026-12-16): failed at the controls, stopped.** VisionBench `wave_b_segcount_controls.py` (rules
+   `44e78bd`): SAM2 mask generation + CLIP naming (`a {name}` / `a part of a {name}` / `something else`) + the shipped
+   envelope and nested filters. Negatives held 1/8 under the fixture names and 4/8 under the literal names (the
+   spotted ball as "ball": 16), positives 1/10 under both (shipped flat path 5/10). CLIP on mask crops rejects most
+   true instances (ring petals named 0 of 8) and accepts the ball's spots. No ceiling check, no rescue tuning. The
+   flat count gap now has no candidate left in this plan; it waits on X3 intake.
 3. Report low confidence on flat counts (X2) in the meantime.
 
 ### `count_objects`, photo absent look-alikes
