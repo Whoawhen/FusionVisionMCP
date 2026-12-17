@@ -283,6 +283,17 @@ Added to round 44 before any run as arms E (TATR + check) and F (img2table plus 
 Known risks: real tables with wordy cells, button bars. No bar on D's low-confidence false tables: the user decides
 after seeing round 44's figure.
 
+**Round 44 result (2026-12-17**, `tables_round44_gate.py` rules `685eca1`; S 96 tables + 72 negatives, R 50 real tables
+(12 fully ruled) + 40 real no-table images, no photos). Returned right / negatives with a table (of 112):
+A img2table 90.6% S, 50.0% R (16 returned; grid 72.7%, partly ruled 0 of 5), 6 negatives (all IRS tax forms);
+B TATR 79.2% S, 50.0% R, 62 negatives; **C agreement 89.8% S, 83.3% R (6 returned), 0 negatives: passes G1-G4, but
+finds 12% of real tables (none partly ruled)**; E TATR + word check 79.2% S, 46.4% R, 15 negatives (synthetic 41 -> 6,
+mostly stat tiles; real 21 -> 9); F img2table + E 88.5% S, 50.0% R, 19 negatives. D: high 89.2% right (S 89.8, R 5 of
+6), low 66.2% (gap 23.0, bar 25), no high table on a negative page, low tables on 63 of 112 negatives (S 41, R 22);
+fails H1 (R 83.3, 6 tables) and H2. Speed 0.07 s (img2table), 0.21 s (TATR). Real tables' shape is the open problem:
+no arm gets more than half of real tables' rows and columns right. Some real "no table" labels are disputable
+(tax forms, a 1973 ferry timetable, menus, a store directory): review cards pending the user's call.
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.
