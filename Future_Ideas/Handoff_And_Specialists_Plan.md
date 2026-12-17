@@ -235,6 +235,14 @@ and fixtures, 1 of 165 text-free images. Row-ruled and borderless still 0 (TATR'
 synthetic upper bound on ruled grids only: what it earns is a fresh round of real table images (Wave D), the user's
 call. Shipping would also need an install check (opencv-contrib-python beside the server's OpenCV override).
 
+**Ship round 43 (user: pursue shipping, 2026-12-16).** VisionBench `build_tables_round43.py` renders tables in a real
+browser (12 styles, truth from the DOM; PDFs checked against their own text layer, 2,311/2,311 cells), and
+`tables_round43_gate.py` (rules `ad10586`) has bars for three sets. **Set 1 passed** (screens + PDFs at the server's
+72 dpi): grid-ruled 64/64 found, shape 100%, cell text 97.2%, returned tables right 93.8%; 0 of 30 grid-like
+negative pages (cards, form fields, pricing boxes); row-ruled and unruled styles 0 found, as expected. Waiting on
+set 2 (the user's photos of the 20-page print pack) and set 3 (real tables, Gemini via Antigravity:
+`C:\AI\Workbench\handoffs\tables_round43\PROMPTS.md`).
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.
