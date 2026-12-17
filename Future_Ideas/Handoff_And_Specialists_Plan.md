@@ -256,6 +256,20 @@ footer row Gemini left out; r48 13×8), Gemini's on 4, neither on r07 (6×4; Gem
 read their cells right, returned right is at most 12 of 34 (35.3%): R1 still fails. By the stop rule nothing is
 tuned. Ship recommendation: no, as gated.
 
+**img2table is a path awaiting the user's decision (2026-12-17)**, not dropped: options are opt-in for digital pages,
+a self-check, or pairing with TATR.
+
+**TATR Stage 0 passed (2026-12-17**, VisionBench `tatr_stage0.py`, rules `a02b0d0`, two load fixes for transformers 5
+committed before any result: a rejected keyword whose default already matched, and the structure config's
+`dilation: null` read as False as 4.x did; 0 missing weights). Microsoft detection + structure v1.1, MIT, pinned
+revisions, locked packages only. T1 loads; T2 0.21 s median per page (p90 0.29), peak 1.15 GB; T3 set 1 grid found
+100%, shape 93.8%. Reported: set 1 all 12 styles found 100%, shape 95.8% (row-ruled and unruled too, where img2table
+found none), returned right 82.5% (grid 78.5%, merged cells 37.5%); **false tables on 19 of 30 negative pages** (cards,
+pricing boxes, callouts, buttons; img2table 0), at Microsoft's 0.5 threshold, untuned. Set 3 (seen, preview):
+returned right 45.7% (img2table 26.5%), grid 66.7%, partly ruled 23.5%. Where both readers returned a table and agreed
+on its shape: real 11 pages, right 8 (img2table) / 9 (TATR); disagreed 8, right 1 / 3; clean screens agreed 36 of 40,
+img2table right on 33. A fresh round would test TATR with a negative bar and agreement as the confidence signal.
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.
