@@ -276,7 +276,12 @@ new). No TATR detection threshold separates round 43's negatives (`tatr_r43_thre
 TATR stays at 0.5. Gate `tables_round44_gate.py` (rules `bc6714c`): arms A img2table, B TATR, C agreement (same shape,
 IoU >= 0.5), D both with a high/low confidence flag; bars G1-G5 and H1-H3. Waiting on Gemini's real set (100 proposals:
 60 tables, 40 table-like no-table; `C:\AI\Workbench\handoffs\tables_round44\PROMPTS.md`) and optionally the user's
-photos of round 43's print pack.
+photos of round 43's print pack. A word-alignment check on TATR's tables (VisionBench `table_align.py`: keep a table only when
+70%+ of its rows hold text in 2+ columns and text pieces average 4 words or fewer) was designed on round 43 (seen;
+`table_align_design.py`): negative pages with a false table 19 -> 3 (all button bars), right tables kept 95 of 97.
+Added to round 44 before any run as arms E (TATR + check) and F (img2table plus E's other tables), rules `685eca1`.
+Known risks: real tables with wordy cells, button bars. No bar on D's low-confidence false tables: the user decides
+after seeing round 44's figure.
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
