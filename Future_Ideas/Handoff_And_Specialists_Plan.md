@@ -270,6 +270,14 @@ returned right 45.7% (img2table 26.5%), grid 66.7%, partly ruled 23.5%. Where bo
 on its shape: real 11 pages, right 8 (img2table) / 9 (TATR); disagreed 8, right 1 / 3; clean screens agreed 36 of 40,
 img2table right on 33. A fresh round would test TATR with a negative bar and agreement as the confidence signal.
 
+**Round 44 (fresh, user's go-ahead 2026-12-17), building.** VisionBench `build_tables_round44.py` (seed 44): 60
+screens + 36 PDFs with tables (text-layer check 1,489/1,489), 60 screen + 12 PDF negatives (round 43's 6 kinds + 6
+new). No TATR detection threshold separates round 43's negatives (`tatr_r43_threshold.py`: four score >= 0.998), so
+TATR stays at 0.5. Gate `tables_round44_gate.py` (rules `bc6714c`): arms A img2table, B TATR, C agreement (same shape,
+IoU >= 0.5), D both with a high/low confidence flag; bars G1-G5 and H1-H3. Waiting on Gemini's real set (100 proposals:
+60 tables, 40 table-like no-table; `C:\AI\Workbench\handoffs\tables_round44\PROMPTS.md`) and optionally the user's
+photos of round 43's print pack.
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.
