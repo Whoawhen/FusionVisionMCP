@@ -217,14 +217,23 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
 | 6 | Handwriting | TrOCR-handwritten (Microsoft) | Blocked until handwriting test images exist |
 
 
-**img2table result (2026-12-16): screened out.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
+**img2table result (2026-12-16): screen failed, then passed on a waived re-run.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
 rendered fully ruled tables (known cells) in 4 variants, cells filled from the shipped PP-OCRv6 spans. Clean and JPEG
 pages were perfect (table, shape and cell boxes 100%, cell text 99.6 / 98.6%) and downscaled-and-blurred nearly so
 (97.9% shape, 92.5% text), but a 0.8 degree tilt broke it (62.5% found, 41.1% of cells read): over all 192 pages
 90.1% found, 88.5% right shape, 84.3% cell boxes, 82.9% cell text, failing all four bars (95 / 90 / 90 / 85).
 Negatives held (0 tables on 60 prose pages and the fixtures, 2 of 165 text-free images). Row-ruled and borderless
 tables: 0 found, as expected without OCR. 0.05 s per page. Its rotation correction (`detect_rotation=True`) was
-not tried: that would be a rescue of a failed configuration. Next rung: Table Transformer, screened on its own.
+not tried under the screen's rules.
+
+**Waived re-run (user's waiver, 2026-12-16): passed.** One re-run with `detect_rotation=True`, everything else
+unchanged, on 48 freshly rendered tables (seed 20261217) and the same negatives; VisionBench
+`wave_b_img2table_waiver.py` (rules `d99fbc6`; the runner records img2table's straightening matrix and maps boxes back
+onto the page as given). On the 192 grid pages: 100% found, 99.5% right shape, 99.9% cell boxes, 99.2% cell text;
+tilted pages now 100 / 100 / 100 / 99.5%, clean and JPEG unchanged (perfect). Negatives: 0 tables on prose pages
+and fixtures, 1 of 165 text-free images. Row-ruled and borderless still 0 (TATR's rung). 0.056 s per page. This is a
+synthetic upper bound on ruled grids only: what it earns is a fresh round of real table images (Wave D), the user's
+call. Shipping would also need an install check (opencv-contrib-python beside the server's OpenCV override).
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
@@ -232,7 +241,7 @@ Checked against the projects' own pages on 2026-12-16, so the waves rest on what
 
 | Option | What it is (verified) | Fits where | Viable? |
 | --- | --- | --- | --- |
-| **img2table 2.0** (PyPI) | OpenCV-only table finding and extraction: cell boxes, merged cells, DataFrame output; optional extras reuse OCR backends already installed (RapidOCR, EasyOCR, docTR, Surya); describes itself as a lighter, CPU alternative to neural models | Tables, first rung | **Screened out 2026-12-16** (result at the end of section 6) |
+| **img2table 2.0** (PyPI) | OpenCV-only table finding and extraction: cell boxes, merged cells, DataFrame output; optional extras reuse OCR backends already installed (RapidOCR, EasyOCR, docTR, Surya); describes itself as a lighter, CPU alternative to neural models | Tables, first rung | **Ruled grids: passed a synthetic screen 2026-12-16 after a waived re-run with tilt correction** (end of section 6); real tables untested |
 | **Table Transformer** (HF, microsoft) | DETR model, 28.8M params, trained on PubTables1M; loads through the pinned `transformers` | Tables, borderless and merged cells | Yes: small for a model; gates decide |
 | **DePlot** (HF, google) | Pix2Struct, chart image → linearised table; `Pix2StructForConditionalGeneration` in `transformers` | Charts and flat 6+ counts | Yes, after checking it loads under the transformers 5 pin |
 | **winocr** (PyPI) | Python wrapper over `Windows.Media.Ocr`; sync and async APIs, Pillow and OpenCV inputs, no model download | OCR reader Stage 0; PP-OCRv6 replacement watchlist | **Screened out 2026-12-16**: 20.8% vs 64.3% on r22 photos alone, +0 as an addition |
