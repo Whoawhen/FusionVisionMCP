@@ -174,6 +174,12 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
 2. **Stage 0 for new readers** (both also serve the standing requirement to replace PP-OCRv6 under the no-Chinese rule):
    - **winocr** (PyPI): a wrapper over `Windows.Media.Ocr`. Nothing to download, runs locally inside Windows, never
      tried here. The cheapest Stage 0 in the plan; Windows-only, which fits this server's target.
+     **Result (2026-12-16): screened out.** Stage 0 passed (MIT, Microsoft's engine, no model memory, 0.04 s per
+     image) but it returns no confidence score. VisionBench `wave_b_winocr_screen.py` (rules `5538159`) on the OT gate's
+     625 items: as a replacement it found an answer on 20.8% of r22 photos against PP-OCR's 64.3% (read nothing on 64
+     of 154 scene photos; rotated text 0.8%; 2 text-free images gained text); as an addition after the shipped reading
+     it gained 0 of 154 answers while adding 1.31 lines per page. It is a document reader, not a scene-text one. Not
+     retried with other joins or filters; it leaves the PP-OCRv6 replacement watchlist.
    - **Surya** (Datalab, US): checked 2026-12-16. The code is Apache-2.0 but the weights carry a separate
      `MODEL_LICENSE` (decision D4). It is now a 689M-parameter VLM whose `surya-ocr` client talks to an external vllm or
      llama-server runtime, so it is a heavier integration than a pip OCR engine: its Stage 0 must count that runtime's
@@ -219,7 +225,7 @@ Checked against the projects' own pages on 2026-12-16, so the waves rest on what
 | **img2table 2.0** (PyPI) | OpenCV-only table finding and extraction: cell boxes, merged cells, DataFrame output; optional extras reuse OCR backends already installed (RapidOCR, EasyOCR, docTR, Surya); describes itself as a lighter, CPU alternative to neural models | Tables, first rung | Yes: screen first |
 | **Table Transformer** (HF, microsoft) | DETR model, 28.8M params, trained on PubTables1M; loads through the pinned `transformers` | Tables, borderless and merged cells | Yes: small for a model; gates decide |
 | **DePlot** (HF, google) | Pix2Struct, chart image → linearised table; `Pix2StructForConditionalGeneration` in `transformers` | Charts and flat 6+ counts | Yes, after checking it loads under the transformers 5 pin |
-| **winocr** (PyPI) | Python wrapper over `Windows.Media.Ocr`; sync and async APIs, Pillow and OpenCV inputs, no model download | OCR reader Stage 0; PP-OCRv6 replacement watchlist | Yes: the cheapest Stage 0; Windows-only |
+| **winocr** (PyPI) | Python wrapper over `Windows.Media.Ocr`; sync and async APIs, Pillow and OpenCV inputs, no model download | OCR reader Stage 0; PP-OCRv6 replacement watchlist | **Screened out 2026-12-16**: 20.8% vs 64.3% on r22 photos alone, +0 as an addition |
 | **Surya** (datalab-to) | 689M-param OCR, layout, reading-order and table VLM; code Apache-2.0, **weights under a separate MODEL_LICENSE**; the client talks to an external vllm or llama-server runtime | OCR reader Stage 0 | Yes, but heavier than assumed: Stage 0 includes the runtime's setup, memory and CPU speed, and D4 |
 | **ONNX Runtime token scores** | The generate loops already compute logits per step; first-token probability and mean log-prob are plain Python on existing data | X1 confidence | Yes: no new dependency, equivalence-gated |
 | **OpenVINO** (Intel, Apache-2.0) | Another CPU inference runtime with its own conversion path; ONNX Runtime can also load it as an execution provider | An optional speed screen for the LFM ONNX models | Maybe: a second runtime is a real dependency; worth it only if it beats the tuned ONNX Runtime on time or memory |
