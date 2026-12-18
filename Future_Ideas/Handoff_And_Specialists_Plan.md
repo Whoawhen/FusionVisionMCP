@@ -243,6 +243,14 @@ right, and all 5 legend-only pies stay wrong (it cannot match colours to a legen
 shipped tool must be asked only about charts (a `chart_to_table` tool the caller points at a chart, or CLIP's image
 type). Next, the user's call: a fresh round of real charts (Gemini-proposed and labelled) to confirm, per D3.
 
+**Charts round 46 (user's go, 2026-12-18): rules committed, waiting on Gemini's proposal.** VisionBench
+`charts_round46_gate.py`: real Wikimedia Commons charts whose true numbers are copied from the file page or printed
+value labels, every number checked against the page wikitext, the SVG source or the `ocr` reading (no blind labelling
+step); target 48 charts (8 per kind) + 16 non-charts, runs at 40+. DePlot vs the shipped LFM2.5-VL asked for the table.
+Bars: DP values right >= 75% (CI floor 65), charts right >= 50%, DP >= LFM, median <= 10 s / max 60 s. CLIP's
+"chart or graph" type decides routing (R1: >= 90% of charts, <= 2 of 16 non-charts). Prompt:
+`C:\AI\Workbench\handoffs\charts_round46\PROMPTS.md`.
+
 
 **img2table result (2026-12-16): screen failed, then passed on a waived re-run.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
 rendered fully ruled tables (known cells) in 4 variants, cells filled from the shipped PP-OCRv6 spans. Clean and JPEG

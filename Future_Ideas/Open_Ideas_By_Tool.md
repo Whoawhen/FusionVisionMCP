@@ -27,6 +27,16 @@ file, "What good means").
 - **Closed 2026-12-07 (Lagging_Tools; detail in its status table):** LFM3 for `lfm_read` (OT1 -2.1 on photos; OB1
   +4.0 on blur, CI 0.0 to 9.2), the two-signal empty-page gate (OT2 failed its text-free control; OCR-2 confirmed on
   round 41 but not shipped, +3 of 578 for 6.75 s on every empty photo), LFM zoom and sharpened OT0 (OCR-1a).
+- **Circle back: real-world tables (photos and scans).** The user asked to return to this (2026-12-18). Rendered
+  screens and PDFs are in good shape (`tables=true` right 89.8%, `tables="aggressive"` 85.4%), but on real images
+  `tables=true` finds about 1 table in 8 and no partly ruled one, and `tables="aggressive"` finds 63% but only 14 of 29
+  returned are right. The missing piece is rows and columns on real tables, not cell text. Two structure readers behind
+  Heron failed on 2026-12-18 (VisionBench `tables_structure_screen.py`: TableFormer 41 vs Table Transformer's 40, bar
+  +5; `tables_granite_stage0.py`: Granite-Docling 258M unfinished on 8 tables after 62 min on CPU), so another reader of
+  the same kind is unlikely to help. A retry needs a different approach (e.g. a grid built from OCR line and word
+  geometry inside Heron's box, checked against Table Transformer) and a fresh, larger labelled set of real tables,
+  partly ruled ones included (rounds 44-45 had only 6 and 29 returned tables). Detail: `docs/history.md` (tables
+  sections) and [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md).
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
   remove them. Needs a new idea for telling strays from text. Gated to non-empty pages (OCR-1b, 2026-12-04) they
