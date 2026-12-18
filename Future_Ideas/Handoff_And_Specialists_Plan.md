@@ -259,6 +259,15 @@ Bars: DP values right >= 75% (CI floor 65), charts right >= 50%, DP >= LFM, medi
 "chart or graph" type decides routing (R1: >= 90% of charts, <= 2 of 16 non-charts). Prompt:
 `C:\AI\Workbench\handoffs\charts_round46\PROMPTS.md`.
 
+**Charts round 46 result (2026-12-18): FAIL on every bar; no `chart_to_table`.** VisionBench `393060e`. 43 charts
+(9 dropped by the source check) and 20 non-charts. DePlot got 30.5% of values right (CI 21.8 to 41.3; bar 75) and
+11.6% of charts fully right (bar 50); the shipped LFM2.5-VL got 35.1% / 18.6%, so DePlot does not beat it (CI -17.9 to
++10.0); DePlot's max time was 89 s (bar 60). DePlot was best on plain bars (65.4%) and worst on pies (18.5%, LFM 72.2%)
+and grouped bars (15.2%). Routing failed too: CLIP typed 5 of 20 non-charts as charts (bar 2), and DePlot wrote
+numbers for 18 of 20 non-charts. Stage 0's ADVANCE did not carry to fresh Commons charts. Chart reading stays
+an open gap; neither model reads charts reliably enough to ship.
+
+
 
 **img2table result (2026-12-16): screen failed, then passed on a waived re-run.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
 rendered fully ruled tables (known cells) in 4 variants, cells filled from the shipped PP-OCRv6 spans. Clean and JPEG
