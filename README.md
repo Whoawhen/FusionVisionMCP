@@ -34,7 +34,7 @@ generation, and running vision inference alongside those testing loops would hav
 What was sitting idle was CPU and system RAM. This MCP server was created to leverage that available computer
 resource. Building it out also meant finding the gaps against Claude's native vision one by one and closing them;
 it's now close to that capability for most everyday CV tasks, and a few tools here (`spatial_relations`'
-touch/gap/containment measurement, `count_objects`' parallel-query instance counting) aren't things Claude's native
+touch/gap/containment measurement, `count_objects`' instance counting, cross-checked by a second model) aren't things Claude's native
 vision does at all.
 
 ---
