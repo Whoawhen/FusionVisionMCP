@@ -60,64 +60,32 @@ repository and is cached locally after the first request, with its checksum veri
 
 ## Installation
 
-### [Claude](https://claude.com/download)
-Download the latest MCP bundle `fusion-vision-mcp.mcpb` from
-the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page,
-then open the downloaded `.mcpb `file or drag it into the Claude Desktop's Settings window.
+Clone the repository, install it with `uv`, and point your client at the checkout: the
+[Quick start](README.md#quick-start) has the commands and ready-to-paste configs for Claude Code and JSON-configured
+clients (Claude Desktop, Cline, Cursor, VS Code, LM Studio). Problems: [docs/troubleshooting.md](docs/troubleshooting.md).
 
-The bundle offers one setting at install time, **Memory mode**, which controls how long the vision models stay
-in memory after use — see [Memory modes](#memory-modes) for the choices. It defaults to `standard` and can be
-changed later from the server's settings.
+Don't install straight from git with `uvx --from git+https://github.com/Whoawhen/FusionVisionMCP`. That installs no
+PyTorch (it is behind the `cpu` / `cu130` extras), and it ignores the project's PyTorch index and OpenCV override,
+which only apply when `uv` runs inside the checkout.
 
-<details>
-<summary>Manually configuration</summary>
-
-You can also manually configure this server for Claude Desktop.
-Edit the `claude_desktop_config.json` file by adding the following entry under `mcpServers`:
-
-```json
-{
-  "mcpServers": {
-    "fusionvision": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/Whoawhen/FusionVisionMCP",
-        "fusion-vision-mcp"
-      ]
-    }
-  }
-}
-```
-
-After editing, restart the application.
-
-</details>
-
-For more information,
-see: [Connect to local MCP servers - Model Context Protocol](https://modelcontextprotocol.io/docs/develop/connect-local-servers).
+The `.mcpb` bundle on the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page is v0.8.2
+(2026-09-17) and predates LFM2.5-VL, SAM 3 and PP-OCRv6.
 
 ### [goose](https://block.github.io/goose/)
 
-You can directly edit the config file (`~/.config/goose/config.yaml`) to include the following entry:
+In `~/.config/goose/config.yaml`, with your checkout's path:
 
 ```yaml
 extensions:
   fusionvision:
     name: FusionVisionMCP
-    cmd: uvx
-    args: [ --from, git+https://github.com/Whoawhen/FusionVisionMCP, fusion-vision-mcp ]
+    cmd: uv
+    args: [ --directory, /path/to/FusionVisionMCP, run, fusion-vision-mcp, --memory-mode, standard ]
     enabled: true
     type: stdio
 ```
 
-For more details on configuring MCP servers in Goose, refer to the documentation:
-[Using Extensions | goose](https://block.github.io/goose/docs/getting-started/using-extensions#mcp-servers).
-
-### [LM Studio](https://lmstudio.ai/)
-
-Add an MCP server entry pointing at this package, using the same `command`/`args` shown in the manual
-configuration above.
+For more details, see [Using Extensions | goose](https://block.github.io/goose/docs/getting-started/using-extensions#mcp-servers).
 
 ## Tools
 

@@ -1,0 +1,104 @@
+# Troubleshooting
+
+Start with `server_status` (ask your assistant to call it). It loads no models and shows what the server holds, how
+much memory is free, and every recent load, release and refusal with its reason.
+
+- [Install](#install)
+- [Connecting](#connecting)
+- [Slow or refused calls](#slow-or-refused-calls)
+- [SAM 3 access](#sam-3-access)
+- [Results that look wrong](#results-that-look-wrong)
+- [For contributors](#for-contributors)
+
+## Install
+
+**Models never load, or the server errors on its first tool call mentioning `torch`.** The install named neither
+`--extra cpu` nor `--extra cu130`, so PyTorch was never installed. Re-run:
+
+```bash
+uv sync --extra cpu --extra ocr-specialist --extra iqa
+```
+
+**Installed with `pip`.** PyTorch's CPU build comes from PyTorch's own package index, set in `pyproject.toml` under
+`[tool.uv.sources]`. `pip` ignores that setting and installs the default build, which on Linux pulls in about 2 GB
+of unused NVIDIA libraries. Use `uv`.
+
+**`--extra cu130` installed, but the server runs on CPU.** Your driver must support CUDA 13. Check with `nvidia-smi`.
+`--device cuda` pins the server to the GPU instead of auto-detecting.
+
+**macOS.** Use `--extra cpu`; it installs PyTorch's normal macOS build, which uses Apple Silicon (MPS) automatically.
+
+## Connecting
+
+**The client says the server failed to connect, or lists no fusionvision tools.**
+
+1. Run the exact command from your config in a terminal, from a folder *other* than the checkout, with `--help`
+   added:
+   ```bash
+   uv --directory /path/to/FusionVisionMCP run fusion-vision-mcp --help
+   ```
+   If that fails, the path is wrong or the install is incomplete.
+2. The usual cause is a config without `--directory`. Clients start servers from their own folder, so
+   `uv run fusion-vision-mcp` alone can't find the project.
+3. On Windows, backslashes in JSON must be doubled (`C:\\AI\\FusionVisionMCP`), or use forward slashes.
+4. Restart the client, or reload its MCP servers, after changing its config.
+
+## Slow or refused calls
+
+**The first call to a tool takes minutes, or the client times it out.** It is downloading that tool's weights
+(several GB for `caption` and `query_image`), then loading them. Wait for it to finish and ask again: later calls take
+seconds. If your client has a tool-call timeout, raise it for the first run.
+
+**Calls get slow again after a break.** The model was released after the idle period set by `--memory-mode` and is
+loading again. Use `--memory-mode persistent`, or a longer number of minutes, if you have the RAM.
+
+**A call is refused with a memory error.** There wasn't room to load the model even after releasing idle ones.
+`server_status` shows what was loaded and how much was free. Close other large programs, use
+`--memory-mode aggressive`, or lower `--memory-reserve` (default 2 GB) if you're sure the rest of the machine can
+spare it.
+
+**Several clients each load their own models.** Each client starts its own server by default. Run one shared server
+instead: [shared_server.md](shared_server.md).
+
+## SAM 3 access
+
+`detect_objects` (and some checks in `count_objects` and `query_image`) use SAM 3, which Meta gates on Hugging Face.
+Without access the server falls back to Grounding DINO on photos and Florence-2 on flat images. Those fallbacks are
+much more likely to box something that isn't there. The result's `detector` field says which one ran.
+
+To enable SAM 3:
+
+1. Request access at [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) and wait for approval.
+2. Log in on the machine that runs the server: `uvx --from huggingface_hub hf auth login`, or set the
+   `HF_TOKEN` environment variable in your MCP client's config.
+3. Restart the server.
+
+## Results that look wrong
+
+**`ocr` returns nothing.** On an image with no text, that is the correct answer. On a busy photo it can also mean small
+text was missed. Ask for a caption of that region (`caption(region=[x1, y1, x2, y2])`).
+
+**`caption` misspells a name or brand.** The caption's prose describes text; it doesn't transcribe it. The
+`Visible text: "..."` line at the end comes from `ocr` and is the one to trust.
+
+**`query_image` says "yes" to something that isn't there.** Small vision models do this often. Pass
+`verify_presence=true` on "Is there X?" questions to have the answer checked by the detectors.
+
+**A count is far off on a crowd.** Read `crowd_range` (a low-high range that held the true count about 80% of the time
+on tested crowds) instead of `count`.
+
+**A count of 1 on something you expected many of.** The detector couldn't separate them. Read the `separable` flag.
+
+Per-tool limits, with figures: [README_DETAILED.md](../README_DETAILED.md).
+
+## For contributors
+
+These only apply to working on the server from an editable install.
+
+- **Reinstalling fails with "Access is denied" on Windows.** A running MCP client holds `fusion-vision-mcp.exe` open.
+  Stop the clients' servers (or end the `fusion-vision-mcp` processes) first.
+- **`uv tool install` gives two OpenCV builds.** `uv tool install` ignores `[tool.uv] override-dependencies`; pass
+  `--overrides scripts/tool_overrides.txt`. Only `opencv_contrib_python` should be in the tool's site-packages.
+- **`ModuleNotFoundError: No module named '_libvips'`.** The `pyvips` dependency must read `pyvips[binary]`, which
+  ships libvips inside the wheel.
+- Tests, linting and the rules that hold each tool: [CLAUDE.md](../CLAUDE.md) and [history.md](history.md).

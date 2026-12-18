@@ -232,7 +232,9 @@ def main(
     port: int,
 ) -> None:
     """
-    An MCP server for processing images using Florence-2, Moondream2, SAM2, CLIP and Grounding DINO.
+    A local MCP server for computer vision: OCR, captioning, visual question answering, detection, counting,
+    spatial measurement and aesthetic scoring, on LFM2.5-VL, LFM3-VL, SAM 3, SAM2, Grounding DINO, Florence-2,
+    Moondream2, PP-OCRv6, EasyOCR and CLIP.
     """
     logger = logging.getLogger(__name__)
 
