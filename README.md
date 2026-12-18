@@ -161,7 +161,7 @@ a small model's opinion, and each tool's description (which your assistant reads
 | | Outputs |
 |---|---|
 | **Reliable** | `ocr`'s text and `caption`'s `Visible text` line; `spatial_relations`' contact and containment; `classify_image` at probability 0.5 or more; `measure_framing`'s placement and size |
-| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `score_aesthetics` rankings |
+| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right, not yet confirmed on a fresh set); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `score_aesthetics` rankings |
 | **Don't rely on it alone** | Whether something is present at all, from any one tool (21-42% false "yes" on absent objects; `verify_presence=true` narrows this but doesn't prove it); a *missing* line of blurred or tiny text; handwriting; absolute aesthetic verdicts |
 
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on

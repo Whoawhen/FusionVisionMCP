@@ -1692,6 +1692,7 @@ def vqa_answers(
     presence_check: bool = True,
     route_as: str | None = None,
     context: list[dict[str, Any]] | None = None,
+    signals: list[dict[str, Any]] | None = None,
 ) -> list[str]:
     """`query_image`'s answers: LFM2.5-VL-3B ONNX (`app.answerer`), a text question carrying the `ocr` reading, an
     unrouted What/Which/Who/Where question the presence check first (`presence_prompts`, unless `presence_check` is
@@ -1701,7 +1702,9 @@ def vqa_answers(
     What/Which/Who/Where lookup pattern is anchored at the start, so the control itself never matched it).
 
     `context`, when a list is passed, is filled with one record per image of what the answering model was given
-    (`vqa_context`), only for the path that produced the answers. It never changes a prompt or an answer."""
+    (`vqa_context`), only for the path that produced the answers. It never changes a prompt or an answer.
+    `signals`, likewise, gets `{"prompt", "probs"}` per image when LFM2.5-VL answered (the inputs `vqa_confidence`
+    needs); it is left empty for Moondream2 and for an answerer without `answer_with_probs`."""
     used: list[dict[str, Any]]
     fallback = False  # LFM2.5-VL raised, so Moondream2 answers in its place (`context`'s `fallback`)
     if app.answerer is not None:
@@ -1721,7 +1724,13 @@ def vqa_answers(
             else:
                 prompts = [question] * len(images)
                 used = [{"route": "question_only"} for _ in images]
-            answers = app.answerer.answer(list(images), prompts)
+            with_probs = getattr(app.answerer, "answer_with_probs", None)
+            if signals is not None and with_probs is not None:
+                pairs = with_probs(list(images), prompts)
+                answers = [a for a, _ in pairs]
+                signals[:] = [{"prompt": pr, "probs": pb} for pr, (_, pb) in zip(prompts, pairs, strict=True)]
+            else:
+                answers = app.answerer.answer(list(images), prompts)
             if context is not None:
                 context[:] = [{**u, "model": VQA_CONTEXT_MODEL_LFM} for u in used]
             return answers

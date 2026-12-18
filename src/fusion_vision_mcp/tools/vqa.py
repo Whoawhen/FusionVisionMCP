@@ -27,6 +27,7 @@ from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
 from fusion_vision_mcp.params import ImagePath, Operation, Pages
 from fusion_vision_mcp.protocols import AppContext
+from fusion_vision_mcp.vqa_confidence import answer_confidence as _answer_confidence
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +132,21 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = False,
+        confidence: Annotated[
+            bool,
+            Field(
+                description=(
+                    "When true (default), each LFM2.5-VL answer gets `answer_confidence` {probability, basis}: "
+                    "the calibrated chance the answer is right, from the answer's own token probabilities, the "
+                    "question's kind and the prompt's route, fitted on 1,834 graded answers (those given 0.9 or more "
+                    "were right about 95% of the time, 0.8 to 0.9 about 85%). Not yet confirmed on a fresh set, so "
+                    "there is no confident/uncertain status yet. Counts score low (use count_objects). Not given for "
+                    "Moondream2 answers, with structured_analysis, or for an answer verify_presence overturned (the "
+                    "model's is kept in `presence`); not measured with check_consistency or verify_presence. No "
+                    "measurable extra time. Set false to leave it out."
+                )
+            ),
+        ] = True,
         pages: Pages = None,
     ) -> list[Any]:
         """Ask a free-form question about an image (visual question answering).
@@ -151,7 +167,9 @@ def register(mcp: MCPServer) -> None:
         was under 90% precise on them); `kind_reliability` `{pct, n, basis}`, how often answers to questions of
         that kind were right on round 32 (yes_no 94.4%, colour 81.9%, text 75.1%, other 81.0%); and, when the
         question is not yes/no and the answer says there is none, a `note` quoting its 93.0% rate. These are
-        rates over a set of questions, not a confidence in this answer. When Moondream2 answered instead (`--vqa-model
+        rates over a set of questions, not a confidence in this answer; `answer_confidence.probability` (default on)
+        is the per-answer one, a calibrated chance of being right (answers given 0.9 or more were right about 95% of
+        the time on the 1,834 it was fitted on; not yet confirmed on a fresh set). When Moondream2 answered instead (`--vqa-model
         moondream`, or LFM2.5-VL could not load), the answer carries `model: "Moondream2"` (and `fallback: true`
         when LFM failed) and a `note` in place of `kind_reliability`: those figures were measured on LFM2.5-VL.
 
@@ -205,9 +223,25 @@ def register(mcp: MCPServer) -> None:
             control_question = f"Looking carefully at this image, answer precisely: {question}"
             readings = text_question_readings(app, images, question, *([control_question] if check_consistency else []))
             used: list[dict[str, Any]] = []
+            signals: list[dict[str, Any]] = []
             answers = vqa_answers(
-                app, images, question, ocr_readings=readings, presence_check=presence_check, context=used
+                app,
+                images,
+                question,
+                ocr_readings=readings,
+                presence_check=presence_check,
+                context=used,
+                signals=signals if confidence and not structured_analysis else None,
             )
+            confs: list[dict[str, Any] | None] = [None] * len(answers)
+            if signals:
+                confs = [
+                    _answer_confidence(question, sig["prompt"], a, sig["probs"])
+                    for sig, a in zip(signals, answers, strict=True)
+                ]
+
+            def _with_confidence(i: int, entry: dict[str, Any]) -> dict[str, Any]:
+                return {**entry, "answer_confidence": confs[i]} if confs[i] is not None else entry
 
             def _with_context(i: int, entry: dict[str, Any]) -> dict[str, Any]:
                 return {**entry, "context_used": used[i]} if include_context else entry
@@ -278,8 +312,13 @@ def register(mcp: MCPServer) -> None:
             def _final(i: int, entry: dict[str, Any]) -> dict[str, Any]:
                 c = checks[i]
                 if c is None:
-                    return entry
+                    return _with_confidence(i, entry)
                 out = {**entry, "answer": c["answer"], "presence": dict(c["presence"])}
+                if c["answer"] == entry["answer"]:
+                    out = _with_confidence(i, out)
+                elif confs[i] is not None:
+                    # The calibrator describes the model's answer, which the check replaced.
+                    out["presence"]["model_answer_confidence"] = confs[i]
                 if "control_answer" in entry and c["answer"] != entry["answer"]:
                     # The check overturned the model's yes: `consistent`/`confidence` describe the answer reported
                     # (re-judged against the control answer), and the model's own agreement moves into `presence`.

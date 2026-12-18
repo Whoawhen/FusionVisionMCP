@@ -273,6 +273,17 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
   `detect_objects` miss, its `count_objects` step passes `sam3_count=0` to `crowd_range` instead of calling SAM 3 at 0.3
   (same output: the floor, NMS and envelope filter are monotone), saving ~7 s when `possibly_more.upper >= 3`.
   Changing the parser, order or either tool's defaults needs a fresh round.
+- **`answer_confidence`** (default on, `confidence`, X1/X2, 2026-12-18; `vqa_confidence.py`, `data/vqa_calibrator.json`):
+  a logistic calibrator over the answer's token probabilities (`LfmOnnxCaptioner.answer_with_probs`, read off the
+  logits the step already computes; sampling untouched), the question kind, the OCR / absent-hint prompt route and a
+  "there is none" answer. VisionBench `x1_vqa_calibrator_v2.py`: fitted on rounds 31+32 (1,834), cut 0.933 fixed out of
+  fold. **No `status` until a fresh round confirms the cut** (`confirmed: false` in the data file, the user's decision):
+  v1 (with CLIP's image type) passed round 32 narrowly, and without the type the round-31 cut fell elsewhere and
+  failed, so the cut is the fragile part. The image type was dropped (11% time, no ranking gain). Parity
+  (`x1_vqa_confidence_parity.py`): 40/40 answers byte-identical, probabilities free (-0.16%). Not on Moondream2 answers,
+  `structured_analysis`, or a yes `verify_presence` overturned (moved to `presence.model_answer_confidence`); not
+  measured with `check_consistency`. `batch_analyze_images` does not add it. Changing a feature, the weights or the cut
+  needs a fresh round.
 - **`include_context`** (opt-in, Output_And_Ingestion_Plan step 2, 2026-12-07) adds `context_used` per image.
   - It is filled by `vqa_answers(context=...)`, only for the path that actually answered: LFM, or the Moondream2
     fallback.

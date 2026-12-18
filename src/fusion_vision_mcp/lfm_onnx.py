@@ -15,6 +15,7 @@ LFM2.5 twice about one image encodes it once.
 """
 
 import hashlib
+import math
 import os
 import threading
 from pathlib import Path
@@ -159,8 +160,19 @@ class LfmOnnxCaptioner:
         logits: np.ndarray = res["logits"].numpy()[0, -1]
         return logits
 
-    def generate(self, image: Image, prompt: str, seed: int, max_new_tokens: int = CAPTION_MAX_NEW_TOKENS) -> str:
-        """The reply to `prompt` about `image`, sampled with `seed`."""
+    def generate(
+        self,
+        image: Image,
+        prompt: str,
+        seed: int,
+        max_new_tokens: int = CAPTION_MAX_NEW_TOKENS,
+        probs: list[float] | None = None,
+    ) -> str:
+        """The reply to `prompt` about `image`, sampled with `seed`.
+
+        `probs`, when a list is passed, gets each reply token's probability under the plain softmax of the raw logits
+        (temperature 1, no penalty), read off the logits the step already computed; the sampling is unchanged
+        (VisionBench `x1_token_confidence_screen.py`: 1,834 of 1,834 answers identical)."""
         conv = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
         inp = self.processor.apply_chat_template(
             conv, add_generation_prompt=True, tokenize=True, return_dict=True, return_tensors="np"
@@ -181,6 +193,10 @@ class LfmOnnxCaptioner:
             nxt = pick_token(logits, np.unique(np.array(seen)), DECODING, rng)
             if nxt in self.eos:
                 break
+            if probs is not None:
+                z = logits.astype(np.float64)
+                z -= z.max()
+                probs.append(float(math.exp(z[nxt]) / np.exp(z).sum()))
             new.append(nxt)
             seen.append(nxt)
             embeds = self._embed(np.array([[nxt]]))
@@ -197,8 +213,15 @@ class LfmOnnxCaptioner:
         self, images: list[Image], prompts: list[str], seed: int = VQA_SEED, max_new_tokens: int = VQA_MAX_NEW_TOKENS
     ) -> list[str]:
         """`query_image`'s answers: one reply per image to its prompt (`analysis.lfm_vqa_prompt` builds them)."""
+        return [a for a, _ in self.answer_with_probs(images, prompts, seed, max_new_tokens)]
+
+    def answer_with_probs(
+        self, images: list[Image], prompts: list[str], seed: int = VQA_SEED, max_new_tokens: int = VQA_MAX_NEW_TOKENS
+    ) -> list[tuple[str, list[float]]]:
+        """`answer`, with each reply's token probabilities (`generate`'s `probs`) for `vqa_confidence`."""
         res = []
         for img, prompt in zip(images, prompts, strict=True):
+            probs: list[float] = []
             with img.convert("RGB") as rgb_img:
-                res.append(self.generate(rgb_img, prompt, seed, max_new_tokens))
+                res.append((self.generate(rgb_img, prompt, seed, max_new_tokens, probs=probs), probs))
         return res

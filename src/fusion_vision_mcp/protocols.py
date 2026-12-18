@@ -127,6 +127,10 @@ class Answerer(Protocol):
         """One reply per image to its prompt, at most `max_new_tokens` tokens (VQA_MAX_NEW_TOKENS by default)."""
         ...
 
+    def answer_with_probs(self, images: list[Image], prompts: list[str]) -> list[tuple[str, list[float]]]:
+        """`answer`, with each reply token's probability (`vqa_confidence`'s input)."""
+        ...
+
 
 class BoxCounter(Protocol):
     """Represents a protocol for `count_objects`' LFM3-VL-2B box request (C1)."""
