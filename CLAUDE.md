@@ -48,7 +48,11 @@ The fix already applied here: `pyproject.toml` declares `pyvips[binary]`, which 
 # `[cpu]` is required: torch lives behind mutually exclusive cpu/cu130 extras, and naming
 # neither installs no torch at all. The old --extra-index-url/--index-strategy flags are gone;
 # pyproject's [tool.uv.sources] routes the index now, so every install path agrees.
-uv tool install --editable ".[cpu,ocr-specialist,iqa]" --force
+# `--overrides` is required since 2026-12-17: `uv tool install` ignores [tool.uv] override-dependencies, and without
+# it headless OpenCV 5.1 lands beside opencv-contrib-python in the same cv2 folder. Check afterwards that only
+# opencv_contrib_python is in the tool's site-packages, and which torch it got (an unpinned reinstall moved it to 2.16;
+# `--constraints` with torch==2.14.0 / torchvision==0.29.0 kept it where it was measured).
+uv tool install --editable ".[cpu,ocr-specialist,iqa]" --force --overrides scripts/tool_overrides.txt
 
 # Lint / format / type-check
 uvx ruff@0.16.1 check src tests
