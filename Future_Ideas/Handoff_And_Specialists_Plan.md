@@ -105,6 +105,14 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   X2 preview, not deciding: the round-31 cut-off for 95% gave 93.9% right on round 32 at 18% coverage. So token
   confidence is an input to the `query_image` calibrator, but on its own it cannot reach 95% at useful coverage. The
   per-answer probabilities are kept in `x1_token_confidence_rows.jsonl`. LFM3 (counts) was not screened.
+- **`query_image` calibrator screen (2026-12-18): PASS, narrowly** (VisionBench `x1_vqa_calibrator.py`, rules
+  `d076cfb`, result `7bc5bcd`). It is one logistic model over the answer's token signals (mean log-prob, first-token
+  probability, smallest token probability, length), the question kind, whether OCR text or the absent hint was in the
+  prompt, a "there is none" answer, and CLIP's image group. It was fitted on round 31, and the cut (0.958) was picked
+  on round 31's out-of-fold probabilities. On round 32, 18.8% of answers were marked confident and those were right
+  95.3% of the time (Wilson 91.1 to 97.6); the rest were right 75.5%. AUROC was 0.750. Mean log-prob alone and the
+  kind alone both fail, so the gain comes from combining the signals. This is a screen on cached answers. Shipping
+  still needs the equivalence and speed gates and a fresh round.
 
 ### X2. Reporting confidence (code only; Wave C) — no image hand-off
 - Each answer gets `confidence` (the calibrated probability it is right) and a plain `status: "confident"` or
