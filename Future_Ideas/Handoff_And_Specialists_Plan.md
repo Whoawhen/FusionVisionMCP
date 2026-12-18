@@ -97,6 +97,14 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   docstring and committed before any fit; a calibrator scored on its own fitting data is not a result.
 - **Equivalence gate:** answer text is byte-identical to the shipped code; only a field is added. Speed bar: ≤ 2% extra
   time.
+- **Separation screen result (2026-12-18): SEPARATES on mean log-prob** (VisionBench `x1_token_confidence_screen.py`,
+  `46fff77`). It ran on rounds 31 and 32, not 29, because both were answered with today's prompts and graded. All
+  1,834 answers were byte-identical to the recorded ones. Mean log-prob AUROC was 0.657 [0.615, 0.699] and 0.670
+  [0.627, 0.712], which passes the 0.65 / 0.55 bar on both rounds. First-token probability reached 0.620 and 0.647,
+  which misses. By mean log-prob, the top quarter of answers was right 90-91% of the time and the bottom quarter 65%.
+  X2 preview, not deciding: the round-31 cut-off for 95% gave 93.9% right on round 32 at 18% coverage. So token
+  confidence is an input to the `query_image` calibrator, but on its own it cannot reach 95% at useful coverage. The
+  per-answer probabilities are kept in `x1_token_confidence_rows.jsonl`. LFM3 (counts) was not screened.
 
 ### X2. Reporting confidence (code only; Wave C) — no image hand-off
 - Each answer gets `confidence` (the calibrated probability it is right) and a plain `status: "confident"` or
