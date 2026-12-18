@@ -19,8 +19,23 @@ Everything runs on your own machine, on CPU by default. No image leaves it.
 🚧 **Work in progress.** Every tool reports how far its output can be trusted (see below);
 [README_DETAILED.md](README_DETAILED.md) has the measured results and known limits.
 
-> [Quick start](#quick-start) | [Pick the right tool](#pick-the-right-tool) | [What to trust](#what-to-trust) |
+> [Why](#why-fusionvisionmcp) | [Quick start](#quick-start) | [Pick the right tool](#pick-the-right-tool) | [What to trust](#what-to-trust) |
 > [Memory](#memory-and-speed) | [Troubleshooting](docs/troubleshooting.md) | [How it works](#how-it-works)
+
+---
+
+## Why FusionVisionMCP?
+
+I kept running computer-vision tasks through Claude's native (frontier-model) vision and burning through a 5-hour
+usage allocation in about an hour — CV work is token-hungry in a way that's easy to underestimate until you watch
+the budget disappear. Moving that work to my GPU wasn't an option either: the GPU was already committed to image
+generation, and running vision inference alongside those testing loops would have contended for the same VRAM.
+
+What was sitting idle was CPU and system RAM. This MCP server was created to leverage that available computer
+resource. Building it out also meant finding the gaps against Claude's native vision one by one and closing them;
+it's now close to that capability for most everyday CV tasks, and a few tools here (`spatial_relations`'
+touch/gap/containment measurement, `count_objects`' parallel-query instance counting) aren't things Claude's native
+vision does at all.
 
 ---
 
@@ -213,9 +228,6 @@ Two tools do something no model in the stack does on its own:
   touch, contain or overlap. Bounding boxes can't answer that: they overlap whenever one object is in front of another.
 - **`measure_framing`** finds the main subject and measures where it sits and how much of the frame it fills, plus a
   rule-of-thirds check and the aesthetic score. It measures framing; it doesn't judge it.
-
-Why this exists: routine vision work through a frontier model's own vision is token-hungry. Running it on idle CPU and
-RAM keeps that budget for the reasoning.
 
 What changed and when: [CHANGELOG.md](CHANGELOG.md).
 
