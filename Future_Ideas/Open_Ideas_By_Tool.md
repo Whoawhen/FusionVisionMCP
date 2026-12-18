@@ -37,6 +37,19 @@ file, "What good means").
   geometry inside Heron's box, checked against Table Transformer) and a fresh, larger labelled set of real tables,
   partly ruled ones included (rounds 44-45 had only 6 and 29 returned tables). Detail: `docs/history.md` (tables
   sections) and [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md).
+  - **Start from TableReadLab** (`C:\AI\Projects\TableReadLab`, `HANDOFF.md`, commit `d421399`, built 2026-12-18 by
+    another agent; its figures are its own and not yet re-checked here). A hybrid around `tables="aggressive"` with
+    the same models and no new dependencies: tiered detection rescue (Heron mid scores, img2table, Table Transformer
+    detection, blocked by Heron's form/list/index regions) and structure clean-up (1-D NMS, empty columns dropped,
+    gutter snapping, edge-row recovery, guarded spanning cells, overlap-aware cell text), with a per-table
+    `confidence` and `source`. Developed on rounds 43-44, scored once on round 45: real tables found 34 vs H1's 29,
+    rendered right 84 vs 83, negatives 1 of 108 both, but **real tables right 15 vs 15** (paired CI -4 to +4; right
+    44.1% of returned vs 51.7%), median +0.09 s. So it finds more and its gridded-table structure is a little better
+    (8 vs 6 of 15), but structure on partly ruled tables is still the bottleneck (7 vs 9 of 31). It suggests the
+    Heron-high clean-ups as a safe upgrade to `aggressive` and the rescue tiers as optional. Before any port: re-run
+    its round 45 numbers here, note that round 45 has already been looked at (H1's gate and the single-arm analysis),
+    and gate it on a fresh round. Its "did not work" list (heuristic row splitting, span splitting, unconditional
+    snapping, low rescue floors) saves repeating those.
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
   remove them. Needs a new idea for telling strays from text. Gated to non-empty pages (OCR-1b, 2026-12-04) they
