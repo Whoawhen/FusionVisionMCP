@@ -263,6 +263,28 @@ user shipped it as opt-in, kept open as an idea: no arm reads more than half of 
 VisionBench `tables_ship_parity.py`: the in-process port returns the gate's img2table and Table Transformer tables on
 all 258 pages and arm C's tables, with identical cell text (2,681 cells), on the 65 that have one.
 
+Round 45 (2026-12-18, fresh, rules `a6aef58`) tried IBM's Heron layout model as the table finder (H1: Heron tables ->
+Table Transformer structure; H2: Hybrid-Clean). It found 61-63% of 46 real tables against the shipped agreement's 13%,
+but only 46-48% of what it returned was right (bar 80%; the user's ship-if-better floor 70%), so the agreement stays.
+
+## `ocr`'s line classifier is off (2026-12-18)
+
+RapidOCR runs a 180-degree line classifier by default (`Global.use_cls`). Reading table cells for the tables work
+showed it turning upright lines over, mostly numbers ("1996" -> "9661"). VisionBench `ocr_cls_screen.py` (seen sets)
+advanced it: cells +73 / -1, round 41 key phrases +6 / -2, text-free unchanged. The fresh confirm `ocr_cls_confirm.py`
+(rules `112681e`, fixed before the run) passed all three rules:
+
+| Set | Phrases | Gained / lost with it off |
+| --- | --- | --- |
+| Round 45 table cells (96 rendered, 46 real) | 5,109 | +40 / -1 (30 digit phrases; CI of the per-page net [23, 59]) |
+| Key phrases, `p11_text` + `pool_confirm` (249 pages) | 1,150 | +8 / -7 |
+| Text-free (114 images) | - | 14 non-empty either way |
+
+Median 4.41 s a page with it, 3.33 s without (sharpened reading included, `lfm_read` off). The user shipped it:
+`engine_params` sets `Global.use_cls: False`; `ocr_cls_ship_parity.py` read 60 of the confirm's pages identically.
+The engine is shared, so `caption`'s `Visible text` line, `query_image`'s OCR context and `tables=true`'s cells change
+with it; none of those was gated on its own. Text that really is upside down now reads backwards.
+
 ## `query_image` Track 1 fixes (2026-10-31)
 
 Five bug fixes from `Future_Ideas/Query_Image_Improvement_Plan.md`, checked by unit tests rather than a benchmark gate;

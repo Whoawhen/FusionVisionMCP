@@ -62,6 +62,14 @@ def test_detector_uses_the_photo_tuned_box_threshold() -> None:
     assert params["Rec.lang_type"] == "en" and params["Rec.ocr_version"] == "v6"
 
 
+def test_line_classifier_is_off() -> None:
+    # The 180-degree line classifier flipped upright lines ("1996" -> "9661"); turning it off
+    # gained 40 table cells for 1 lost on fresh sets (VisionBench ocr_cls_confirm.py, 2026-12-18).
+    from fusion_vision_mcp.ppocr_engine import engine_params
+
+    assert engine_params("en", "v6")["Global.use_cls"] is False
+
+
 def test_sliver_crop_reads_as_no_text() -> None:
     """A 2048x11 zone rounds to a 0-high detector input; RapidOCR raised instead of reading nothing."""
     from PIL import Image

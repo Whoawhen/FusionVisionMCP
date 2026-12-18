@@ -325,6 +325,24 @@ half of the agreement. **Kept open as an idea, to circle back to:** real tables'
 partly ruled tables (never found), forms read as tables, and a born-digital PDF text-layer reader (option 3); the
 round 43 print-pack photos (set P) were never taken.
 
+**Round 45 (fresh, 2026-12-18**, VisionBench `tables_round45_gate.py` rules `a6aef58`; S 96 rendered tables + 72
+negatives, R 46 real tables (15 grid, 31 partly ruled) + 36 real negatives, 91 images labelled blind by Gemini; a Sonnet
+yardstick on round 44 got 85.7% of real shapes right against Gemini's 93.9% after the user's review of 11 disputes).
+Arms: C0 shipped agreement; H1 IBM Heron layout (tables >= 0.65) -> TATR structure; H2 Hybrid-Clean. Bars: B1 R right
+>= 80%, B2 R found >= 40%, B3 negatives with a table <= 5%; ship-if-better (user's rule): more R right tables than C0
+(CI > 0), R right >= 70%, B3, S right within 5 points of C0. Result: C0 R found 13.0%, right 5 of 6, S 93.5% (of the 62
+it returns), 0 negatives; **H1 R found 63.0%, right 14/29 = 48.3%**, S 85.4%, 1 negative; **H2 60.9%, 13/28 = 46.4%**,
+S 87.5%, 0 negatives. Both Heron arms fail B1 and the ship-if-better rule (W2, W4) though they read more real tables
+right (CI [3, 15], [3, 13]): **C0 stays.** Heron finds every rendered style C0 misses (booktabs, zebra, invoices).
+Caveat for a next try: W4 compares S over the tables each arm returns, which favours an arm that returns fewer. Open:
+real tables' structure (detection is no longer the weak part); e.g. a better structure model behind Heron's detection.
+
+**OCR line classifier off (shipped 2026-12-18, user's decision).** A side finding of the tables work: RapidOCR's
+180-degree line classifier turned upright cells over ("1996" -> "9661"). Screen `ocr_cls_screen.py` on seen sets
+ADVANCED (cells +73 / -1); fresh confirm `ocr_cls_confirm.py` (rules `112681e`) PASSED: round 45 table cells +40 / -1
+(30 digit phrases, CI [23, 59]), key phrases on 249 photos +8 / -7, text-free 14 non-empty both ways, median 4.41 ->
+3.33 s. `ppocr_engine.engine_params` sets `Global.use_cls: False`; parity `ocr_cls_ship_parity.py` 60/60 identical.
+
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 
 Checked against the projects' own pages on 2026-12-16, so the waves rest on what is current rather than assumed.

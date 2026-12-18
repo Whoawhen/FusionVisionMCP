@@ -125,7 +125,11 @@ passed (same prompts, same decisions on cached replies).
 
 - **PP-OCRv6 English through RapidOCR** (`ppocr_engine.py`, ONNX, no torch). The recognizer must be the English
   one (`LangRec.EN` + `PP-OCRv6`): RapidOCR's default Chinese/English model drops the spaces between English words.
-  Detector `Det.box_thresh` is 0.4 (`OCR_DET_BOX_THRESHOLD`).
+  Detector `Det.box_thresh` is 0.4 (`OCR_DET_BOX_THRESHOLD`). **The 180-degree line classifier is off**
+  (`Global.use_cls: False`, 2026-12-18): it turned upright lines over ("1996" -> "9661"); fresh confirm VisionBench
+  `ocr_cls_confirm.py`: table cells +40 / -1, key phrases +8 / -7, text-free unchanged, ~1 s faster. It is engine-wide,
+  so `caption`'s text line, `query_image`'s OCR context and table cells read without it too (not gated separately).
+  Truly upside-down text now reads backwards; turning it back on needs a fresh round.
 - **An image with no text returns empty, and that is correct.** The 0.75 floor (`OCR_MIN_CONFIDENCE`) is what keeps
   it empty; `tests/test_server.py::test_ocr_textless_image_returns_no_text` pins it. Never "fix" an empty result by
   asking a VLM. Because of the floor, `detail=true` is not a gibberish detector.

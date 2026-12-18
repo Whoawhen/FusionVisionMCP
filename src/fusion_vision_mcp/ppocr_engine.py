@@ -62,11 +62,20 @@ class PPOCREngine:
 
 
 def engine_params(lang: Any, version: Any) -> dict[str, Any]:
-    """RapidOCR settings: the English PP-OCRv6 recognizer, and a detector tuned for photos.
+    """RapidOCR settings: the English PP-OCRv6 recognizer, a detector tuned for photos, no line classifier.
+
+    The 180-degree line classifier (`Global.use_cls`, on by RapidOCR's default) turned upright lines over and read
+    them backwards, mostly numbers ("1996" -> "9661"). Off since 2026-12-18 (VisionBench `ocr_cls_confirm.py`, fresh
+    sets): table cells +40 / -1, key phrases +8 / -7, text-free images unchanged, ~1 s faster per page.
 
     Split out so a test can pin them without loading the ONNX models.
     """
-    return {"Rec.lang_type": lang, "Rec.ocr_version": version, "Det.box_thresh": OCR_DET_BOX_THRESHOLD}
+    return {
+        "Rec.lang_type": lang,
+        "Rec.ocr_version": version,
+        "Det.box_thresh": OCR_DET_BOX_THRESHOLD,
+        "Global.use_cls": False,
+    }
 
 
 def spans(
