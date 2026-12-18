@@ -477,6 +477,37 @@ BUSY_BACKGROUND_QUESTION: Final[str] = (
 #: what is returned. VisionBench `benchmarks/ppocr_det_sweep.py`, 2026-10-03.
 OCR_DET_BOX_THRESHOLD: Final[float] = 0.4
 
+#: `ocr(tables=true)` (`tables.py`, tables round 44 arm C, shipped 2026-12-17 on the user's decision): img2table 2.0.0's
+#: ruled tables kept only where Table Transformer finds one of the same rows x columns at box IoU >= `TABLE_AGREE_IOU`.
+#: The checkpoints, sizes, normalisation and 0.5 floor are VisionBench `tatr_stage0.py`'s (MIT, Microsoft). Round 44
+#: (`tables_round44_gate.py` rules `685eca1`): returned tables right 89.8% on 96 rendered screens and PDFs, 5 of 6 on
+#: real images, none on 110 no-table pages; found 12% of real tables, no partly ruled one. A change is a fresh round.
+TABLE_AGREE_IOU: Final[float] = 0.5
+TATR_DET_MODEL: Final[str] = "microsoft/table-transformer-detection"
+TATR_DET_REVISION: Final[str] = "2357cbe2b5a5d1c03e54f32764f06058933b65ab"
+TATR_STR_MODEL: Final[str] = "microsoft/table-transformer-structure-recognition-v1.1-all"
+TATR_STR_REVISION: Final[str] = "7587a7ef111d9dcbf8ac695f1376ab7014340a0c"
+TATR_DET_SIZE: Final[int] = 800
+TATR_STR_SIZE: Final[int] = 1000
+TATR_PAD: Final[int] = 10
+TATR_THRESHOLD: Final[float] = 0.5
+TATR_MEAN: Final[tuple[float, float, float]] = (0.485, 0.456, 0.406)
+TATR_STD: Final[tuple[float, float, float]] = (0.229, 0.224, 0.225)
+TABLES_NOTE: Final[str] = (
+    "Tables are returned only where two independent readers (img2table, Table Transformer) agree on the same rows x "
+    "columns. On tables round 44 a returned table was right (shape and 90% of cells exact) 89.8% of the time on rendered "
+    "screens and PDFs and 5 of 6 times on real images, with none returned on 110 pages without a table. But it found only "
+    "12% of real tables, mostly fully ruled ones, and never a partly ruled one: an empty list does not mean there is no "
+    "table. Merged cells repeat their text in each position they span."
+)
+TABLES_UNAVAILABLE_NOTE: Final[str] = (
+    "Table reading is unavailable: img2table or Table Transformer could not load (install the `ocr-specialist` extra)."
+)
+TABLES_ENGINE_NOTE: Final[str] = (
+    "Table reading was measured with the PP-OCRv6 English engine only; this server reads with another, so no tables are "
+    "returned."
+)
+
 #: SAM2 decodes masks on a fixed grid regardless of input size. Masks are upscaled
 #: to the image's own pixels for reporting, but detail finer than
 #: `max(image side) / MASK_DECODE_RESOLUTION` pixels is not actually resolved.
@@ -506,6 +537,7 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "EasyOCR": 1.7,
     "PP-OCRv6": 0.5,
     "ImageQuality": 0.2,
+    "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load

@@ -148,6 +148,17 @@ passed (same prompts, same decisions on cached replies).
   with 2 lines is never split (`_count_line_bands`). `tests/test_layout.py` holds the fixtures, negative controls
   included. Small text still reads approximately.
 - Cropping before OCR (`region`) made it worse (it cuts words at the edge); it was not shipped on `ocr`.
+- **`tables=true`** (opt-in, shipped 2026-12-17 on the user's decision; `tables.py`): img2table 2.0.0's ruled tables
+  (in-process, `detect_rotation`, boxes mapped back) kept only where Table Transformer (detection + structure at
+  pinned revisions, 0.5 floor) finds one of the same rows x columns at IoU >= 0.5 -- tables round 44's arm C. Cell text
+  is one whole-page `ocr_engine.readtext` (not `ocr`'s column-split reading), made only when a table is kept;
+  Table Transformer loads only when img2table found a table. Round 44 (VisionBench `tables_round44_gate.py`): right
+  89.8% on rendered pages, 5 of 6 real, 0 of 110 table-free pages, but it finds 12% of real tables and no partly
+  ruled one; the other arms (img2table alone, Table Transformer alone, the word check, confidence marks) failed.
+  Parity: `tables_ship_parity.py`, 258/258 pages, 2,681 cells (`tests/tables_replay.json` keeps the 86 agreement
+  decisions). img2table needs `cv2.ximgproc`, so `opencv-contrib-python==5.0.0.93` is the one `cv2` (the headless
+  build is overridden away; same version, so OCR is unchanged). PP-OCRv6 only (EasyOCR engines get a note). Kept open
+  as an idea: real tables' rows and columns are the unsolved part. A change is a fresh round.
 
 ### `caption`
 

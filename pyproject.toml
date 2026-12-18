@@ -58,6 +58,11 @@ optional-dependencies.ocr-specialist = [
     # Still needed: backs structured_analysis's gibberish check, whose threshold is
     # calibrated to EasyOCR's scores, and `ocr` itself for non-English --ocr-languages.
     "easyocr>=1.7.2",
+    # `ocr(tables=true)` (tables.py): img2table's ruled tables, kept where Table Transformer agrees. Pinned to the
+    # version tables round 44 measured; it needs OpenCV's contrib modules (cv2.ximgproc), so the contrib build is the
+    # one `cv2` here, at the version the round ran on (the headless build's, so OCR is unchanged).
+    "img2table==2",
+    "opencv-contrib-python==5.0.0.93",
     # PP-OCRv6 English on ONNX Runtime: the `ocr` engine. 3.x is the first line with the
     # English PP-OCRv6 recognizer; see ppocr_engine.py.
     "rapidocr>=3.9",
@@ -78,10 +83,14 @@ dev = [
 ]
 
 [tool.uv]
-# easyocr needs opencv-python-headless and rapidocr needs opencv-python. Both install the
-# same `cv2` package, so whichever lands last silently overwrites the other. This drops
-# opencv-python; rapidocr uses only image functions, which the headless build has.
-override-dependencies = [ "opencv-python; sys_platform == 'never'" ]
+# easyocr needs opencv-python-headless, rapidocr opencv-python and img2table opencv-contrib-python. All three
+# install the same `cv2` package, so whichever lands last silently overwrites the others. This keeps only
+# opencv-contrib-python (since 2026-12-17; the headless build before): it holds everything the other two do, plus
+# the cv2.ximgproc img2table uses, and it is pinned to the version the headless build was.
+override-dependencies = [
+    "opencv-python-headless; sys_platform == 'never'",
+    "opencv-python; sys_platform == 'never'",
+]
 # easyocr depends on torch and torchvision too, so these redirects have to hold for
 # a transitive requirement, not just a direct one -- verify with
 # `uv sync --extra cpu --extra ocr-specialist` that no nvidia-* package appears.
@@ -119,8 +128,11 @@ warn_return_any = true
 warn_unused_configs = true
 overrides = [
     { module = [
+        "cv2",
         "easyocr",
         "huggingface_hub",
+        "img2table",
+        "img2table.*",
         "onnxruntime",
         "pypdfium2",
         "rapidocr",

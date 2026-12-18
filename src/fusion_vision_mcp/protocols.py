@@ -140,6 +140,14 @@ class BoxCounter(Protocol):
         ...
 
 
+class TableFinder(Protocol):
+    """Represents a protocol for Table Transformer, the second reader `ocr(tables=true)` needs to agree."""
+
+    def tables(self, image: Image) -> list[dict[str, Any]]:
+        """Each table found as `{bbox, rows: [[cell box]]}`, in the image's pixels."""
+        ...
+
+
 class InstanceDetector(Protocol):
     """Represents a protocol for open-vocabulary detection that tallies instances."""
 
@@ -242,3 +250,6 @@ class AppContext:
     # LFM3-VL-2B on ONNX Runtime, `count_objects`' box count (C1, 2026-11-27). None in tests and hand-built contexts,
     # where `count_objects` returns today's count (detector + `lfm_check`) unchanged.
     box_counter: BoxCounter | None = None
+    # Table Transformer, `ocr(tables=true)`'s second reader (tables round 44, 2026-12-17). None in tests and hand-built
+    # contexts, where `tables=true` reports that table reading is unavailable.
+    table_finder: TableFinder | None = None

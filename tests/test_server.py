@@ -20,6 +20,7 @@ SAMPLE_PDF_FILEPATH = str(TEST_DIR / "sample.pdf")
 SPATIAL_TOUCH_SEPARATE_FILEPATH = str(TEST_DIR / "spatial_touch_separate.png")
 SPATIAL_CONTAINMENT_FILEPATH = str(TEST_DIR / "spatial_containment.png")
 LAYOUT_TWO_COLUMN_FILEPATH = str(TEST_DIR / "layout_two_column.png")
+TABLE_RULED_GRID_FILEPATH = str(TEST_DIR / "table_ruled_grid.png")
 DETECT_BLANK_CANVAS_FILEPATH = str(TEST_DIR / "detect_blank_canvas.png")
 SIZE_THREE_CIRCLES_FILEPATH = str(TEST_DIR / "size_three_circles.png")
 COUNT_CLUTTERED_TARGET_FILEPATH = str(TEST_DIR / "count_cluttered_target.png")
@@ -207,6 +208,27 @@ async def test_ocr_textless_image_returns_no_text(mcp_client_session: ClientSess
 
     assert not res.is_error
     assert text == ""
+
+
+@pytest.mark.anyio
+async def test_ocr_tables_returns_the_agreed_grid(mcp_client_session: ClientSession) -> None:
+    """`ocr(tables=true)` on tables round 44's s12_grid_basic: both readers agree on 11 x 4, and cells read verbatim."""
+    res = await mcp_client_session.call_tool("ocr", arguments={"src": TABLE_RULED_GRID_FILEPATH, "tables": True})
+    assert not res.is_error
+    page = json.loads(cast(TextContent, res.content[0]).text)
+    [table] = page["tables"]
+    assert (table["rows"], table["cols"]) == (11, 4)
+    assert table["cells"][0] == ["Category", "Planned", "Actual", "Variance"]
+    assert table["cells"][1][:2] == ["Training", "$1,839"]
+    assert page["tables_note"].startswith("Tables are returned only where")
+
+
+@pytest.mark.anyio
+async def test_ocr_tables_on_a_textless_photo_returns_none(mcp_client_session: ClientSession) -> None:
+    res = await mcp_client_session.call_tool("ocr", arguments={"src": SAMPLE_IMAGE_FILEPATH, "tables": True})
+    assert not res.is_error
+    page = json.loads(cast(TextContent, res.content[0]).text)
+    assert page["tables"] == [] and page["text"] == ""
 
 
 @pytest.mark.anyio

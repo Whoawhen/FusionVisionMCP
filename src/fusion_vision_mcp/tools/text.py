@@ -17,6 +17,7 @@ from fusion_vision_mcp.images import crop_region, get_images, region_box
 from fusion_vision_mcp.ocr_fusion import fuse_caption_ocr
 from fusion_vision_mcp.params import CustomPrompt, ImagePath, Pages
 from fusion_vision_mcp.protocols import AppContext
+from fusion_vision_mcp.tables import read_tables
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,21 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = True,
+        tables: Annotated[
+            bool,
+            Field(
+                description=(
+                    "Opt-in. Also return the page's tables, but only where two independent readers (img2table, "
+                    "Table Transformer) agree on the same rows x columns. Each page becomes a dict with `text`, "
+                    "`image_size`, `tables` ({bbox, rows, cols, cells: [[text]], cell_boxes, markdown}[], pixels) "
+                    "and `tables_note` (plus detail=true's fields). On a fresh round a returned table was right "
+                    "(shape and 90% of cells exact) 89.8% of the time on rendered screens and PDFs, 5 of 6 times on "
+                    "real images, and none came back on 110 pages without a table. But it found only 12% of real "
+                    "tables, mostly fully ruled ones, never a partly ruled one: an empty `tables` does not mean no "
+                    "table. About 0.3 s a page, plus one more OCR read on a page where a table is returned."
+                )
+            ),
+        ] = False,
         pages: Pages = None,
     ) -> list[Any]:
         """Read the text in an image or PDF verbatim.
@@ -122,7 +138,13 @@ def register(mcp: MCPServer) -> None:
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
             read = ocr_pages(app, images, lfm_read=lfm_read)
-            return read if detail else [page["text"] for page in read]
+            if not tables:
+                return read if detail else [page["text"] for page in read]
+            out = []
+            for image, page in zip(images, read, strict=True):
+                base = page if detail else {"text": page["text"], "image_size": page["image_size"]}
+                out.append({**base, **read_tables(app, image)})
+            return out
 
     @mcp.tool()
     def caption(

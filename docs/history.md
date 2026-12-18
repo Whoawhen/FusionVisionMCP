@@ -241,6 +241,28 @@ call, but documents dipped on both sets (tune 72.5 -> 67.5%, confirm 79.3 -> 77.
 first, sampled tune run failed its loop guard (13 -> 15 looping captions); the greedy re-test's paired sign test
 did not (p = 0.12, then 0.25).
 
+## `ocr(tables=true)`: tables only where two readers agree (2026-12-17)
+
+Specialists and confidence plan, Wave B/D tables (`Future_Ideas/Handoff_And_Specialists_Plan.md`). img2table passed a
+synthetic screen after a waived tilt-correction re-run, then failed real tables on round 43 (R1 26.5%; the user's
+review of 8 shape cards left it at most 35.3%). Table Transformer passed Stage 0 (0.21 s a page, 1.15 GB) but drew
+tables on 19 of 30 negatives, and no threshold fixed that. Round 44 (fresh: 96 rendered tables, 72 synthetic
+negatives, 50 real Commons tables and 40 real negatives labelled blind by Gemini; rules `685eca1`) measured six arms:
+
+| Arm | Rendered right | Real right | Real found | Pages without a table given one |
+| --- | --- | --- | --- | --- |
+| img2table | 90.6% | 50% | 32% | 6 (all IRS forms) |
+| Table Transformer | 79.2% | 50% | 68% | 62 |
+| **Both agree (C)** | **89.8%** | **5 of 6** | **12%** | **0** |
+| Table Transformer + word check | 79.2% | 46% | 56% | 15 |
+| img2table + checked TT | 88.5% | 50% | 72% | 19 |
+
+Confidence marks (D) narrowly failed (high 89.2% vs low 66.2%, gap 23 against 25). The user's review of the 13
+disputed real negatives (2 tables, 8 form boxes, 3 none) changed no pass or fail. Only C passed every bar, and the
+user shipped it as opt-in, kept open as an idea: no arm reads more than half of real tables' rows and columns.
+VisionBench `tables_ship_parity.py`: the in-process port returns the gate's img2table and Table Transformer tables on
+all 258 pages and arm C's tables, with identical cell text (2,681 cells), on the 65 that have one.
+
 ## `query_image` Track 1 fixes (2026-10-31)
 
 Five bug fixes from `Future_Ideas/Query_Image_Improvement_Plan.md`, checked by unit tests rather than a benchmark gate;

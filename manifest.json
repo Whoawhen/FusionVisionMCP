@@ -46,7 +46,7 @@
   "tools": [
     {
       "name": "ocr",
-      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. On pages with text, lines LFM2.5-VL reads that the OCR missed are appended (no box). Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence."
+      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. On pages with text, lines LFM2.5-VL reads that the OCR missed are appended (no box). Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence. tables=true (opt-in) returns tables only where two readers agree: right 89.8% on rendered pages and 5 of 6 on real images, none on table-free pages, but it finds about 1 real table in 8."
     },
     {
       "name": "caption",

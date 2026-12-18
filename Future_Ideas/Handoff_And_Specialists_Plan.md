@@ -298,6 +298,11 @@ table on): the user called 2 tables (r23 ferry timetable, r39 cafeteria menu), 8
 form: still negatives), 3 no table (r37, r43, r46). Dropping r23 and r39 from the negatives (no cell labels, so they
 can't be scored as tables): A 6/110 = 5.5% (G3 bar 5%, still fails), B 60/110, C 0, E 13/110, F 17/110, D low 61/110,
 D high 0. No arm's pass/fail changes; img2table's false tables are all forms.
+**Shipped 2026-12-17 (user's decision): arm C as `ocr(tables=true)`, opt-in** (`tables.py`; parity VisionBench
+`tables_ship_parity.py`, 258/258 pages, 2,681 cells identical). This settles img2table's open path: it ships only as
+half of the agreement. **Kept open as an idea, to circle back to:** real tables' rows and columns (no arm above ~50%),
+partly ruled tables (never found), forms read as tables, and a born-digital PDF text-layer reader (option 3); the
+round 43 print-pack photos (set P) were never taken.
 
 ## 7. Libraries and code-level options (web-reviewed 2026-12-16)
 

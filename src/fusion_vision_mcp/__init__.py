@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
     from fusion_vision_mcp.sam2 import Sam2
     from fusion_vision_mcp.sam3 import Sam3Detector
+    from fusion_vision_mcp.tables import TableTransformer
 
 
 from fusion_vision_mcp.protocols import (
@@ -70,6 +71,7 @@ from fusion_vision_mcp.protocols import (
     InstanceDetector,
     Processor,
     Segmenter,
+    TableFinder,
     VqaProcessor,
 )
 
@@ -138,6 +140,11 @@ async def app_lifespan(
         from fusion_vision_mcp.lfm3_onnx import Lfm3OnnxBoxCounter
 
         return Lfm3OnnxBoxCounter()
+
+    def _make_table_transformer() -> "TableTransformer":
+        from fusion_vision_mcp.tables import TableTransformer
+
+        return TableTransformer()
 
     def _make_sam2() -> "Sam2":
         from fusion_vision_mcp.sam2 import Sam2
@@ -249,6 +256,9 @@ async def app_lifespan(
     # Only count_objects loads it (~5 GB at peak, CPU), and only for a count of 1 or more (C1).
     box_counter = cast(BoxCounter, _lazy(_make_lfm3_onnx, "LFM3-VL ONNX"))
 
+    # Only ocr(tables=true) loads it (~1.2 GB), and only on a page where img2table found a ruled table.
+    table_finder = cast(TableFinder, _lazy(_make_table_transformer, "Table Transformer"))
+
     memory.start_watcher()
     try:
         yield AppContext(
@@ -267,6 +277,7 @@ async def app_lifespan(
             answerer,
             memory,
             box_counter=box_counter,
+            table_finder=table_finder,
         )
     finally:
         memory.stop_watcher()
