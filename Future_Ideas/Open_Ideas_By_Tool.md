@@ -50,6 +50,10 @@ file, "What good means").
     its round 45 numbers here, note that round 45 has already been looked at (H1's gate and the single-arm analysis),
     and gate it on a fresh round. Its "did not work" list (heuristic row splitting, span splitting, unconditional
     snapping, low rescue floors) saves repeating those.
+    **Re-checked and closed as a port (2026-12-18):** VisionBench `tables_trl_equal_score.py` (rules `b45142e`) ran
+    it against the shipped `aggressive_tables` on round 45 with one scorer for both: real tables right 15 vs 15
+    (CI -4 to +4), its own figures reproduced exactly, report cells scored the same as VisionBench's cell rule. No
+    port. Its code is still the place to start if a later retry needs the detection rescue tiers.
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
   remove them. Needs a new idea for telling strays from text. Gated to non-empty pages (OCR-1b, 2026-12-04) they
