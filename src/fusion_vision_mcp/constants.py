@@ -500,6 +500,23 @@ TABLES_NOTE: Final[str] = (
     "12% of real tables, mostly fully ruled ones, and never a partly ruled one: an empty list does not mean there is no "
     "table. Merged cells repeat their text in each position they span."
 )
+#: `ocr(tables="aggressive")` (shipped 2026-12-18 on the user's decision): IBM's Heron layout model
+#: (docling-project/docling-layout-heron, Apache-2.0, RT-DETRv2) finds tables, each `table` detection scoring >=
+#: `HERON_TABLE_THRESHOLD` is structured by Table Transformer's structure model as `tables=true` does. Tables round 45's
+#: arm H1 (VisionBench `tables_round45_gate.py` rules `a6aef58`, fresh): found 63.0% of 46 real tables, 14 of 29 returned
+#: right (48.3%); rendered 85.4% right, all found; a table on 1 of 108 no-table pages. It failed the round's bars (80%
+#: right) and is shipped as a separate, labelled mode. Post-processing floor and revision are the gate's verbatim.
+HERON_MODEL: Final[str] = "docling-project/docling-layout-heron"
+HERON_REVISION: Final[str] = "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+HERON_FLOOR: Final[float] = 0.25
+HERON_TABLE_THRESHOLD: Final[float] = 0.65
+TABLES_AGGRESSIVE_NOTE: Final[str] = (
+    "Aggressive mode: IBM's Heron layout model finds the tables and Table Transformer reads their rows and columns. On "
+    "tables round 45 it found 63% of real tables but only 14 of the 29 it returned (48%) had the right shape and 90% of "
+    "cells exact; on rendered screens and PDFs 85% were right, and it returned a table on 1 of 108 pages without one. "
+    "Treat each table as a guess at the layout: check its cells against the page's OCR text before relying on it. "
+    "Merged cells repeat their text in each position they span."
+)
 TABLES_UNAVAILABLE_NOTE: Final[str] = (
     "Table reading is unavailable: img2table or Table Transformer could not load (install the `ocr-specialist` extra)."
 )
@@ -538,6 +555,7 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "PP-OCRv6": 0.5,
     "ImageQuality": 0.2,
     "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
+    "Heron": 0.9,  # VisionBench `model_memory.py --one Heron`, 2026-12-18: peak commit +0.82 GB
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
@@ -555,6 +573,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Aesthetic": 1.9,
     "Grounding DINO": 0.8,
     "DINOv2": 1.3,
+    "Heron": 0.4,  # 2026-12-18: +0.35 GB after load
 }
 
 #: A call adding less than this over the model's resident size is neither checked nor reserved.

@@ -167,6 +167,17 @@ passed (same prompts, same decisions on cached replies).
   decisions). img2table needs `cv2.ximgproc`, so `opencv-contrib-python==5.0.0.93` is the one `cv2` (the headless
   build is overridden away; same version, so OCR is unchanged). PP-OCRv6 only (EasyOCR engines get a note). Kept open
   as an idea: real tables' rows and columns are the unsolved part. A change is a fresh round.
+- **`tables="aggressive"`** (opt-in, shipped 2026-12-18 on the user's decision; `tables.aggressive_tables`): IBM's
+  Heron layout model (`HeronLayout`, docling-layout-heron at a pinned revision, Apache-2.0) finds tables, and each
+  `table` detection scoring >= 0.65 (`HERON_TABLE_THRESHOLD`) is structured by Table Transformer's structure model
+  alone (`TableTransformer.structure`); no img2table. Tables round 45's arm H1 (VisionBench `tables_round45_gate.py`
+  rules `a6aef58`, fresh): found 63.0% of real tables, 14 of 29 returned right (48.3%), rendered 85.4% right, 1 of 108
+  no-table pages given one. It **failed** that round's 80% bar and the user's ship-if-better rule; it ships as a
+  separate mode the caller asks for when the text looks tabular, its figures stated in `TABLES_AGGRESSIVE_NOTE`. Round
+  45 read cells with the line classifier on; cells read without it are at least as good. Parity
+  `tables_aggressive_ship_parity.py`: 250/250 pages, 126 tables identical, 0.29 s a page. Heron 0.9 GB peak / 0.4
+  resident (`model_memory.py --one Heron`). Its wrapper never calls Table Transformer; `read_tables` joins them.
+  Changing the threshold, Heron's post-processing or the structure step is a fresh round.
 
 ### `caption`
 

@@ -267,6 +267,17 @@ Round 45 (2026-12-18, fresh, rules `a6aef58`) tried IBM's Heron layout model as 
 Table Transformer structure; H2: Hybrid-Clean). It found 61-63% of 46 real tables against the shipped agreement's 13%,
 but only 46-48% of what it returned was right (bar 80%; the user's ship-if-better floor 70%), so the agreement stays.
 
+## `ocr(tables="aggressive")`: Heron finds, Table Transformer reads (2026-12-18)
+
+After round 45 the user proposed letting the caller decide: `ocr` already returns all the text, so a mode that finds
+more tables, honestly labelled, lets the calling model ask for it when the text reads like a table. A post-hoc look at
+round 45's cached outputs (VisionBench `tables_round45_single_arms.py`, seen, decided nothing) ruled out img2table
+alone: rendered 93.8% right, but on real images it found the same 5 right tables as the agreement plus 10 wrong ones.
+Heron's H1 arm was the best measured finder (63.0% of real tables found, 48.3% of returned right, 1 of 108 no-table
+pages given one; H2 tied within noise and is more complex; Table Transformer alone put a table on 51 of 108). The user
+shipped H1 as `tables="aggressive"`, its figures in the note it returns. Parity on all 250 round 45 pages (126 tables)
+identical; 0.29 s a page; Heron 0.9 GB peak.
+
 ## `ocr`'s line classifier is off (2026-12-18)
 
 RapidOCR runs a 180-degree line classifier by default (`Global.use_cls`). Reading table cells for the tables work

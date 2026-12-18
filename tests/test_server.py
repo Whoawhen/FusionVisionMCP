@@ -232,6 +232,24 @@ async def test_ocr_tables_on_a_textless_photo_returns_none(mcp_client_session: C
 
 
 @pytest.mark.anyio
+async def test_ocr_aggressive_tables_reads_the_grid_and_not_the_photo(mcp_client_session: ClientSession) -> None:
+    """`ocr(tables="aggressive")`: Heron finds the grid and Table Transformer reads it 11 x 4; the flower has none."""
+    res = await mcp_client_session.call_tool(
+        "ocr", arguments={"src": TABLE_RULED_GRID_FILEPATH, "tables": "aggressive"}
+    )
+    assert not res.is_error
+    page = json.loads(cast(TextContent, res.content[0]).text)
+    [table] = page["tables"]
+    assert (table["rows"], table["cols"]) == (11, 4)
+    assert table["cells"][0] == ["Category", "Planned", "Actual", "Variance"]
+    assert page["tables_note"].startswith("Aggressive mode")
+    res = await mcp_client_session.call_tool("ocr", arguments={"src": SAMPLE_IMAGE_FILEPATH, "tables": "aggressive"})
+    assert not res.is_error
+    page = json.loads(cast(TextContent, res.content[0]).text)
+    assert page["tables"] == [] and page["text"] == ""
+
+
+@pytest.mark.anyio
 async def test_ocr_url(mcp_client_session: ClientSession, static_file_server: str) -> None:
     res = await mcp_client_session.call_tool(
         "ocr",

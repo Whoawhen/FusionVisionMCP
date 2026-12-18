@@ -58,7 +58,7 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
     from fusion_vision_mcp.sam2 import Sam2
     from fusion_vision_mcp.sam3 import Sam3Detector
-    from fusion_vision_mcp.tables import TableTransformer
+    from fusion_vision_mcp.tables import HeronLayout, TableTransformer
 
 
 from fusion_vision_mcp.protocols import (
@@ -69,6 +69,7 @@ from fusion_vision_mcp.protocols import (
     Captioner,
     CropEmbedder,
     InstanceDetector,
+    LayoutFinder,
     Processor,
     Segmenter,
     TableFinder,
@@ -145,6 +146,11 @@ async def app_lifespan(
         from fusion_vision_mcp.tables import TableTransformer
 
         return TableTransformer()
+
+    def _make_heron() -> "HeronLayout":
+        from fusion_vision_mcp.tables import HeronLayout
+
+        return HeronLayout()
 
     def _make_sam2() -> "Sam2":
         from fusion_vision_mcp.sam2 import Sam2
@@ -258,6 +264,8 @@ async def app_lifespan(
 
     # Only ocr(tables=true) loads it (~1.2 GB), and only on a page where img2table found a ruled table.
     table_finder = cast(TableFinder, _lazy(_make_table_transformer, "Table Transformer"))
+    # Only ocr(tables="aggressive") loads it.
+    layout_finder = cast(LayoutFinder, _lazy(_make_heron, "Heron"))
 
     memory.start_watcher()
     try:
@@ -278,6 +286,7 @@ async def app_lifespan(
             memory,
             box_counter=box_counter,
             table_finder=table_finder,
+            layout_finder=layout_finder,
         )
     finally:
         memory.stop_watcher()

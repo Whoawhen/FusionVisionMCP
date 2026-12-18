@@ -336,6 +336,10 @@ S 87.5%, 0 negatives. Both Heron arms fail B1 and the ship-if-better rule (W2, W
 right (CI [3, 15], [3, 13]): **C0 stays.** Heron finds every rendered style C0 misses (booktabs, zebra, invoices).
 Caveat for a next try: W4 compares S over the tables each arm returns, which favours an arm that returns fewer. Open:
 real tables' structure (detection is no longer the weak part); e.g. a better structure model behind Heron's detection.
+**Shipped 2026-12-18 (user's decision): H1 as `ocr(tables="aggressive")`**, a separate opt-in for when the text looks
+tabular, its round 45 figures in its note (48% right on real tables). img2table alone was ruled out post-hoc
+(`tables_round45_single_arms.py`: same 5 right real tables as C0, +10 wrong). Parity `tables_aggressive_ship_parity.py`
+250/250 pages, 126 tables. A better structure reader behind Heron would lift this mode directly.
 
 **OCR line classifier off (shipped 2026-12-18, user's decision).** A side finding of the tables work: RapidOCR's
 180-degree line classifier turned upright cells over ("1996" -> "9661"). Screen `ocr_cls_screen.py` on seen sets

@@ -6,7 +6,7 @@ should appear to a client.
 """
 
 import logging
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Context, MCPServer
 from pydantic import Field
@@ -71,17 +71,22 @@ def register(mcp: MCPServer) -> None:
             ),
         ] = True,
         tables: Annotated[
-            bool,
+            bool | Literal["aggressive"],
             Field(
                 description=(
-                    "Opt-in. Also return the page's tables, but only where two independent readers (img2table, "
+                    "Opt-in. true: also return the page's tables, but only where two independent readers (img2table, "
                     "Table Transformer) agree on the same rows x columns. Each page becomes a dict with `text`, "
                     "`image_size`, `tables` ({bbox, rows, cols, cells: [[text]], cell_boxes, markdown}[], pixels) "
                     "and `tables_note` (plus detail=true's fields). On a fresh round a returned table was right "
                     "(shape and 90% of cells exact) 89.8% of the time on rendered screens and PDFs, 5 of 6 times on "
                     "real images, and none came back on 110 pages without a table. But it found only 12% of real "
                     "tables, mostly fully ruled ones, never a partly ruled one: an empty `tables` does not mean no "
-                    "table. About 0.3 s a page, plus one more OCR read on a page where a table is returned."
+                    "table. About 0.3 s a page, plus one more OCR read on a page where a table is returned. "
+                    '"aggressive": for when the text reads like a table and true found none. IBM\'s Heron layout '
+                    "model finds the tables and Table Transformer reads their rows and columns: it found 63% of real "
+                    "tables on a fresh round, but only 48% of the ones it returned were right (85% on rendered "
+                    "pages), and it returned a table on 1 of 108 pages without one. Check its cells against the "
+                    "text before relying on them. About 0.3 s a page plus the OCR read."
                 )
             ),
         ] = False,
@@ -143,7 +148,8 @@ def register(mcp: MCPServer) -> None:
             out = []
             for image, page in zip(images, read, strict=True):
                 base = page if detail else {"text": page["text"], "image_size": page["image_size"]}
-                out.append({**base, **read_tables(app, image)})
+                mode = "aggressive" if tables == "aggressive" else "agree"
+                out.append({**base, **read_tables(app, image, mode)})
             return out
 
     @mcp.tool()

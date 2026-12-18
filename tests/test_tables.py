@@ -14,7 +14,13 @@ import pytest
 from PIL import Image
 
 from fusion_vision_mcp import tables
-from fusion_vision_mcp.constants import TABLES_ENGINE_NOTE, TABLES_NOTE, TABLES_UNAVAILABLE_NOTE
+from fusion_vision_mcp.constants import (
+    HERON_TABLE_THRESHOLD,
+    TABLES_AGGRESSIVE_NOTE,
+    TABLES_ENGINE_NOTE,
+    TABLES_NOTE,
+    TABLES_UNAVAILABLE_NOTE,
+)
 
 HERE = Path(__file__).parent
 GRID = HERE / "table_ruled_grid.png"  # tables round 44's s12_grid_basic: 11 rows x 4 columns, fully ruled
@@ -135,3 +141,70 @@ def test_read_tables_keeps_an_agreed_table_and_reads_its_cells() -> None:
     assert (t["rows"], t["cols"]) == (11, 4)
     assert t["cells"][0][0] == "Category"
     assert t["markdown"].startswith("| Category |")
+
+
+class _Layout:
+    def __init__(self, boxes: list[list[float]]) -> None:
+        self.boxes, self.calls = boxes, 0
+
+    def table_boxes(self, image: Image.Image) -> list[list[float]]:
+        self.calls += 1
+        return self.boxes
+
+
+class _Structurer:
+    """Structures the first box it is given as a 2 x 2 table and finds nothing in any other."""
+
+    def __init__(self) -> None:
+        self.seen: list[list[float]] = []
+
+    def structure(self, image: Image.Image, bbox: list[float]) -> dict[str, Any] | None:
+        self.seen.append(bbox)
+        if len(self.seen) > 1:
+            return None
+        x0, y0, x1, y1 = bbox
+        xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+        return {"bbox": bbox, "rows": [[[x0, y0, xm, ym], [xm, y0, x1, ym]], [[x0, ym, xm, y1], [xm, ym, x1, y1]]]}
+
+
+def test_aggressive_structures_each_heron_box_and_skips_img2table(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_img2table(image: Image.Image) -> list[dict[str, Any]]:
+        raise AssertionError("the aggressive mode must not run img2table")
+
+    monkeypatch.setattr(tables, "img2table_tables", no_img2table)
+    words = [{"text": "42", "box": [12, 12, 18, 18]}]
+    engine = SimpleNamespace(sharpened_pass=True, readtext=lambda im: words)
+    structurer = _Structurer()
+    app = SimpleNamespace(
+        table_finder=structurer, layout_finder=_Layout([[10, 10, 50, 50], [60, 60, 90, 90]]), ocr_engine=engine
+    )
+    out = tables.read_tables(app, Image.new("RGB", (100, 100), "white"), "aggressive")
+    assert out["tables_note"] == TABLES_AGGRESSIVE_NOTE
+    [t] = out["tables"]
+    assert (t["rows"], t["cols"]) == (2, 2) and t["cells"][0][0] == "42"
+    assert structurer.seen == [[10, 10, 50, 50], [60, 60, 90, 90]]
+
+
+def test_aggressive_without_heron_or_tables_reads_no_text() -> None:
+    page = Image.new("RGB", (50, 50), "white")
+    engine = _Engine()
+    assert tables.read_tables(
+        SimpleNamespace(table_finder=_Structurer(), layout_finder=None, ocr_engine=engine), page, "aggressive"
+    ) == {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
+    out = tables.read_tables(
+        SimpleNamespace(table_finder=_Structurer(), layout_finder=_Layout([]), ocr_engine=engine), page, "aggressive"
+    )
+    assert out == {"tables": [], "tables_note": TABLES_AGGRESSIVE_NOTE}
+    assert engine.calls == 0
+
+
+def test_heron_keeps_only_confident_tables_in_its_order() -> None:
+    heron = object.__new__(tables.HeronLayout)
+    dets = [
+        {"label": "table", "score": 0.9, "bbox": [0.0, 0.0, 1.0, 1.0]},
+        {"label": "form", "score": 0.95, "bbox": [2.0, 2.0, 3.0, 3.0]},
+        {"label": "table", "score": HERON_TABLE_THRESHOLD, "bbox": [4.0, 4.0, 5.0, 5.0]},
+        {"label": "table", "score": HERON_TABLE_THRESHOLD - 0.01, "bbox": [6.0, 6.0, 7.0, 7.0]},
+    ]
+    heron.detect = lambda page: dets  # type: ignore[method-assign]
+    assert heron.table_boxes(Image.new("RGB", (10, 10))) == [[0.0, 0.0, 1.0, 1.0], [4.0, 4.0, 5.0, 5.0]]

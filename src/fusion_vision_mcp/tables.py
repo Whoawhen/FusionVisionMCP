@@ -18,6 +18,12 @@ Round 44 (`tables_round44_gate.py` rules `685eca1`, result `c499487`, 2026-12-17
 any of 110 no-table pages (the user's review of 13 disputed labels, `35e6099`). But it found only 12% of the real
 tables and no partly ruled one: an empty list is not "no table here". Changing any step means a fresh round.
 
+`tables="aggressive"` (shipped 2026-12-18 on the user's decision, tables round 45's arm H1, rules `a6aef58`): IBM's
+Heron layout model at a pinned revision, detections from 0.25 (`post_process_object_detection`), every `table` scoring
+>= 0.65 structured by the same Table Transformer structure step, in Heron's order (VisionBench `tables_heron.py`
+`Heron.detect` and `arm_h1`, verbatim). Round 45: found 63.0% of real tables, 48.3% of those returned right; rendered
+85.4% right; a table on 1 of 108 no-table pages. It failed the round's 80% bar and ships as a separate, labelled mode.
+
 Torch-free at import: torch, transformers, cv2 and img2table are imported inside the functions that use them.
 """
 
@@ -33,7 +39,12 @@ import numpy as np
 from PIL.Image import Image
 
 from .constants import (
+    HERON_FLOOR,
+    HERON_MODEL,
+    HERON_REVISION,
+    HERON_TABLE_THRESHOLD,
     TABLE_AGREE_IOU,
+    TABLES_AGGRESSIVE_NOTE,
     TABLES_ENGINE_NOTE,
     TABLES_NOTE,
     TABLES_UNAVAILABLE_NOTE,
@@ -125,6 +136,40 @@ class TableTransformer:
                 if tb:
                     out.append(tb)
         return out
+
+    def structure(self, image: Image, bbox: list[float]) -> dict[str, Any] | None:
+        """Rows x columns of the table at `bbox`, by the structure model alone (the aggressive mode's second step)."""
+        return _structure(self._str, image.convert("RGB"), bbox)
+
+
+class HeronLayout:
+    """IBM's Heron layout model (RT-DETRv2, 17 layout classes): the aggressive mode's table finder."""
+
+    def __init__(self) -> None:
+        from transformers import AutoImageProcessor, RTDetrV2ForObjectDetection
+
+        self.proc = AutoImageProcessor.from_pretrained(HERON_MODEL, revision=HERON_REVISION)
+        self.model = RTDetrV2ForObjectDetection.from_pretrained(HERON_MODEL, revision=HERON_REVISION).eval()
+
+    def detect(self, page: Image) -> list[dict[str, Any]]:
+        """Every layout detection >= `HERON_FLOOR` as {label, score, bbox}, in page pixels."""
+        import torch
+
+        inputs = self.proc(images=page, return_tensors="pt")
+        with torch.inference_mode():
+            outputs = self.model(**inputs)
+        res = self.proc.post_process_object_detection(
+            outputs, target_sizes=torch.tensor([page.size[::-1]]), threshold=HERON_FLOOR
+        )[0]
+        return [
+            {"label": self.model.config.id2label[int(lbl)], "score": float(sc), "bbox": [float(v) for v in box]}
+            for sc, lbl, box in zip(res["scores"], res["labels"], res["boxes"], strict=True)
+        ]
+
+    def table_boxes(self, image: Image) -> list[list[float]]:
+        """Boxes of the `table` detections scoring >= `HERON_TABLE_THRESHOLD`, in Heron's order."""
+        page = image.convert("RGB")
+        return [d["bbox"] for d in self.detect(page) if d["label"] == "table" and d["score"] >= HERON_TABLE_THRESHOLD]
 
 
 def _load(repo: str, rev: str) -> Any:
@@ -248,17 +293,37 @@ def table_report(table: dict[str, Any], spans: list[dict[str, Any]]) -> dict[str
     }
 
 
-def read_tables(app: Any, image: Image) -> dict[str, Any]:
-    """`ocr(tables=true)`'s per-page block: `tables` (each `table_report`) and `tables_note`.
+def aggressive_tables(app: Any, image: Image) -> list[dict[str, Any]]:
+    """Heron's tables (>= 0.65), each structured by Table Transformer; a box it finds no rows or columns in is dropped."""
+    out = []
+    for box in app.layout_finder.table_boxes(image):
+        tb = app.table_finder.structure(image, box)
+        if tb:
+            out.append(tb)
+    return out
+
+
+def read_tables(app: Any, image: Image, mode: str = "agree") -> dict[str, Any]:
+    """`ocr(tables=...)`'s per-page block: `tables` (each `table_report`) and `tables_note`.
+
+    `mode` "agree" (`tables=true`) is arm C below; "aggressive" is `aggressive_tables`.
 
     img2table runs first, and Table Transformer only when it found a table (arm C keeps nothing else), so a page
     without a ruled table never loads the model. The cell text comes from one whole-page `ocr_engine.readtext`, the
     call the gate scored, made only when a table is returned.
     """
-    if app.table_finder is None:
+    aggressive = mode == "aggressive"
+    if app.table_finder is None or (aggressive and getattr(app, "layout_finder", None) is None):
         return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
     if not getattr(app.ocr_engine, "sharpened_pass", False):
         return {"tables": [], "tables_note": TABLES_ENGINE_NOTE}
+    if aggressive:
+        try:
+            kept = aggressive_tables(app, image)
+        except (ImportError, OSError):
+            return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
+        spans = app.ocr_engine.readtext(image.convert("RGB")) if kept else []
+        return {"tables": [table_report(t, spans) for t in kept], "tables_note": TABLES_AGGRESSIVE_NOTE}
     try:
         i2t = img2table_tables(image)
         kept = agreed(i2t, app.table_finder.tables(image)) if i2t else []

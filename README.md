@@ -131,6 +131,7 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 |---|---|---|
 | Read the text in an image, screenshot or PDF | "What does this receipt say?" | `ocr` |
 | Get tables out as cells (opt-in, finds few) | "Extract the table from this scan" | `ocr(tables=true)` |
+| Find more tables, about half right (opt-in) | "This text looks like a table; try harder" | `ocr(tables="aggressive")` |
 | Know what an image shows | "Describe this photo" | `caption` |
 | Look closely at one part | "What's in the top-right corner of this screenshot?" | `caption(region=...)` |
 | Ask a specific question | "What colour is the car?" | `query_image` |
@@ -221,6 +222,7 @@ to measure contact.
 | **CLIP + LAION aesthetic head** | `score_aesthetics`, `classify_image`, `caption`'s image-type line |
 | **DINOv2** (Meta) | The AI-defect probe in `query_image(structured_analysis=true)` |
 | **Table Transformer, img2table** | `ocr(tables=true)` |
+| **Heron** (IBM, docling layout model) | `ocr(tables="aggressive")`'s table finder |
 
 Two tools do something no model in the stack does on its own:
 

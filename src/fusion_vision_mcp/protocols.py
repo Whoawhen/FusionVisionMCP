@@ -147,6 +147,18 @@ class TableFinder(Protocol):
         """Each table found as `{bbox, rows: [[cell box]]}`, in the image's pixels."""
         ...
 
+    def structure(self, image: Image, bbox: list[float]) -> dict[str, Any] | None:
+        """Rows x columns of the table at `bbox` as `{bbox, rows: [[cell box]]}`, or None if none are found."""
+        ...
+
+
+class LayoutFinder(Protocol):
+    """Represents a protocol for IBM's Heron layout model, `ocr(tables="aggressive")`'s table finder."""
+
+    def table_boxes(self, image: Image) -> list[list[float]]:
+        """Boxes of the tables it is confident of, `[x1, y1, x2, y2]` in the image's pixels."""
+        ...
+
 
 class InstanceDetector(Protocol):
     """Represents a protocol for open-vocabulary detection that tallies instances."""
@@ -253,3 +265,6 @@ class AppContext:
     # Table Transformer, `ocr(tables=true)`'s second reader (tables round 44, 2026-12-17). None in tests and hand-built
     # contexts, where `tables=true` reports that table reading is unavailable.
     table_finder: TableFinder | None = None
+    # IBM's Heron layout model, `ocr(tables="aggressive")`'s table finder (tables round 45 arm H1, 2026-12-18). None in
+    # tests and hand-built contexts, where the aggressive mode reports that table reading is unavailable.
+    layout_finder: LayoutFinder | None = None
