@@ -82,10 +82,15 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   the answer's first token (Yes/No, the digit) and the mean log-probability over the answer. A code search on
   2026-12-16 found no logprob use anywhere in `src/` or the plans.
 - **Separation screen first.** Quantised q8 decoders can have badly calibrated logits. On r29 and r32, check whether
-  the token confidence separates right from wrong answers. If it does not, stop after the screen and build no
-  calibrator.
-- If it does, combine it with the signals the tools already compute (`kind_reliability`, `count_agreement`, crop check,
-  OCR span confidence, `check_consistency`, `Image type`) in one small logistic calibrator per tool.
+  the token confidence separates right from wrong answers. If it does not, drop token confidence as an input, but
+  the calibrator still goes ahead on the signals below (the user's 95% decision, 2026-12-17, does not depend on it).
+- Combine the signals the tools already compute (`kind_reliability`, `count_agreement`, crop check, OCR span confidence,
+  `check_consistency`, `verify_presence`, `verify_objects`, `Image type`, and token confidence if it separates) in one
+  small logistic calibrator per tool, or a plain rule where one signal is enough (`classify_image` probability >= 0.5
+  is already right 197 of 198 times).
+- **Tools in scope:** the "Evidence to weigh" row of the README: `query_image`, `count_objects`, `detect_objects`' top
+  box, caption prose objects, and presence answers. Where only one cached round exists for a tool (presence: round 39;
+  `verify_objects`: coco_chair3), the screen runs on it and a fresh round is the test set.
 - **Fit and test on different sets, fixed before the run.** The calibrator is fitted on older seen rounds and tested
   only on sets it never saw during fitting: for `query_image` fit on r29 and test on r32, for counts fit on r26/r27 and
   test on r33/r35, for `ocr` fit on its earlier rounds and test on r22. The pairing is written into the screen's
@@ -94,14 +99,19 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   time.
 
 ### X2. Reporting confidence (code only; Wave C) — no image hand-off
-- Each answer gets `confidence` (the calibrated probability it is right) and a plain `low_confidence: true` below a
-  threshold fixed before the run. **No crop, no `look_here`, no `escalate` to another model** (the user's decision,
-  2026-12-16). Boxes and text the tool already returns stay as they are.
+- Each answer gets `confidence` (the calibrated probability it is right) and a plain `status: "confident"` or
+  `"uncertain"`, cut at a threshold fixed before the run. An answer marked `confident` moves to the README's
+  "Reliable" row; `uncertain` tells the caller to check another way. **No crop, no `look_here`, no `escalate` to
+  another model** (the user's decision, 2026-12-16). Boxes and text the tool already returns stay as they are.
 - **Scoreboard measure:** how well confidence separates right from wrong on the test sets: accuracy of the answers
   above the threshold, accuracy below it, and the share below. The model `count_agreement` already follows (exact
   86-88% when the counts agree, 30-45% when they don't).
-- **Screen bar (fix it before the run):** on each test set, answers above the threshold are right at least 10 points
-  more often than the set as a whole, with at most 25% of answers below it. Confirm on a fresh round, the user's call.
+- **Bar (the user's decision, 2026-12-17): `confident` answers are right at least 95% of the time on the test set,
+  and the lower end of that figure's 95% confidence interval is at least 90%** (so a small lucky sample cannot pass).
+  One tier only; no 99% tier. Coverage (the share of answers marked `confident`) is reported per tool and per question
+  kind but is not a pass/fail condition: a tool confident on 20% of answers passes if those 20% hold. A tool with no
+  threshold reaching the bar ships no `confident` status and stays "Evidence to weigh". Replaces the earlier
+  "10 points above the set, at most 25% below" bar. Confirm on a fresh round, the user's call.
 
 ### X3. Standing model intake
 - **Stage 0 harness:** one VisionBench script that runs any candidate through CPU speed, peak memory, answer format and
@@ -362,6 +372,11 @@ in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement
   former D1 (routed accuracy on the scoreboard) and D2 (hand-off target) are dropped with it.
 - **Specialists before confidence work** (the reorder in section 8), and the plan's other revisions: X1's fixed
   fit/test pairs, negative controls first for segment-and-count, Wave A described as model runs on existing images.
+
+**User's decisions (2026-12-17):**
+- **Dependability bar for X1/X2: 95%**, one tier (section 4, X2). Asked whether `query_image` should become yes/no
+  only: no. Rephrasing open questions as yes/no already failed (+3.6, Plan 3), and yes/no is where the false "present"
+  bias is worst (42% on C4); selective answering at a fixed bar is the route to dependable answers instead.
 
 **Answered (the user, 2026-12-16):**
 - **D1. Scoreboard:** yes, a confidence-separation column (accuracy above vs below the threshold) beside raw par for
