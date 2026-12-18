@@ -232,6 +232,17 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
 | 5 | Depth | MiDaS/DPT (Intel, MIT) | Needs a labelled set; after 1-4 |
 | 6 | Handwriting | TrOCR-handwritten (Microsoft) | Blocked until handwriting test images exist |
 
+**DePlot Stage 0 (2026-12-17): ADVANCE.** VisionBench `deplot_stage0.py` (rules `9214e11`, harness fix `339847d` before
+any result; result `2e5d725`): google/deplot @6e76d62, fp32 CPU, greedy. 60 matplotlib charts with known data (seed
+45). Loads cleanly under transformers 5.19 (no missing keys), 1.5 s; median 5.7 s a chart (p90 10.3), peak 1.73 GB.
+Values right (within 5% of the chart's largest value) 91.8%, charts fully right 76.7% (bars: 80 / 60). Bar, horizontal
+bar, grouped bar and line 100% / 100%; stacked 92.9% / 60%; **pie 27.7% / 0 of 10**. Part of the pie zero is the fixed
+parser: DePlot writes pies without a header row, so one slice is lost; header-free, 3 of 5 labelled pies are fully
+right, and all 5 legend-only pies stay wrong (it cannot match colours to a legend). Labelled 94.9% / 83.3%, unlabelled
+88.7% / 70.0%. On 20 pages without a chart it wrote a numeric table on 18 and took 50-100 s on table screens, so a
+shipped tool must be asked only about charts (a `chart_to_table` tool the caller points at a chart, or CLIP's image
+type). Next, the user's call: a fresh round of real charts (Gemini-proposed and labelled) to confirm, per D3.
+
 
 **img2table result (2026-12-16): screen failed, then passed on a waived re-run.** VisionBench `wave_b_img2table_screen.py` (rules `7125516`): 48
 rendered fully ruled tables (known cells) in 4 variants, cells filled from the shipped PP-OCRv6 spans. Clean and JPEG
