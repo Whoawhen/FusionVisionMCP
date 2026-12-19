@@ -4,6 +4,13 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 ## Live
 
+**Approved: [Improvement_Plan_2026-12-18.md](Improvement_Plan_2026-12-18.md)** (2026-12-18; the scoreboard review after
+Handoff_And_Specialists: finish Wave C confidence on counts and detection, a profile-first latency track, the
+real-world tables circle-back as a structure-reconstruction track, the already-sized new capabilities, and standing
+model intake. Reviewed the same day (fit/test pairings fixed, repeats of shipped speed work removed, a seen-data
+go/no-go before any new table round, model labels per step); the user's six decisions recorded in its section 12;
+nothing run yet.)
+
 **Proposed: [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md)** (2026-12-16; the accuracy plan after
 Lagging_Tools, merged with a second full-record review and revised on the user's review: specialists first, confidence
 values but no image hand-off; decisions answered, nothing run yet).
@@ -16,6 +23,7 @@ The code-only [Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md) is do
 
 | File | What it is |
 | --- | --- |
+| [Improvement_Plan_2026-12-18.md](Improvement_Plan_2026-12-18.md) | 2026-12-18 review: the scoreboard after phase-11 run #5, confidence rollout (Track C), latency profiling (Track S), real-table structure (Track T), new capabilities (Track N), standing model intake (Track M) |
 | [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) | 2026-12-16 review: what worked and failed, specialist models for charts, tables and diff, standing model intake, measurement fixes, per-answer confidence (no image hand-off), and a library review |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
 | [frontier_capability_gaps.md](frontier_capability_gaps.md) | The scoreboard against frontier models (a living reference, not a plan) |
