@@ -139,6 +139,7 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Choose between options you can list | "Is this a cat, a fox or a dog?" | `classify_image` |
 | Find where something is | "Where is the logo?" | `detect_objects` |
 | Count things | "How many people are in this picture?" | `count_objects` |
+| Get an object's exact outline | "Give me the dog's outline as a mask" | `detect_objects(masks=true)` |
 | Know whether two things touch or one is inside another | "Is the cup touching the laptop?" | `spatial_relations` |
 | Rate or compare photo quality | "Which of these two edits looks better?" | `score_aesthetics` |
 | Measure how a shot is framed | "Is the subject on a rule-of-thirds line?" | `measure_framing` |
@@ -161,7 +162,7 @@ a small model's opinion, and each tool's description (which your assistant reads
 | | Outputs |
 |---|---|
 | **Reliable** | `ocr`'s text and `caption`'s `Visible text` line; `spatial_relations`' contact and containment; `classify_image` at probability 0.5 or more; `measure_framing`'s placement and size |
-| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right; `status: confident` answers, 21% of 916 unseen questions, were right 95.4%); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `score_aesthetics` rankings |
+| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right; `status: confident` answers, 21% of 916 unseen questions, were right 95.4%); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `masks=true` outlines (0.80-0.81 overlap with COCO's); `score_aesthetics` rankings |
 | **Don't rely on it alone** | Whether something is present at all, from any one tool (21-42% false "yes" on absent objects; `verify_presence=true` narrows this but doesn't prove it); a *missing* line of blurred or tiny text; handwriting; absolute aesthetic verdicts |
 
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on
@@ -216,7 +217,7 @@ to measure contact.
 | **EasyOCR** | Non-English `ocr`, and the AI-image gibberish check |
 | **SAM 3** (Meta) | `detect_objects`, crowd ranges and presence checks |
 | **Grounding DINO** (IDEA-Research) | `count_objects` on photos, `spatial_relations` |
-| **SAM2** (Meta) | Masks for `spatial_relations` |
+| **SAM2** (Meta) | Masks for `spatial_relations`, and every `masks=true` |
 | **Florence-2** (Microsoft) | `dense_region_caption`, counting on flat images, `process`, and fallbacks |
 | **Moondream2** | `measure_framing`'s subject naming |
 | **CLIP + LAION aesthetic head** | `score_aesthetics`, `classify_image`, `caption`'s image-type line |

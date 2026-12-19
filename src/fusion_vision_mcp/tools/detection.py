@@ -16,6 +16,7 @@ from fusion_vision_mcp.analysis import (
     _separability,
     add_box_trust,
     add_image_geometry,
+    add_masks,
     count_report,
     dense_regions,
     locate_related,
@@ -29,6 +30,7 @@ from fusion_vision_mcp.constants import (
 )
 from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import get_images, page_scope
+from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.params import ImagePath, ObjectName, Pages
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.routing import choose_count_backend
@@ -55,7 +57,7 @@ def _detect_names(object_name: str, object_names: list[str] | None) -> list[str]
 
 
 #: `detect_objects`' index-aligned per-box fields, cut together by `max_boxes`.
-_PER_BOX_FIELDS: Final = ("bboxes", "bboxes_norm", "points", "labels", "scores", "trust")
+_PER_BOX_FIELDS: Final = ("bboxes", "bboxes_norm", "points", "labels", "scores", "trust", "masks")
 
 
 def _cap_boxes(result: dict[str, Any], max_boxes: int) -> None:
@@ -72,7 +74,12 @@ def _cap_boxes(result: dict[str, Any], max_boxes: int) -> None:
 
 
 def _detect_one(
-    app: AppContext, images: list[Any], object_name: str, return_annotated: bool, max_boxes: int | None = None
+    app: AppContext,
+    images: list[Any],
+    object_name: str,
+    return_annotated: bool,
+    max_boxes: int | None = None,
+    masks: bool = False,
 ) -> list[dict[str, Any]]:
     """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, `max_boxes`, annotation."""
     results = execute_detection(
@@ -87,6 +94,8 @@ def _detect_one(
     for image, result in zip(images, results, strict=True):
         add_box_trust(result)
         add_image_geometry(image, result)
+        if masks:
+            add_masks(app, image, result)
         if max_boxes is not None:
             _cap_boxes(result, max_boxes)
     if return_annotated:
@@ -141,6 +150,17 @@ def register(mcp: MCPServer) -> None:
                 ),
             ),
         ] = None,
+        masks: Annotated[
+            bool,
+            Field(
+                description=(
+                    "If true, each result also carries `masks`: a SAM2 segmentation mask for each box, "
+                    "index-aligned with `bboxes`, as COCO RLE ({size: [height, width], counts}; decode with "
+                    "pycocotools.mask.decode), and `mask_format`. On 281 COCO photos the first box's mask overlapped "
+                    "COCO's outline at 0.81 IoU (the box itself 0.61). About 0.9 s more per image."
+                )
+            ),
+        ] = False,
         pages: Pages = None,
     ) -> list[dict[str, Any]] | dict[str, Any]:
         """Locate a named object in an image, as scored bounding boxes and center points.
@@ -217,10 +237,10 @@ def register(mcp: MCPServer) -> None:
         names = _detect_names(object_name, object_names)
         with get_images(src, pages) as images:
             if object_names is None:
-                return _detect_one(app, images, names[0], return_annotated, max_boxes)
+                return _detect_one(app, images, names[0], return_annotated, max_boxes, masks)
             # One name at a time over the same image list a single-name call gets, so each value is that call's
             # result; SAM 3's encode cache (the last image's pixels) makes names after the first cheap on one image.
-            return {name: _detect_one(app, images, name, return_annotated, max_boxes) for name in names}
+            return {name: _detect_one(app, images, name, return_annotated, max_boxes, masks) for name in names}
 
     @mcp.tool()
     def dense_region_caption(ctx: Context[AppContext], src: ImagePath, pages: Pages = None) -> list[dict[str, Any]]:
@@ -617,6 +637,16 @@ def register(mcp: MCPServer) -> None:
             list[str],
             Field(description="Names of the objects to locate and compare, e.g. ['hand', 'sword', 'shield']."),
         ],
+        masks: Annotated[
+            bool,
+            Field(
+                description=(
+                    "If true, each object also carries `mask`: the SAM2 mask its measurements were made from, as "
+                    "COCO RLE ({size: [height, width], counts}; decode with pycocotools.mask.decode), and the "
+                    "result names `mask_format`. 0.80 IoU against COCO's outlines on 281 photos. No extra model call."
+                )
+            ),
+        ] = False,
         pages: Pages = None,
     ) -> dict[str, Any]:
         """Measure how named objects in an image sit relative to one another.
@@ -693,21 +723,24 @@ def register(mcp: MCPServer) -> None:
                     **page_scope(image, "assessed_"),
                 }
 
-            masks = app.segmenter.segment(image, [cast(list[int], obj["box"]) for obj in located])
-            for obj, mask in zip(located, masks, strict=True):
+            segments = app.segmenter.segment(image, [cast(list[int], obj["box"]) for obj in located])
+            for obj, mask in zip(located, segments, strict=True):
                 obj.update(geometry.describe(mask))
+                if masks:
+                    obj["mask"] = rle_encode(mask)
 
             diagonal = math.hypot(image.width, image.height)
             relations = [
                 {"a": located[i]["id"], "b": located[j]["id"], **_with_diagonal_shares(rel, diagonal)}
-                for i in range(len(masks))
-                for j in range(i + 1, len(masks))
-                for rel in (geometry.relation(masks[i], masks[j]),)
+                for i in range(len(segments))
+                for j in range(i + 1, len(segments))
+                for rel in (geometry.relation(segments[i], segments[j]),)
             ]
 
             return {
                 "image_size": [image.width, image.height],
                 "mask_resolution": MASK_DECODE_RESOLUTION,
+                **({"mask_format": MASK_FORMAT} if masks else {}),
                 "objects": located,
                 "relations": relations,
                 **missing,

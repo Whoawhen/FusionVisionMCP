@@ -43,6 +43,8 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   that may move a count by one step on photos, or veto a flat-image count).
 - `critique_composition`: `background: {busy, reliability}` (`check_background`) and a named
   `subject`.
+- `detect_objects` and `spatial_relations`: `masks=true` returns each box's or object's SAM2 mask as COCO RLE
+  (0.81 / 0.80 IoU against COCO's outlines on 281 photos, where the box itself scores 0.61 / 0.60).
 - `--transport streamable-http`: one server several MCP clients share by URL.
 - `--memory-reserve GB` and `--memory-budget GB`.
 

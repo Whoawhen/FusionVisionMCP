@@ -51,6 +51,9 @@ def test_max_boxes_cuts_every_per_box_field_together(tool: Any) -> None:
     [full] = tool(object_name="apple")
     [out] = tool(object_name="apple", max_boxes=3)
     for key in detection._PER_BOX_FIELDS:
+        if key == "masks":  # only with masks=true (tests/test_masks.py)
+            assert key not in out and key not in full
+            continue
         assert out[key] == full[key][:3], key
     assert out["trust"] == ["top", "candidate", "candidate"]
     assert out["total_candidates"] == 6 and out["boxes_truncated"] is True

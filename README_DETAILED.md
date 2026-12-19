@@ -305,6 +305,10 @@ transformers 5, which Moondream2 supports only from its commit `5d6c926` (same w
 - **max_boxes** (since 2026-12-07): keep only the first N boxes (best first) in every per-box field, and add
   `total_candidates` (the boxes there were: candidates, not an object count) and `boxes_truncated`. For crowded
   scenes, where SAM 3 can return over 100 candidates; default every box.
+- **masks** (since 2026-12-19): add `masks`, a SAM2 segmentation mask for each box (prompted with the box),
+  index-aligned with `bboxes`, as COCO RLE (`{size: [height, width], counts}`; `pycocotools.mask.decode` reads it), and
+  `mask_format: "coco_rle"`. On 281 COCO photos the first box's mask overlapped COCO's outline at 0.81 IoU, against 0.61
+  for the box filled in; small objects 0.71, large 0.82. About 0.9 s more per image. `max_boxes` cuts the masks too.
 
 > **Box count ≠ object count** on an ambiguous class name. Tested live on `wing`: a griffin with
 > one wing missing still returned 3 overlapping boxes (a whole-body box plus two sub-part boxes,
@@ -745,6 +749,8 @@ verdicts — the caller decides what the numbers mean for the scene at hand.
 
 - **src**: A file path or URL to the image file that needs to be processed.
 - **objects**: Names of the objects to locate and compare, e.g. `["hand", "sword", "shield"]`.
+- **masks** (since 2026-12-19): add each object's `mask`, the SAM2 mask its measurements were made from, as COCO RLE,
+  and `mask_format`. 0.80 IoU against COCO's outlines on 281 photos (the box filled in: 0.60). No extra model call.
 
 > **v0.8.0-dev: a maximally vague name is guarded the same way `detect_objects`/`count_objects` are.**
 > A name like `"object"` or `"thing"` with nothing distinctive to point to can come back as one box

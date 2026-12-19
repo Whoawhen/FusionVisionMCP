@@ -1147,6 +1147,47 @@ async def test_spatial_relations_measures_containment(mcp_client_session: Client
 
 
 @pytest.mark.anyio
+async def test_spatial_relations_masks_are_the_measured_masks(mcp_client_session: ClientSession) -> None:
+    """Track N 1a: `masks=true` adds each object's SAM2 mask as COCO RLE; the inner circle's mask lies inside the
+    outer's, as the measurement says."""
+    from fusion_vision_mcp.masks import rle_decode
+
+    res = await mcp_client_session.call_tool(
+        "spatial_relations",
+        arguments={"src": SPATIAL_CONTAINMENT_FILEPATH, "objects": ["yellow circle", "purple circle"], "masks": True},
+    )
+    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+
+    assert not res.is_error and data["mask_format"] == "coco_rle"
+    a, b = (rle_decode(o["mask"]) for o in data["objects"])
+    assert list(a.shape) == [data["image_size"][1], data["image_size"][0]]
+    assert a.sum() == data["objects"][0]["area"] and b.sum() == data["objects"][1]["area"]
+    inner, outer = (b, a) if a.sum() > b.sum() else (a, b)
+    assert (inner & outer).sum() / inner.sum() > 0.9
+
+
+@pytest.mark.anyio
+async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientSession) -> None:
+    """Track N 1a: a SAM2 mask per box, index-aligned, each mostly inside its box; boxes unchanged."""
+    from fusion_vision_mcp.masks import rle_decode
+
+    args = {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "flower"}
+    plain = await mcp_client_session.call_tool("detect_objects", arguments=args)
+    res = await mcp_client_session.call_tool("detect_objects", arguments={**args, "masks": True})
+    base = json.loads("\n".join(cast(TextContent, c).text for c in plain.content))
+    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+
+    assert not res.is_error and data["detector"] == "sam3" and data["bboxes"]
+    assert data["bboxes"] == base["bboxes"] and data["scores"] == base["scores"]
+    assert data["mask_format"] == "coco_rle" and len(data["masks"]) == len(data["bboxes"])
+    for rle, (x1, y1, x2, y2) in zip(data["masks"], data["bboxes"], strict=True):
+        m = rle_decode(rle)
+        assert list(m.shape) == [data["image_size"][1], data["image_size"][0]] and m.sum() > 0
+        inside = m[max(0, int(y1) - 2) : int(y2) + 3, max(0, int(x1) - 2) : int(x2) + 3].sum()
+        assert inside / m.sum() > 0.9
+
+
+@pytest.mark.anyio
 async def test_spatial_relations_generic_noun_on_blank_canvas_finds_nothing(
     mcp_client_session: ClientSession,
 ) -> None:

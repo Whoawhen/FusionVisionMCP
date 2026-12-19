@@ -268,6 +268,11 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
      Output_And_Ingestion conventions). Gate: mask IoU against COCO's own masks on the existing COCO fixtures, reported
      per detector, with SAM 3's masks and SAM2's masks scored separately; a negative control (an absent name) returns
      no mask. No new model.
+     **Result (2026-12-19): shipped with SAM2 for both, M5 waived.** VisionBench `masks_export_gate.py` (rules
+     `c2df303`, result `7f9fbc9`, 281 COCO photos): mask quality passed (top box: SAM 3's own 0.822, SAM2 0.808, box
+     filled 0.609; spatial SAM2 0.803 vs 0.599), but M5 failed (88.4% of masks >= 90% inside their box, bar 95%): SAM 3's
+     masks on candidate boxes spilled out (84%), SAM2's did not (98%; spatial 99.6%). The user chose SAM2 masks for
+     `detect_objects` too.
    - **1b. Prompted segmentation and cutouts:** box- and point-prompt segmentation on SAM2 with no text label; RGBA
      cutouts refined with `pymatting` (MIT) from an eroded/dilated trimap. Gate: edge quality against a matting set
      with true alpha (licence-check first, e.g. a public alpha-matting benchmark), vs the raw mask.

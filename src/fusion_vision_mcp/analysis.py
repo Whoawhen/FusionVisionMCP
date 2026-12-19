@@ -103,6 +103,7 @@ from fusion_vision_mcp.constants import (
 from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import crop_region
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
+from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
 from fusion_vision_mcp.textmatch import repair_replacement_chars
 
@@ -2226,6 +2227,22 @@ def _norm_boxes(boxes: Sequence[Sequence[float]], width: int, height: int) -> li
         return min(1000, max(0, round(float(v) * 1000 / size))) if size else 0
 
     return [[scale(x1, width), scale(y1, height), scale(x2, width), scale(y2, height)] for x1, y1, x2, y2 in boxes]
+
+
+def add_masks(app: AppContext, image: Image, result: dict[str, Any]) -> None:
+    """`detect_objects(masks=true)`: a SAM2 mask for each box (prompted with the box as int pixels, as
+    `spatial_relations` does), as COCO RLE in `masks`, index-aligned with `bboxes`, plus `mask_format`. Additive: no
+    existing key changes. Track N 1a (VisionBench `masks_export_gate.py`): SAM2 over SAM 3's own masks on the user's
+    decision (2026-12-19), since SAM 3's masks on candidate boxes spilled outside their box (84% inside vs SAM2's 98%)
+    for 0.014 more IoU."""
+    boxes = result.get("bboxes") or []
+    result["mask_format"] = MASK_FORMAT
+    if not boxes:
+        result["masks"] = []
+        return
+    with image.convert("RGB") as rgb:
+        segments = app.segmenter.segment(rgb, [[int(v) for v in b] for b in boxes])
+    result["masks"] = [rle_encode(m) for m in segments]
 
 
 def add_image_geometry(image: Image, result: dict[str, Any]) -> None:

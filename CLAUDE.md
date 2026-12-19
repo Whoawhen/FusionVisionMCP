@@ -448,6 +448,19 @@ here and reverted the same day (it matched the wrong instance and its masks stop
 statistics over a mask (overlap fractions, distance transforms, band centroids) to skeleton-based ones, which
 inverted on real photos, and validate every new metric against a negative control as well as a positive one.
 
+### Mask export (`masks=true` on `detect_objects` and `spatial_relations`)
+
+Track N 1a, shipped 2026-12-19 on the user's decision (`masks.py`, `analysis.add_masks`). Both return **SAM2** masks as
+COCO compressed RLE (`masks.rle_encode`, VisionBench `masks_export_gate.py`'s verbatim, byte-identical to pycocotools on
+300 random masks; `tests/test_masks.py` pins its strings): `detect_objects` prompts SAM2 with each returned box as int
+pixels (the RGB image), `spatial_relations` returns the mask it measured. Gate (rules `c2df303`, result `7f9fbc9`, 281
+COCO photos): top-box IoU SAM2 0.808 / SAM 3's own 0.822 / box filled 0.609; spatial 0.803 / 0.599; M5 (masks >= 90%
+inside their box, pooled) **failed at 88.4%** because SAM 3's own masks on candidate boxes spilled out (84% inside vs
+SAM2's 98%, spatial 99.6%): the user waived M5 and chose SAM2 for both. Not measured on flat images or on fallback
+detectors' boxes (masks are still returned there). Default output is unchanged; `max_boxes` cuts `masks` with the other
+per-box fields. Parity: `masks_ship_parity.py`. Changing the prompt boxes, the mask source or the encoder means re-running
+the gate.
+
 ### `query_image(structured_analysis=true)` and the defect probe
 
 - The anomaly signal is a learned probe (`defect_probe.py`, `data/defect_probe.json`) on Grounding DINO `hand` and
