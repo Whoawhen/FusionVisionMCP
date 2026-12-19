@@ -119,6 +119,14 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   `d0d988f`, result `08a5cc7`, 916 unseen questions re-asked through shipped code): **PASS**, 194 confident (21.2%) right
   95.4%, Wilson 91.4 to 97.5; the rest 79.4%; AUROC 0.744. Colour, text and yes/no hold almost all confident answers;
   count, object and position almost never reach the cut. `status` switched on by the user's decision.
+- **`count_objects` calibrator (2026-12-19): FAIL, no confident tier** (VisionBench `x1_count_calibrator.py`, rules
+  `f8c1efa`, result `18ad856`). The shipped pipeline was re-run on 1,355 counts. A logistic model was fitted on rounds
+  26, 27 and 26b flat (824), over 14 count signals (zero, count_basis, agreement, top score, possibly_more, crowd,
+  crop check). It ranks (test AUROC 0.762), but on the fit half no cut reached 96% exact over 100 or more counts, so
+  nothing was scored as confident. On the test sets (round 33 photos and round 35 flat, 531 counts, 72.1% exact), the
+  0.9-1.0 bin held 105 counts at 92.4% exact. `count_agreement` agreeing alone is 81.6% exact on 358. `count_objects`
+  stays "Evidence to weigh", with its existing `count_agreement` and `count_reliability`. Whether to ship the
+  probability alone, with no status, is the user's call.
 
 ### X2. Reporting confidence (code only; Wave C) — no image hand-off
 - Each answer gets `confidence` (the calibrated probability it is right) and a plain `status: "confident"` or
