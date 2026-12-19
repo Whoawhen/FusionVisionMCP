@@ -291,7 +291,11 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    unchanged pairs (crop worst at 36.5%; flat images 26.5%, photos 9.1%) and found 44-87% of edits; the pixel diff on the
    same pairs flagged 32-100%. Re-saves move a few patches as far as real edits do (median largest distance 0.79 vs
    0.84), the artifact-token behaviour of DINOv2 without registers. A retry would be a new screen, e.g.
-   `dinov2-with-registers`; not started.
+   `dinov2-with-registers`. **Registers arm (same day, user's go): FAIL too** (`diff_dinov2reg_screen.py`, rules
+   `a7cc422`, result `6fc7149`): closest arm 8-33% false alarms (crop 33%, flat images 25%), found 40-77%; registers
+   lowered negatives' largest patch distance (0.79 -> 0.71) but positives' as well (0.84 -> 0.80). Deep whole-image
+   patch features at a fixed grid do not separate re-saves, crops and re-samples from small edits here. Two feature
+   models failed the same way: a further diff attempt needs a different kind of method, not a third backbone.
 3. **Anatomy tool Stage 0** (the user's 2026-12-14 idea): whole-body MediaPipe pose — not hand crops, which landmarked
    only 17% of crops — on round 10's user-graded images, scored against the shipped defect probe. Defect-probe
    sensitivity (41.7%) may lift as a side effect; no probe retraining without a fresh set. MediaPipe sits in `.venv`
