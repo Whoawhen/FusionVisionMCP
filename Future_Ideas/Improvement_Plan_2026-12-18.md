@@ -286,6 +286,12 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    slight crop and brightness**, the failure that killed the pixel diff. Bar fixed before the run: changed-region
    recall and a false-change rate on the negative pairs (proposed <= 5%). Synthetic edits are fine for a screen; a
    real-edit set is the confirm.
+   **Result (2026-12-19): FAIL.** VisionBench `diff_dinov2_screen.py` (rules `f9932f4`, result `2fd4501`; 120 new
+   bases, 1,320 pairs): no arm met 5% false alarms on tune. The closest (distance > 0.60, 4+ patches) flagged 8-37% of
+   unchanged pairs (crop worst at 36.5%; flat images 26.5%, photos 9.1%) and found 44-87% of edits; the pixel diff on the
+   same pairs flagged 32-100%. Re-saves move a few patches as far as real edits do (median largest distance 0.79 vs
+   0.84), the artifact-token behaviour of DINOv2 without registers. A retry would be a new screen, e.g.
+   `dinov2-with-registers`; not started.
 3. **Anatomy tool Stage 0** (the user's 2026-12-14 idea): whole-body MediaPipe pose — not hand crops, which landmarked
    only 17% of crops — on round 10's user-graded images, scored against the shipped defect probe. Defect-probe
    sensitivity (41.7%) may lift as a side effect; no probe retraining without a fresh set. MediaPipe sits in `.venv`
