@@ -209,6 +209,11 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
    below the 0.75 floor), as coordinates only, no crop: a stated "text here was not read", which is confidence
    information about the reading. *Check in `ocr_pages` whether those boxes survive to the output today.* Sonnet's 15
    extra finds were small, real text, the kind these boxes would mark.
+   **Result (2026-12-19): FAIL.** VisionBench `ocr_unread_degraded.py` (rules `53ff05a`, result `9f86044`; 1,378
+   pages): the boxes are dropped today, and kept they would not help. Of 1,798 key phrases the shipped reading misses,
+   an unread region (a span under 0.75, not inside a returned box) located 6.4% (shuffled control 1.8%; bar 25% and
+   +15 points); text-free images got one 6.0% of the time (bar 10%, passed). Missed text is mostly never detected,
+   not detected and dropped. Not shipped.
 2. **Stage 0 for new readers** (both also serve the standing requirement to replace PP-OCRv6 under the no-Chinese rule):
    - **winocr** (PyPI): a wrapper over `Windows.Media.Ocr`. Nothing to download, runs locally inside Windows, never
      tried here. The cheapest Stage 0 in the plan; Windows-only, which fits this server's target.
@@ -229,6 +234,10 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
   recognition confidence is low on a band that was detected, return `degraded_text: true` (no crop).
   Score the flag on the existing blur pool and its ladders (blur at graded strengths). That replaces the
   Laplacian flag, which failed with 36% false "sharp".
+  **Result (2026-12-19): FAIL**, same script: no flag passed on the tune half (sharp pages flagged <= 10%, blurred >= 50%):
+  low unread share 5.2 / 12.8, low mean confidence 3.9 / 10.2, sharpened pass added a line 57.8 / 60.4, either 59.1 /
+  66.3, logistic over 7 signals 7.3 / 46.5. Nothing scored on confirm; not shipped. The sharpened pass adds lines on
+  sharp pages as often as on blurred ones, so disagreement between the readings is not a blur signal.
 - No more restorers (closed after Restormer).
 
 ### `caption` (≈ −4, low priority)
