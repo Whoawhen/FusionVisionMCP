@@ -4,8 +4,8 @@ VisionBench `x1_vqa_calibrator_v2.py` (2026-12-18): fitted on the 1,834 graded a
 the answer's token probabilities (mean log-prob, first-token probability, smallest token probability, length), the
 question kind, whether the prompt carried the OCR reading or the absent hint, and a "there is none" answer. Out of
 fold the probabilities track the truth (0.9-1.0: right 94.9%; 0.8-0.9: 85.5%). The `confident` cut (0.933 there) is
-fixed but **not yet confirmed on a fresh round**, so `status` is not reported until `confirmed` is true in the data
-file (the user's decision, 2026-12-18). v1 used CLIP's image type as well; it added 11% time and no ranking, so it was
+**confirmed on round 34** (`x1_vqa_confirm_r34.py`, 916 unseen questions: 21.2% confident, right 95.4%, Wilson 91.4
+to 97.5; the rest 79.4%), so `status` is reported (`confirmed` true in the data file, the user's decision, 2026-12-18). v1 used CLIP's image type as well; it added 11% time and no ranking, so it was
 dropped. The weights are `data/vqa_calibrator.json`; `tests/test_vqa_confidence.py` replays 40 of its probabilities.
 Pure Python, safe on the eager (torch-free) import path. Changing a feature, the weights or the cut needs a fresh round.
 """
@@ -77,6 +77,7 @@ def answer_confidence(question_text: str, prompt: str, answer: str, probs: list[
     out["basis"] = (
         "The calibrated chance this answer is right, from the model's token probabilities, the question's kind and the "
         f"prompt's route, fitted on {cal['fit']['n']} graded answers: answers given 0.9 or more were right about 95% "
-        "of the time, 0.8 to 0.9 about 85%. Not yet confirmed on a fresh set of questions."
+        "of the time, 0.8 to 0.9 about 85%. On 916 unseen questions, the answers marked confident (0.933 or more, "
+        "21% of them) were right 95.4%, the rest 79.4%."
     )
     return out

@@ -51,16 +51,17 @@ def test_none_ignored_on_yes_no() -> None:
     assert f["none"] == 0.0
 
 
-def test_no_status_until_confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_status_only_when_confirmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    cal = vc.calibrator()
+    assert cal["confirmed"] is True
     out = vc.answer_confidence("Is it raining?", "Is it raining?", "No.", [0.99999, 0.99999])
     assert out is not None
-    assert vc.calibrator()["confirmed"] is False
-    assert "status" not in out
     assert 0.0 <= out["probability"] <= 1.0
-    assert "Not yet confirmed" in out["basis"]
+    assert out["status"] == (vc.CONFIDENT if out["probability"] >= cal["cut"] else vc.UNCERTAIN)
+    assert "916 unseen" in out["basis"]
     assert vc.answer_confidence("q", "q", "", []) is None
-    confirmed = {**vc.calibrator(), "confirmed": True}
-    monkeypatch.setattr(vc, "calibrator", lambda: confirmed)
+    unconfirmed = {**cal, "confirmed": False}
+    monkeypatch.setattr(vc, "calibrator", lambda: unconfirmed)
     out = vc.answer_confidence("Is it raining?", "Is it raining?", "No.", [0.99999, 0.99999])
     assert out is not None
-    assert out["status"] == (vc.CONFIDENT if out["probability"] >= confirmed["cut"] else vc.UNCERTAIN)
+    assert "status" not in out

@@ -136,11 +136,12 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true (default), each LFM2.5-VL answer gets `answer_confidence` {probability, basis}: "
+                    "When true (default), each LFM2.5-VL answer gets `answer_confidence` {probability, status, basis}: "
                     "the calibrated chance the answer is right, from the answer's own token probabilities, the "
                     "question's kind and the prompt's route, fitted on 1,834 graded answers (those given 0.9 or more "
-                    "were right about 95% of the time, 0.8 to 0.9 about 85%). Not yet confirmed on a fresh set, so "
-                    "there is no confident/uncertain status yet. Counts score low (use count_objects). Not given for "
+                    'were right about 95% of the time, 0.8 to 0.9 about 85%). `status` is "confident" at 0.933 or '
+                    'more: on 916 unseen questions 21% were, right 95.4% (Wilson 91.4 to 97.5); the rest "uncertain", '
+                    "right 79.4%. Counts score low (use count_objects). Not given for "
                     "Moondream2 answers, with structured_analysis, or for an answer verify_presence overturned (the "
                     "model's is kept in `presence`); not measured with check_consistency or verify_presence. No "
                     "measurable extra time. Set false to leave it out."
@@ -169,7 +170,8 @@ def register(mcp: MCPServer) -> None:
         question is not yes/no and the answer says there is none, a `note` quoting its 93.0% rate. These are
         rates over a set of questions, not a confidence in this answer; `answer_confidence.probability` (default on)
         is the per-answer one, a calibrated chance of being right (answers given 0.9 or more were right about 95% of
-        the time on the 1,834 it was fitted on; not yet confirmed on a fresh set). When Moondream2 answered instead (`--vqa-model
+        the time on the 1,834 it was fitted on), with `status` "confident" at 0.933 or more (on 916 unseen
+        questions 21% were, and right 95.4%) or "uncertain" (right 79.4%). When Moondream2 answered instead (`--vqa-model
         moondream`, or LFM2.5-VL could not load), the answer carries `model: "Moondream2"` (and `fallback: true`
         when LFM failed) and a `note` in place of `kind_reliability`: those figures were measured on LFM2.5-VL.
 

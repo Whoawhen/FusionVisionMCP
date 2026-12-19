@@ -113,6 +113,12 @@ loses when it asks the same 3B model to try harder. Each idea below follows the 
   95.3% of the time (Wilson 91.1 to 97.6); the rest were right 75.5%. AUROC was 0.750. Mean log-prob alone and the
   kind alone both fail, so the gain comes from combining the signals. This is a screen on cached answers. Shipping
   still needs the equivalence and speed gates and a fresh round.
+- **v2 shipped, then confirmed (2026-12-18).** v2 drops CLIP's image type (11% time, no ranking gain), fitted on rounds
+  31+32, cut 0.933 out of fold (`x1_vqa_calibrator_v2.py`, `60ecae3`); parity 40/40 (`x1_vqa_confidence_parity.py`).
+  It shipped as a probability without a status (`8354e5a`). Round 34 confirm (`x1_vqa_confirm_r34.py`, rules
+  `d0d988f`, result `08a5cc7`, 916 unseen questions re-asked through shipped code): **PASS**, 194 confident (21.2%) right
+  95.4%, Wilson 91.4 to 97.5; the rest 79.4%; AUROC 0.744. Colour, text and yes/no hold almost all confident answers;
+  count, object and position almost never reach the cut. `status` switched on by the user's decision.
 
 ### X2. Reporting confidence (code only; Wave C) — no image hand-off
 - Each answer gets `confidence` (the calibrated probability it is right) and a plain `status: "confident"` or

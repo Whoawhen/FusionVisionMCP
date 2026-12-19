@@ -1,5 +1,5 @@
 {
-  "basis": "VisionBench x1_vqa_calibrator_v2.py (fit rounds 31+32, 2026-12-18; not yet confirmed)",
+  "basis": "VisionBench x1_vqa_calibrator_v2.py (fit rounds 31+32, 2026-12-18; confirmed on round 34, x1_vqa_confirm_r34.py)",
   "features": [
     "mean_lp",
     "first_p",
@@ -75,7 +75,7 @@
   ],
   "intercept": 1.6782222739951087,
   "cut": 0.9326185692442527,
-  "confirmed": false,
+  "confirmed": true,
   "fit": {
     "n": 1834,
     "oof_auroc": 0.759,

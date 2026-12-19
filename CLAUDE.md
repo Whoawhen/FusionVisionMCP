@@ -277,9 +277,9 @@ Plan (done 2026-11-05): [Future_Ideas/archive/Query_Image_Improvement_Plan.md](F
   a logistic calibrator over the answer's token probabilities (`LfmOnnxCaptioner.answer_with_probs`, read off the
   logits the step already computes; sampling untouched), the question kind, the OCR / absent-hint prompt route and a
   "there is none" answer. VisionBench `x1_vqa_calibrator_v2.py`: fitted on rounds 31+32 (1,834), cut 0.933 fixed out of
-  fold. **No `status` until a fresh round confirms the cut** (`confirmed: false` in the data file, the user's decision):
-  v1 (with CLIP's image type) passed round 32 narrowly, and without the type the round-31 cut fell elsewhere and
-  failed, so the cut is the fragile part. The image type was dropped (11% time, no ranking gain). Parity
+  fold. **`status` confirmed on round 34** (`x1_vqa_confirm_r34.py`, rules `d0d988f`, result `08a5cc7`; `confirmed: true`
+  shipped on the user's decision): 194 of 916 unseen questions confident (21.2%), right 95.4% (Wilson 91.4 to 97.5), the
+  rest 79.4%, reliability bins on the diagonal. The cut is the fragile part (without the type the round-31 cut failed). The image type was dropped (11% time, no ranking gain). Parity
   (`x1_vqa_confidence_parity.py`): 40/40 answers byte-identical, probabilities free (-0.16%). Not on Moondream2 answers,
   `structured_analysis`, or a yes `verify_presence` overturned (moved to `presence.model_answer_confidence`); not
   measured with `check_consistency`. `batch_analyze_images` does not add it. Changing a feature, the weights or the cut
