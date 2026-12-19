@@ -54,6 +54,13 @@ file, "What good means").
     it against the shipped `aggressive_tables` on round 45 with one scorer for both: real tables right 15 vs 15
     (CI -4 to +4), its own figures reproduced exactly, report cells scored the same as VisionBench's cell rule. No
     port. Its code is still the place to start if a later retry needs the detection rescue tiers.
+  - **Surya 2.5's table blocks (parked 2026-12-19; built on a Chinese base, so only if the rule is relaxed).** In the
+    Surya OCR screen (VisionBench `wave_b_surya_screen.py`, result `dd3efdd`) it marked a `Table` block on 88 of 746
+    pages and returned each as HTML with rows, columns and spanning cells, in one full-page call (6-10 s a page on
+    CPU, 2.4 GB with one llama-server slot and `--cache-ram 0`). **Not scored as tables.** A retry would score its
+    table HTML with round 45's real-table rule against `tables="aggressive"` (round 45 has been looked at, so a screen),
+    then a fresh round. Weights are under a modified OpenRAIL-M with competing-product and share-alike clauses, and
+    they were deleted after the screen (`datalab-to/surya-ocr-2.5-gguf`).
 - **A stray filter for PP-OCRv6's medium models.** They read more (+8 net on round 22 tune) but emit stray single
   characters and CJK glyphs on text-free images, and the strays score like real text, so a confidence floor can't
   remove them. Needs a new idea for telling strays from text. Gated to non-empty pages (OCR-1b, 2026-12-04) they
@@ -79,6 +86,15 @@ file, "What good means").
   learned deblurrer shortlisted, Restormer (MIT, MBZUAI + Google), failed: +0.8 on 342 pages at ~41 s a page, heavy
   pages +0.0 (OCR-3, 2026-12-07). No candidate in hand; another restorer is unlikely to differ. Sources:
   [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md) 0.3, [archive/OCR_Blur_Improvement_Plan_2.md](archive/OCR_Blur_Improvement_Plan_2.md).
+  - **Surya 2.5 as an extra reading on blurred pages (parked 2026-12-19; built on a Chinese base, so only if the rule is
+    relaxed).** VisionBench `wave_b_surya_screen.py` (rules `a777d04`, result `dd3efdd`), on the 121-page real-blur
+    pool. Appending Surya's lines to today's `ocr` reading (OT0's filter) lifted key phrases from 68.6 to 75.4% (+6.7,
+    CI 4.2 to 9.5). Mild pages went +9.2 and moderate +5.5, but **heavy pages +0** (12 pages). It added 5.4 lines a
+    page (median 1). The same addition on scene photos failed its noise cap (2.9 lines a page), and Surya read alone
+    was worse than PP-OCR on every set. A retry needs a noise bar and a fresh blur round. It costs 6-10 s a page and a
+    llama-server process (2.4 GB), and non-ASCII text can come back as U+FFFD. For comparison, the other worker's
+    partial GLM-OCR screen ([Potential_Chinese_Models.md](Potential_Chinese_Models.md) section 5.4, not re-checked here)
+    reported its gain on heavy pages, the bucket where Surya gave none.
 
 ## `count_objects`
 
