@@ -235,6 +235,22 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
      `MODEL_LICENSE` (decision D4). It is now a 689M-parameter VLM whose `surya-ocr` client talks to an external vllm or
      llama-server runtime, so it is a heavier integration than a pip OCR engine: its Stage 0 must count that runtime's
      memory and setup, and it may be practical only on the shared-server host.
+     **Base (checked 2026-12-19):** it declares the Qwen3.5 architecture, and every text and vision dimension matches
+     Qwen3.5-0.8B exactly (vocab 88,526 vs 248,320). Datalab credits "Qwen3.5 / Qwen3-VL from Alibaba" and never says
+     whether the weights started from Qwen, so it is most likely built on a Chinese base. It ran as **research only**,
+     at the user's request, while they decide whether to relax the rule.
+     **Screen (2026-12-19), VisionBench `wave_b_surya_screen.py`** (rules `a777d04`, memory retest `89651e8`, result
+     `dd3efdd`; llama.cpp on CPU, full-page mode). Only one use passed:
+     - Replacing PP-OCR failed. r22 photos 64.3 -> 47.4%, rotated text 75 -> 43%, and 6 text-free images were given
+       text.
+     - Adding to `ocr` on the OT set gained +3.2 (CI 0.6 to 6.5) but failed noise: 2.9 lines a page against 1.0.
+     - Replacing `ocr` on real blur failed: -13.5.
+     - **Adding to `ocr` on real blur passed: 68.6 -> 75.4% (+6.7, CI 4.2 to 9.5).** Mild +9.2, moderate +5.5,
+       heavy +0 (12 pages). It added 5.4 lines a page (median 1).
+     - Memory: 15.1 GB with llama.cpp's default 8 GB prompt cache; 2.36 GB with one slot and `--cache-ram 0` (passes).
+     - Speed: 6-10 s a page. Non-ASCII can come back as U+FFFD.
+     By the rules it earns a fresh round only if the rule is relaxed, and only for the blur addition, whose noise needs
+     its own bar.
 3. **Do not repeat:** crop re-readers, `region=`, ungated medium models, global floors.
 
 ### `ocr`, heavy blur (−22 to −34)
