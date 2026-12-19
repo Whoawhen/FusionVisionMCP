@@ -301,6 +301,13 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    sensitivity (41.7%) may lift as a side effect; no probe retraining without a fresh set. MediaPipe sits in `.venv`
    outside `uv.lock`: sync with `--inexact` or it is deleted; shipping it means adding it to `pyproject.toml` with its
    licence (Apache-2.0) and a `MODEL_MEMORY_GB` entry.
+   **Result (2026-12-19): STOP.** VisionBench `anatomy_pose_stage0.py` (rules `fc351cd`, result `939ba07`): MediaPipe
+   pose (heavy) and hand landmarks on the whole image, features as robust z against 150 COCO person photos. The
+   reference check half was flagged 9.1% (bar 10), and AUC on round 10 was 0.606 (CI 0.543 to 0.668), which passed
+   narrowly. The probe-OR-pose test failed: sensitivity went 44.8 -> 49.4% (+4.5, CI 1.9 to 7.8; bar +8) and
+   specificity 84.1 -> 81.4%. Pose was found on 84% of defective and clean images alike. Only forearm asymmetry stood out
+   (0.713 on its 92 images); the finger ratios sat at 0.44-0.54. Out of fold, probe + pose scored 0.646 against the probe
+   alone's 0.662. Whole-body landmarks miss the hand and face defects that make up 130 of round 10's 154.
 4. **Depth** (MiDaS/DPT, Intel, MIT) after 1-3; needs a labelled set (iBims-1, NYU Depth v2 — licence-check each).
 5. Handwriting (TrOCR) and multilingual OCR stay blocked on test images and language tags, as already documented.
 
