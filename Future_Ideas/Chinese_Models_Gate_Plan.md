@@ -24,10 +24,10 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | **FAILED** 2026-12-20 (P3), see below |
 | G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | **skipped** 2026-12-20 (user), see G1 result |
 | G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | **skipped** 2026-12-20 (user), see G1 result |
-| G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
-| G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | rules fixed below; queued after G4 |
-| G6 | `measure_framing`'s three Moondream2 jobs: subject naming, busy hint, critique prose | Qwen3-VL-4B | K3's sets (270 / 77 / 50 + 100 photos) | rules fixed below; queued after G5 |
-| G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | the C1/C2 gates' pairs (round 33 photos minus the 40 screened, round 35 flat, 300) | rules fixed below; queued after G6 |
+| G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | **FAILED** 2026-12-20 (B1, B2) |
+| G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | **FAILED** 2026-12-20 (B1, W1, W2) |
+| G6 | `measure_framing`'s three Moondream2 jobs: subject naming, busy hint, critique prose | Qwen3-VL-4B | K3's sets (270 / 77 / 50 + 100 photos) | S and P **pass**, B **FAILED** 2026-12-20: Moondream2 not retirable |
+| G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | the C1/C2 gates' pairs (round 33 photos minus the 40 screened, round 35 flat, 300) | **PASSED** 2026-12-20 (controls not run) |
 
 Retirement, if the gates pass:
 - **LFM2.5-VL ONNX** (8.7 GB peak) needs G1, G2, G3 and G7.
@@ -190,6 +190,28 @@ new.
 
 Routing (CLIP's type, and whether non-charts get numbers) is reported but decides the design, not the verdict.
 
+### G4 result (2026-12-20): FAILED
+
+23 charts, 0 errors, 9.5 s median (13.1 s max).
+
+| Bar | Result | Pass |
+| --- | --- | --- |
+| B1: values ≥ 75%, CI low ≥ 65 | 65.5% (CI 48.2 to 80.1) | no |
+| B2: charts fully right ≥ 50% | 21.7% | no |
+| B3: ≥ LFM2.5 | 65.5% vs LFM2.5's 33.4% (+32.1, CI 9.2 to 51.3) | yes |
+| B4: speed | yes | yes |
+
+- **Values right, by kind:**
+  - bar 88.2 (n 5)
+  - stacked 73.8
+  - pie 69.4
+  - grouped 61.2
+  - hbar 46.7
+- **Labelled charts:** 78.4% of values right. **Read off the axis:** 61.3%.
+- **Non-charts:** 11 of 15 got numeric rows from it, so a chart mode would need a router in front.
+
+It is far better than LFM2.5 but short of the bar.
+
 ## G5: real tables
 
 Script: VisionBench `benchmarks/cm_gate_tables.py`.
@@ -220,6 +242,21 @@ Script: VisionBench `benchmarks/cm_gate_tables.py`.
 
 Round 45's W4 (synthetic boxed tables) cannot be scored for a text-only reader, so it is not applied.
 
+### G5 result (2026-12-20): FAILED
+
+26 real tables, 98 negatives, 0 errors, 14.2 s median.
+
+| | DeepSeek-OCR behind Heron | Shipped H1 |
+| --- | --- | --- |
+| Tables found | 15 (57.7%) | 16 (61.5%) |
+| Tables right | 8 | 7 |
+| Returned tables that were right | 53.3% | 43.8% |
+| Negatives given a table | 0 | 1 |
+
+- **Bars:** B1 (returned right ≥ 80%) fails; B2 and B3 pass.
+- **Ship-if-better:** W1 fails (difference in tables right +1, CI −3 to +5); W2 (returned right ≥ 70%) fails.
+- **Partly ruled tables:** right 6 vs 4. **Fully ruled grids:** right 2 vs 3.
+
 ## G6: `measure_framing` (Moondream2's last three jobs)
 
 Script: VisionBench `benchmarks/cm_gate_framing.py`. It re-runs Gate K3's three decisions, which LFM2.5 failed on
@@ -246,6 +283,21 @@ the same run.
 **P's bar changed from K3's.** K3 asked for a better critique, with the CI above 0. G6 asks for non-inferiority, because
 the aim is retirement.
 
+### G6 result (2026-12-20): S and P pass, B fails, so Moondream2 is not retirable
+
+0 errors, 0 leaked think.
+
+| Job | Qwen3-VL-4B | Moondream2 | Bar | Pass |
+| --- | --- | --- | --- | --- |
+| S, subject IoU ≥ 0.5 (185 photos) | 83.2% | 84.3% | −1.1, CI −4.9 to 2.7 (low > −5) | yes |
+| B, busy background, balanced accuracy (77) | 65.7% | 75.2% | CI −17.8 to −1.1 (low > −5) | **no** |
+| P, prose, raw F1 (confirm 100, arm Q1 = `CRITIQUE_Q`) | 18.2 | 18.0 | +0.2, CI −1.4 to 1.8 (low > −2); all four guards hold | yes |
+
+**Speed:** subject naming 3.5 s vs 9.4 s; busy 3.3 s vs 9.0 s; prose 6.1 s vs 9.9 s.
+
+**Why B fails.** Qwen calls a background busy far less often (23.4% yes). The busy hint is opt-in
+(`check_background`).
+
 ## G7: `count_objects`' two LFM2.5 prompts
 
 Script: VisionBench `benchmarks/cm_gate_count_checks.py`. These are LFM2.5's last jobs in `count_objects`:
@@ -269,3 +321,20 @@ src's `_reply_count` and the gates' yes/no parsers.
 - **K3**: errors are at most 1% of calls, with no leaked think.
 
 **Not re-run here, and required before any ship:** the 8 counting negative controls, run through the full server.
+
+### G7 result (2026-12-20): PASSED (8 counting controls not run)
+
+982 calls, 0 errors, 0 leaked think. The LFM2.5 arm reproduced C2's reported count on every pair.
+
+| Set | Exact, Qwen vs LFM2.5 | Absent counted 0 | `count_agreement`, agree / disagree exact (Qwen) | Same, LFM2.5 |
+| --- | --- | --- | --- | --- |
+| r33 photos (191; 67 absent) | 54.5 vs 53.9 (CI −1.0 to 2.6) | 32.8 vs 31.3 | 79.3% (n 92) / 28.1% (n 32), gap 51.2 | 84.5 / 27.5, gap 57.0 |
+| f35 flat (300; 100 absent) | 79.3 vs 78.0 (CI −0.7 to 3.3) | 93.0 vs 88.0 | 89.7% (n 136) / 35.9% (n 64), gap 53.8 | 87.8 / 44.9, gap 42.9 |
+
+- **Present objects zeroed:** the same counts as LFM2.5 (r33 2 of 124, f35 11 of 200).
+- **Changed reported counts:** 5 pairs on r33, 15 on f35.
+- **What the gain is.** It is small and real: flat absent objects +5.0, and a cleaner agreement signal on flat. The
+  photo count-exact difference is within noise.
+- **What shipping it would cost.** G1 failed, so LFM2.5 stays loaded for `query_image` and `caption`. Moving these
+  checks to Qwen would add a second VLM (6.1 GB peak) to `count_objects` for this gain. The 8 counting negative
+  controls must pass through the full server first.
