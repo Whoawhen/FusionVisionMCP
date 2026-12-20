@@ -26,7 +26,7 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | rules fixed below; queued after G2 |
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
 | G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | rules fixed below; queued after G4 |
-| G6 | `measure_framing` subject naming + busy hint (Moondream2's last jobs) | Qwen3-VL-4B | K1 / K3 sets | rules before its run |
+| G6 | `measure_framing`'s three Moondream2 jobs: subject naming, busy hint, critique prose | Qwen3-VL-4B | K3's sets (270 / 77 / 50 + 100 photos) | rules fixed below; queued after G5 |
 | G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | fresh counting rounds the C1/P2 gates did not use, if any remain | rules before its run |
 
 Retirement, if the gates pass:
@@ -171,3 +171,29 @@ Script: VisionBench `benchmarks/cm_gate_tables.py`.
 | W3 | B3 holds |
 
 Round 45's W4 (synthetic boxed tables) cannot be scored for a text-only reader, so it is not applied.
+
+## G6: `measure_framing` (Moondream2's last three jobs)
+
+Script: VisionBench `benchmarks/cm_gate_framing.py`. It re-runs Gate K3's three decisions, which LFM2.5 failed on
+2026-11-03, with Qwen as the candidate. The question texts are the shipped ones, unchanged. **Moondream2 retires only
+if all three pass.**
+
+| | Job | Set | Pass |
+| --- | --- | --- | --- |
+| S | Subject naming | K3 confirm + box2, 185 photos with a subject | Paired CI on the IoU ≥ 0.5 rate (Qwen − Moondream2), lower bound > −5, with median ≤ Moondream2's + 3 s |
+| B | Busy background | K3's 77 photos with your own busy calls | Paired CI on balanced accuracy, lower bound > −5, with median ≤ Moondream2's + 3 s |
+| P | Prose critique | Tune 50, then confirm 100 | Tune picks the best arm passing K3's four guards (see below). Confirm passes if raw F1 (pick − Moondream2) has a CI lower bound > −2 and the guards still hold |
+
+**How S is scored.** The tool's box rule is `first`, as shipped. Both namers' names are grounded again by Florence-2 in
+the same run.
+
+**The three prose arms:** `CRITIQUE_Q`, K3's `P2_Q`, and K3's `HINT` + `P2_Q`.
+
+**K3's four guards**, each against Moondream2:
+- matched-length F1 at least as high;
+- image-specific gap no more than 2 points lower;
+- placement contradictions no more than 5 points higher;
+- median time no more than 3 s slower.
+
+**P's bar changed from K3's.** K3 asked for a better critique, with the CI above 0. G6 asks for non-inferiority, because
+the aim is retirement.
