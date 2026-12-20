@@ -22,7 +22,7 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | Gate | Slot | Candidate | Set (unseen by it) | Status |
 | --- | --- | --- | --- | --- |
 | **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | rules fixed below; running |
-| G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + a fresh COCO CHAIR set | rules before its run |
+| G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | rules fixed below; queued after G1 |
 | G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B; GLM-OCR / PaddleOCR-VL as arms | blur and TextVQA images not used by the screen | rules before its run |
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 behind a chart gate | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules before its run |
 | G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45` pages the screen did not use (26 + 26) | rules before its run |
@@ -60,3 +60,34 @@ Script: VisionBench `benchmarks/cm_gate_vqa_r32.py`. Its docstring is the bindin
 
 Round 34 showed colour at −5.1, so P3 may bind there. P3 is plan B's existing floor; it was not loosened for this
 gate. A P3-only failure is reported as such, for the user to weigh.
+
+## G2: default `caption` prose
+
+Script: VisionBench `benchmarks/cm_gate_caption.py`. Its docstring is the binding copy.
+
+**Why the bar is non-inferiority.** The reason to move the caption is consolidation. One Qwen3-VL-4B serving
+`query_image`, `caption`, `lfm_read` and the count prompts would let LFM2.5 ONNX retire. A caption gain on its own is not
+the aim.
+
+**Setup.**
+- **Prompt and decoding:** shipped's prompt ("Describe only what is clearly visible in this image."), greedy, at most
+  768 tokens.
+- **Baseline:** shipped's recorded LFM2.5 ONNX captions on the same images.
+- **Scorer:** the default-slot scorer, unchanged. It measures key-fact recall with the cached OCR line added to both,
+  matched-length recall, and CHAIR on COCO.
+
+**Tune (120 tune images).** Two image arms: long edge at most 1024 px, and at most 768 px.
+- An arm is viable if its median caption time is ≤ 12 s and its raw recall is ≥ shipped's − 1.0.
+- The higher-recall viable arm is picked. If neither is viable, G2 stops.
+
+**Confirm (280 confirm images + `coco_chair2`, 300 fresh COCO photos).** All five must hold:
+
+| | Rule |
+| --- | --- |
+| C1 | Raw recall ≥ shipped's, with the CI's lower bound ≥ −2.0 |
+| C2 | Matched-length recall ≥ shipped's − 1.0 |
+| C3 | CHAIR-i and CHAIR-s each ≤ shipped's + 1.0 |
+| C4 | Median caption + OCR time ≤ 15 s |
+| C5 | 0 errors and 0 leaked think |
+
+Qwen's Stage 0 caption median was 17 s at 1024 px, so C4 is the likely binding rule.
