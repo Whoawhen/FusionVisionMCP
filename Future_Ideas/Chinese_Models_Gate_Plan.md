@@ -21,7 +21,7 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 
 | Gate | Slot | Candidate | Set (unseen by it) | Status |
 | --- | --- | --- | --- | --- |
-| **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | rules fixed below; running |
+| **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | **FAILED** 2026-12-20 (P3), see below |
 | G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | rules fixed below; queued after G1 |
 | G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | rules fixed below; queued after G2 |
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
@@ -60,6 +60,44 @@ Script: VisionBench `benchmarks/cm_gate_vqa_r32.py`. Its docstring is the bindin
 
 Round 34 showed colour at −5.1, so P3 may bind there. P3 is plan B's existing floor; it was not loosened for this
 gate. A P3-only failure is reported as such, for the user to weigh.
+
+### G1 result (2026-12-20): FAILED on P3
+
+916 questions, 0 errors, 0 leaked think, 2.66 s median, presence asked 317 times. Figures are auto-graded; the 22
+flipped answers were not reviewed, because no review can change the verdict.
+
+| Check | Result | Pass |
+| --- | --- | --- |
+| P1 overall (v1 + verified) | 84.9 vs 79.3, +5.6 (CI 2.9 to 8.5) | yes |
+| P2 premise (n 229) | 86.9 vs 82.1, +4.8 | yes |
+| P3 types n ≥ 30 at ≥ −2.0 | object −15.3 (n 124), yes/no −5.2 (n 77), no_text −2.6 (n 112) | **no** |
+| P4 median ≤ 8 s | 2.66 s | yes |
+| P5 errors, leaks | 0, 0 | yes |
+
+**Why the review can't help.** No flip is a yes/no or no_text question. Even if all 17 object flips were accepted,
+object would still be about −1.6.
+
+**Where Qwen is ahead:**
+- text +15.9 (n 320)
+- count +17.6 (n 34)
+- no_object +11.9
+- colour +4.8
+- screenshots +17.2
+- charts +13.0
+- documents +9.2
+
+**Where it is behind:**
+- object −15.3. Many of its object answers are long descriptive sentences ("Based on the visual evidence in the
+  image, ...") that the grader does not credit.
+- game UI −4.3
+- photos −2.2
+- AI-generated images −5.6
+
+**Consequence.** `query_image` stays on LFM2.5, so **LFM2.5 ONNX cannot retire** under this plan. G2, G3 and G7 now
+measure whether Qwen is worth taking on as a second VLM for those jobs, not whether it can replace LFM2.5.
+
+**An idea, not run.** A routed arm could send text, name and count questions to Qwen and keep object and yes/no
+questions on LFM2.5. That is a new arm and would need a fresh round.
 
 ## G2: default `caption` prose
 
