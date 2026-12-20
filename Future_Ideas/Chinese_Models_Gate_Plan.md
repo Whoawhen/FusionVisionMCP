@@ -23,7 +23,7 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | --- | --- | --- | --- | --- |
 | **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | rules fixed below; running |
 | G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | rules fixed below; queued after G1 |
-| G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B; GLM-OCR / PaddleOCR-VL as arms | blur and TextVQA images not used by the screen | rules before its run |
+| G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | rules fixed below; queued after G2 |
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 behind a chart gate | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules before its run |
 | G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45` pages the screen did not use (26 + 26) | rules before its run |
 | G6 | `measure_framing` subject naming + busy hint (Moondream2's last jobs) | Qwen3-VL-4B | K1 / K3 sets | rules before its run |
@@ -91,3 +91,31 @@ the aim.
 | C5 | 0 errors and 0 leaked think |
 
 Qwen's Stage 0 caption median was 17 s at 1024 px, so C4 is the likely binding rule.
+
+## G3: `ocr`'s model reading (`lfm_read`)
+
+Script: VisionBench `benchmarks/cm_gate_lfm_read.py`. Its docstring is the binding copy. Like G2, it is a
+non-inferiority test for consolidation.
+
+**Setup.**
+- **Where Qwen reads:** only where the PP-OCR + sharpened reading is non-empty, as shipped. It gets src's
+  `OCR_LFM_PROMPT`.
+- **Merge:** both arms use src's `lfm_extra_lines` (OT0 plus the repeat drop). The shipped arm merges LFM2.5's cached
+  replies from the OT0 gate and the blur confirm.
+- **Exclusions:** every page the screen showed Qwen is left out: 40 r22 photos, 10 text-free images and 25 blur
+  images. That leaves 114 r22 photos, 155 text-free images, the five control sets, and 64 blur images.
+- **No heavy blur:** none of the remaining 64 blur images is heavy, because the screen used all 9. A heavy-blur gain
+  cannot be claimed from G3.
+
+**Pass (all six must hold):**
+
+| | Rule |
+| --- | --- |
+| L1 | r22: gained − lost ≥ 0 on any-answer, ≥ 3-annotator and written-only recall |
+| L2 | Controls ≥ shipped − 0.5 points (`rendered_jpeg` − 1.0), and 0 text-free images newly non-empty |
+| L3 | Exact-duplicate added lines ≤ 10%, and added lines per page ≤ shipped's + 1.0 |
+| L4 | Real blur phrase recall ≥ shipped's − 1.0 |
+| L5 | Median Qwen call ≤ LFM2.5's cached median |
+| L6 | Errors ≤ 1%, and 0 leaked think |
+
+A dry run with LFM2.5's own replies as the candidate reproduced shipped on every figure.
