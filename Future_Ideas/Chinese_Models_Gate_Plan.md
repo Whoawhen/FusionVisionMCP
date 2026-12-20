@@ -27,7 +27,7 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
 | G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | rules fixed below; queued after G4 |
 | G6 | `measure_framing`'s three Moondream2 jobs: subject naming, busy hint, critique prose | Qwen3-VL-4B | K3's sets (270 / 77 / 50 + 100 photos) | rules fixed below; queued after G5 |
-| G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | fresh counting rounds the C1/P2 gates did not use, if any remain | rules before its run |
+| G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | the C1/C2 gates' pairs (round 33 photos minus the 40 screened, round 35 flat, 300) | rules fixed below; queued after G6 |
 
 Retirement, if the gates pass:
 - **LFM2.5-VL ONNX** (8.7 GB peak) needs G1, G2, G3 and G7.
@@ -197,3 +197,27 @@ the same run.
 
 **P's bar changed from K3's.** K3 asked for a better critique, with the CI above 0. G6 asks for non-inferiority, because
 the aim is retirement.
+
+## G7: `count_objects`' two LFM2.5 prompts
+
+Script: VisionBench `benchmarks/cm_gate_count_checks.py`. These are LFM2.5's last jobs in `count_objects`:
+`lfm_check` (the veto, presence and rescue questions) and `count_agreement` (LFM2.5's own count). With G1, G2 and G3,
+G7 decides whether LFM2.5 ONNX can retire.
+
+**What runs.** It replays the C1/C2 gates' pairs, with detector rows and LFM3's box counts taken from cache:
+- round 33 photos, minus the 40 pairs the screen showed Qwen;
+- round 35 flat images, 300 pairs.
+
+For each pair, the shipped decisions are recomputed twice, swapping only the replies: `lfm_check`, then C1's fusion.
+Qwen answers src's `COUNT_CHECK_COUNT` and `COUNT_CHECK_PRESENCE` once each, using the G1 settings and 16 new tokens.
+Its presence reply serves both the veto and the rescue, because those are the same prompt. The replies are read by
+src's `_reply_count` and the gates' yes/no parsers.
+
+**Pass, per set** (round 33 and round 35 each):
+- **K1**: the exact rate of the reported count is at least LFM2.5's minus 1.0 point, and the zero rate on truth-0
+  pairs is at least LFM2.5's minus 2.0 points.
+- **K2**: C2's rule (agree exact at least 15 points above disagree, each bucket n ≥ 20) holds with Qwen's count reply
+  against the Qwen-path count, on pairs with truth ≥ 1.
+- **K3**: errors are at most 1% of calls, with no leaked think.
+
+**Not re-run here, and required before any ship:** the 8 counting negative controls, run through the full server.
