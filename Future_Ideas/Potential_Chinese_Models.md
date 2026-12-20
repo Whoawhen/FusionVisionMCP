@@ -1,6 +1,6 @@
 # Potential Chinese Models, Lightweight Libraries, and Runtimes (Research & Screens, 2026-12-19 / 20)
 
-Status (2026-12-20): **all screens complete.** Handoff Steps A–D are done. Six extra candidates were screened overnight: `Qwen3-VL-2B`, `MiniCPM-V-4`, `DeepSeek-OCR`, `dots.ocr`, `InternVL3.5-4B` and `Qwen3-VL-8B`. Detector-cropped table runs were added, and the final decision matrix is in §7. Every GGUF run was uncontended, CPU-only, `t=12`, with 0 errors. These are **screens only**: small slices of seen sets, with no fresh round and nothing shipped. The artifacts are in `C:\AI\Workbench\handoffs\chinese_models_screen\`. This document evaluates what relaxing FusionVisionMCP's standing rule against Chinese-developed models (2026-10-08 / 2026-10-21 — no Chinese-developed models or Chinese base models in new work) could realistically buy on the current scorecard, prioritizing **fast, lightweight models, pure-ONNX libraries, CPU runtimes, and heavy-quant trade-offs**.
+Status (2026-12-20): **all screens complete**, plus a UD-Q4_K_XL comparison for Qwen3.5-4B (§5.14) and Qwen3-VL-4B inclusion tests on round 34 VQA and presence (§5.15). Handoff Steps A–D are done. Six extra candidates were screened overnight: `Qwen3-VL-2B`, `MiniCPM-V-4`, `DeepSeek-OCR`, `dots.ocr`, `InternVL3.5-4B` and `Qwen3-VL-8B`. Detector-cropped table runs were added, and the final decision matrix is in §7. Every GGUF run was uncontended, CPU-only, `t=12`, with 0 errors. These are **screens only**: small slices of seen sets, with no fresh round and nothing shipped. The artifacts are in `C:\AI\Workbench\handoffs\chinese_models_screen\`. This document evaluates what relaxing FusionVisionMCP's standing rule against Chinese-developed models (2026-10-08 / 2026-10-21 — no Chinese-developed models or Chinese base models in new work) could realistically buy on the current scorecard, prioritizing **fast, lightweight models, pure-ONNX libraries, CPU runtimes, and heavy-quant trade-offs**.
 
 It does **not** change the rule or any shipped code. No existing tracked file in `FusionVisionMCP` or `VisionBench` was modified.
 
@@ -9,7 +9,7 @@ It does **not** change the rule or any shipped code. No existing tracked file in
 These figures come from screens: slices of 20 to 90 items from seen sets. Each would need a fresh round before any decision.
 
 1. **Relaxing the rule would buy clear wins in three slots, and nothing in counting.** Per slot, against shipped:
-   - **`query_image`:** `Qwen3-VL-4B` (Apache-2.0, 6.1 GB peak, 6.4 s median) scores **87.5% vs 81.2%** on 80 r29 questions. False premise is **95.0 vs 75.0**, text 66.7 vs 61.1, and "there is no text" 90.9 vs 72.7.
+   - **`query_image`:** `Qwen3-VL-4B` (Apache-2.0, 6.1 GB peak, 6.4 s median) scores **87.5% vs 81.2%** on 80 r29 questions. False premise is **95.0 vs 75.0**, text 66.7 vs 61.1, and "there is no text" 90.9 vs 72.7. **It held on 916 unseen round 34 questions under shipped's own routing: 87.7% vs 83.3%, +4.4 with a CI of 1.7 to 7.0, and false premise 88.6 vs 74.7.** Asked plain "Is there X?", it said yes to 2.3% of absent things on round 39 (shipped 17.6%, `verify_presence` 6.9%) and 4.4% on C4 (shipped 41.9%). It costs recall on C4 (92.6 vs 98.3) and loses on colour (−5.1) and position (−3.6) (§5.15).
    - **Real tables:** `DeepSeek-OCR` (MIT, 3B, 5.8 GB) behind Heron gets **9/20 right with 0/10 false tables**, against `H1`'s **7/20**. On its own it gets 10/20 with 1 false table.
    - **Real charts:** `PaddleOCR-VL-1.8` (Apache-2.0, 0.9B, 2.3 GB) gets **70.0% of values and 45% of charts fully right**. On the same 20 charts LFM2.5 gets 37.0% / 20% and DePlot 33.7% / 20%; the bar is 75% / 50%.
    - **Heavy blur:** `PaddleOCR-VL-1.8` fused with PP-OCR reads **66.7% of heavy-blur phrases**, against shipped's **29.2%** and Gemini's 95.8%. It hallucinates text on 2 of 10 text-free images. `Qwen3-VL-4B` fused reads 54.2% and hallucinates on none.
@@ -141,6 +141,7 @@ Verified against Hugging Face API metadata, model card READMEs, and published be
     - `qwen35_2b` scores **73.8%** (premise 45.0, no text 27.3).
     - `qwen3_vl_2b` scores **73.8%**, though it is the fastest at 1.77 s.
     - `minicpm_v47_1b` (1B, `IQ4_XS`) is the one small model at or above shipped, at **82.5%**, but takes 9.25 s.
+  - **Unsloth's recommended `UD-Q4_K_XL` doesn't help Qwen3.5-4B either (2026-12-20, §5.14).** Against plain `Q4_K_M` it saves 0.4 GB, is no faster, and scores lower on VQA (83.8 vs 86.2) and r33 counts (42.5 vs 50.0). Dropping to `-t 8` makes it slower on an idle machine. Qwen3-VL-4B stays ahead on both accuracy and speed.
   - **Going up to 8B doesn't pay.** `qwen3_vl_8b` (Q4_K_M) matches the 4B on VQA (87.5) and gains on vector-chart counting (+36.7 over the 4B). It costs 10.4 GB peak and 9.0 s VQA, over both bars.
 
 ## 5. Empirical screen results (2026-12-19 / 20)
@@ -332,6 +333,79 @@ Values right, by chart kind:
 
 `qwen3_vl_4b` writes categories across a header row and values beneath. The frozen scorer cannot pair them, so the transpose-tolerant column, applied to every arm, is reported as secondary. Its pies stay wrong because it drops the row label and the values shift one column. Both readers write numbers for most non-charts, so a chart reader needs a chart gate in front (the image-type line, or a chart detector).
 
+### 5.14 Qwen3.5-4B: Unsloth `UD-Q4_K_XL` against plain `Q4_K_M` (2026-12-20)
+
+This follows Unsloth's guidance for Qwen3.5 on CPU: the `UD-Q4_K_XL` quant with `mmproj-F16`, thinking off, and `-t 8` or `-t 12`. Both quants are from `unsloth/Qwen3.5-4B-GGUF` at revision `e87f176479d0`. The runs were uncontended, CPU-only (0/33 layers offloaded), with 0 errors and 0 leaked think on every screen. Thinking was already off in the `Q4_K_M` runs (server `--reasoning off` and per-request `enable_thinking: false`), so it does not explain that model's slowness.
+
+| | `Q4_K_M`, `-t 12` | `UD-Q4_K_XL`, `-t 12` | `UD-Q4_K_XL`, `-t 8` | *`Qwen3-VL-4B` `Q4_K_M`, `-t 12`* |
+| --- | --- | --- | --- | --- |
+| Peak RAM | 5.8 GB | **5.4 GB** | 5.4 GB | *6.1 GB* |
+| Stage 0 median: caption / VQA / OCR | 20.1 / 11.1 / 10.7 s | 20.2 / 12.1 / 12.7 s | 24.8 / 15.4 / 14.7 s | *17.1 / 2.9 / 1.3 s* |
+| VQA r29 (80): overall / premise / no text | **86.2** / **85.0** / **72.7** | 83.8 / 75.0 / 63.6 | 85.0 / 80.0 / 63.6 | *87.5 / 95.0 / 90.9* |
+| VQA median | 14.9 s | 14.9 s | 17.8 s | *6.4 s* |
+| r33 photo counts (40): all / absent / present | **50.0** / **25.0** / **75.0** | 42.5 / 15.0 / 70.0 | 45.0 / 20.0 / 70.0 | *60.0 / 55.0 / 65.0* |
+| C0 literal: neg held / pos exact / `dense_grid30` | 7/8 / 7/10 / 25 | 7/8 / 8/10 / **30** | 7/8 / **10/10** / **30** | *8/8 / 5/10 / 42* |
+
+What the table shows:
+- **`UD-Q4_K_XL` is no better than `Q4_K_M` on anything that decides a slot.** It is worse on VQA's false-premise and no-text questions, and on absent objects in photos. It gains only on the synthetic C0 positives. These are slices of 20–80 items, so a gap of a few answers is within noise, but nothing points in its favour.
+- **The two `UD-Q4_K_XL` arms should give the same answers but don't** (85.0 vs 83.8 on VQA). Greedy decoding with a different thread count changes floating-point summation order, which can flip close calls. Treat the 1–2 point spread as this setup's noise floor.
+- **`-t 8` is slower on an idle machine** (VQA median 17.8 vs 14.9 s). It helps only when other work holds cores. The thread count comes from the harness pin (`min(12, 8)`). The result JSON's `worker.threads` still says 12, because that field records the worker check, not the server's `-t`.
+- **Not tested: MTP.** Unsloth also publishes an MTP (multi-token prediction) build. `llama-b13132` has draft-model speculative decoding (`--spec-draft-*`) but no MTP option, so those weights could not be used.
+- Qwen3.5-4B's slowness against Qwen3-VL-4B has another cause. The likely suspects are the F16 vision projector (Qwen3-VL ships `Q8_0`) and Qwen3.5's hybrid linear-attention layers on llama.cpp's CPU kernels. That is a hypothesis, not measured.
+
+### 5.15 Qwen3-VL-4B inclusion tests: round 34 VQA and "Is there X?" presence (2026-12-20)
+
+These follow up §7's rank 1. They ran uncontended, CPU-only, `t=12`, greedy decoding, 0 errors and 0 leaked think. Neither set had been shown to any Qwen model before. They are still screens rather than gates: no rules were fixed before the run, and the v2 flips were not checked by the user.
+
+**Round 34 VQA (916 questions, 9 image kinds, under shipped's own routing).** Qwen3-VL-4B answered in LFM2.5's place with the prompts shipped uses:
+- **OCR context:** the cached PP-OCRv6 reading, quoted on text lookups (400 prompts).
+- **Presence check:** asked of Qwen itself on unrouted What/Which/Who/Where questions (306). A "no" added the absent suffix (100 prompts).
+
+Shipped's answers are the cached LFM2.5 ONNX rows from `plan_b_round34_confirm` on the same prompts. Grading uses VisionBench's `grade_r32_auto`: strict v1, and v2 with Gemini's accept lists. Qwen gained 6 answers on v2 that no one has reviewed.
+
+| | Qwen3-VL-4B | Shipped (LFM2.5 ONNX) | Δ |
+| --- | --- | --- | --- |
+| Overall, strict v1 | **87.0** | 82.8 | +4.2 |
+| Overall, v2 | **87.7** | 83.3 | **+4.4 (paired bootstrap 95% CI 1.7 to 7.0)** |
+| False premise (229) | **88.6** | 74.7 | +13.9 |
+| `no_object` (116) | **94.8** | 69.8 | +25.0 |
+| `no_text` (113) | 82.3 | 79.6 | +2.7 |
+| `text` (219) | **90.4** | 85.4 | +5.0 |
+| `object` (91) | 82.4 | 76.9 | +5.5 |
+| `count` (84) | 77.4 | 75.0 | +2.4 |
+| `yes_no` (92) | 93.5 | 94.6 | −1.1 |
+| `position` (83) | 79.5 | 83.1 | **−3.6** |
+| `color` (118) | 93.2 | 98.3 | **−5.1** |
+| Median per question | 3.0 s (3.6 s with its presence check) | — | — |
+
+By image kind, the largest gain is on app and web screenshots (89.4 vs 75.6, n = 180). Qwen is behind only on AI-generated images (92.5 vs 95.0, n = 40). Every other kind is level or ahead. Its presence check disagreed with LFM2.5's on 34 of 306 questions.
+
+Two types fall: colour, by 6 of 118, and position, by 3 of 83. Before shipping, these would need their own look, along with the colour/position floors a real gate would set.
+
+**Presence: plain "Is there X?" (977 names), read with src `_polarity`.** This is the question §7 flagged as never measured. Shipped's figures are its recorded runs: round 39 `q2f_gate_rows`, and C4 `absent_c4_rows`. Both reproduce their published 17.6% and 41.9% exactly from the rows.
+
+| Set | Qwen3-VL-4B: false yes / recall | Shipped plain `query_image` | Shipped `verify_presence` (opt-in, +11 s on a yes) |
+| --- | --- | --- | --- |
+| Round 39 photos (262 absent / 256 present) | **2.3% / 100%** | 17.6% / 100% | 6.9% / 99.6% |
+| C4, checked-absent objects that fit the scene (229 / 230, 9 kinds) | **4.4%** / 92.6% | 41.9% / 98.3% | — |
+
+On round 39, Qwen beats shipped plain by 15.3 points of false yes (CI 10.7 to 19.8). It also beats shipped's `verify_presence` by 4.6 points (CI 1.9 to 7.6), at no extra latency. Its median per question is 6.5 s; it answers in a sentence.
+
+**C4 recall is the cost.** On C4 Qwen misses 17 present objects against shipped's 4. They are mostly flat or ambiguous instances: a seal, stamp, logo or globe on a document; a NAND gate in a circuit; a tab or cube in a UI; a torch or reactor in a game; a chimney or scoop in a photo. On those images it reads "is there a X" strictly.
+
+On C4, false yes by kind: screenshots 0% (shipped 68.9%), photos 2.9% (45.7%), games 11.4% (37.1%), signage 20.0% (33.3%, n = 15).
+
+**What this changes:**
+- Qwen3-VL-4B's VQA lead holds on a 916-question set (+4.4, CI clear of zero), with a much larger false-premise gain than r29's 80 questions showed.
+- On presence it would make `verify_presence` unnecessary for photos.
+
+**Still open before a gate:**
+- the caption and `lfm_read` rounds;
+- colour and position;
+- the C4 recall drop;
+- `check_consistency` and `answer_confidence` (the calibrator was fitted on LFM2.5's token probabilities and would need refitting);
+- a `MemoryManager` / `llama-server` lifecycle.
+
 ## 6. Screens run (all complete, 2026-12-19 → 2026-12-20)
 
 All five handoff steps are done:
@@ -348,6 +422,8 @@ Added overnight (Claude), on the same slices and the same CPU-only rules:
 - Stage 0, blur, OCR, tables and cropped tables for `deepseek_ocr` and `dots_ocr`.
 - Stage 0, C0, VQA, flat, r33 and blur for `qwen3_vl_8b`.
 - A rerun of `qwen3_vl_4b` charts, saving full replies and the transpose-tolerant score.
+- Qwen3.5-4B `UD-Q4_K_XL` at `-t 12` and `-t 8`: Stage 0, C0, VQA and r33 (§5.14).
+- Qwen3-VL-4B inclusion tests (§5.15): round 34 VQA under shipped routing (`screen_vqa_r34`, 916 questions), and plain presence on round 39 and C4 (`screen_presence`, 977 names).
 
 Two screen bugs were fixed along the way:
 - The tables parser ignored OTSL, so PaddleOCR-VL was rerun.
@@ -367,7 +443,7 @@ The ranking is by measured gap closed per GB of RAM. Every row is a screen on 20
 
 | Rank | Slot | Candidate (licence, size, peak) | Screen result vs shipped | Must-have gate | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `query_image` | **`Qwen3-VL-4B`** (Apache-2.0, 4B Q4_K_M, 6.1 GB) | 87.5 vs 81.2; premise 95 vs 75; 6.4 s (bar 8 s) | none beyond the usual (no false yes measured) | **Strongest single case.** It would also free about 2.6 GB if it replaced LFM2.5 ONNX in VQA, caption and `lfm_read`, but the caption was not screened. |
+| 1 | `query_image` | **`Qwen3-VL-4B`** (Apache-2.0, 4B Q4_K_M, 6.1 GB) | 87.5 vs 81.2; premise 95 vs 75; 6.4 s (bar 8 s). **Round 34 (916, shipped routing): 87.7 vs 83.3, +4.4 (CI 1.7 to 7.0), 3.0 s; colour −5.1, position −3.6.** Presence false yes: r39 2.3% vs 17.6% (`verify_presence` 6.9%); C4 4.4% vs 41.9%, recall 92.6 vs 98.3 (§5.15) | colour/position floors; the C4 recall drop | **Strongest single case.** It would also free about 2.6 GB if it replaced LFM2.5 ONNX in VQA, caption and `lfm_read`, but the caption was not screened. |
 | 2 | Real charts | **`PaddleOCR-VL-1.8`** (Apache-2.0, 0.9B, 2.3 GB) | 70.0% values / 45% charts vs LFM2.5 37.0 / 20 (bar 75 / 50) | a chart/non-chart gate (wrote numbers on 4/5 non-charts) | Close to the bar; the only candidate near it |
 | 3 | Real tables | **`DeepSeek-OCR`** (MIT, 3B, 5.8 GB) behind Heron | 9/20 vs `H1` 7/20, 0/10 false tables | Heron (or V3 at >= 0.75) in front; never on a text-free page | Small gain (+2 of 20); `GLM-OCR` whole page ties at 10/20 but lets in 2 false tables |
 | 4 | Heavy-blur OCR (`lfm_read` slot) | `PaddleOCR-VL-1.8` (heavy fused 66.7), `GLM-OCR` (all fused 71.0), `Qwen3-VL-4B` (54.2 / 68.8) | heavy 29.2 shipped → 54–67; Gemini 95.8 | PP-OCR's non-empty gate (GLM 6/10 and PaddleOCR-VL 2/10 text-free hallucinated; Qwen 0/10) | Real gain. If #1 ships, Qwen3-VL-4B covers it with no extra model. |
