@@ -1,0 +1,62 @@
+# Chinese-model ship gates (opened 2026-12-20)
+
+**Decision (user, 2026-12-20):** the no-Chinese-models rule becomes a preference. "Since I have Chinese models in play I
+can't retire anyway. Go ahead and ship test anything that has potential, and let's see what goes."
+
+Under a preference, a tie or near-tie goes to the non-Chinese option, and a clear measured win can ship. The licence
+exclusions in `Potential_Chinese_Models.md` §7 stay: yoloe, Rex-Omni, HunyuanOCR, Depth Anything Large/Giant and Q-Align.
+
+The screens and the reason for each gate are in [Potential_Chinese_Models.md](Potential_Chinese_Models.md).
+
+**Rules for every gate:**
+- Every gate runs on a set the candidate has never seen.
+- A gate's rules are committed (VisionBench script docstring, plus the gate's section here) before its run.
+- Runs are single shot, with no re-runs under changed settings.
+- Strict CPU (`llama-b13132`, 0 GPU layers asserted on every launch), using `benchmarks/llama_cpu.py`. That file is the
+  screen harness's server wrapper, extracted verbatim.
+- A pass makes the change shippable. Shipping, which means a `llama-server` lifecycle under `MemoryManager`, is the
+  user's call.
+
+## Gates
+
+| Gate | Slot | Candidate | Set (unseen by it) | Status |
+| --- | --- | --- | --- | --- |
+| **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | rules fixed below; running |
+| G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + a fresh COCO CHAIR set | rules before its run |
+| G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B; GLM-OCR / PaddleOCR-VL as arms | blur and TextVQA images not used by the screen | rules before its run |
+| G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 behind a chart gate | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules before its run |
+| G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45` pages the screen did not use (26 + 26) | rules before its run |
+| G6 | `measure_framing` subject naming + busy hint (Moondream2's last jobs) | Qwen3-VL-4B | K1 / K3 sets | rules before its run |
+| G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | fresh counting rounds the C1/P2 gates did not use, if any remain | rules before its run |
+
+Retirement, if the gates pass:
+- **LFM2.5-VL ONNX** (8.7 GB peak) needs G1, G2, G3 and G7.
+- **Moondream2** needs G6.
+- **LFM2.5 bf16 `deep`** needs its own comparison after G2.
+- LFM3 stays, for C1 counting and the C3 crop check.
+
+## G1: `query_image` on round 32
+
+Script: VisionBench `benchmarks/cm_gate_vqa_r32.py`. Its docstring is the binding copy.
+
+- **Arm:** `Qwen/Qwen3-VL-4B-Instruct-GGUF` @ `1cd86afb9a95` (Q4_K_M, with the Q8_0 projector), 12 threads,
+  greedy, image long edge at most 1024 px, 128 answer tokens.
+- **Routing:** shipped's NE routing, unchanged. Round 32's cached OCR reading is quoted on text lookups. On unrouted
+  What/Which/Who/Where questions, Qwen itself asks the presence check. These are the round 34 screen's prompts;
+  nothing was picked on round 32.
+- **Baseline:** shipped's recorded round 32 answers from LFM2.5-VL-3B ONNX.
+- **Grading:** `grade_r32_auto` (strict v1, and v2 with Gemini's accept lists). Qwen's v2 flips go to the user's
+  review page. Shipped's flips use the user's existing round 32 verdicts.
+
+**Pass, on the reviewed figures (all five must hold):**
+
+| | Rule |
+| --- | --- |
+| P1 | Overall gain, with a paired bootstrap 95% CI above 0 |
+| P2 | Premise questions (no text + no object) no worse |
+| P3 | Every type with n ≥ 30 at least −2.0 points |
+| P4 | Median per question (with its presence check) ≤ 8.0 s |
+| P5 | Errors ≤ 1%, and 0 leaked think |
+
+Round 34 showed colour at −5.1, so P3 may bind there. P3 is plan B's existing floor; it was not loosened for this
+gate. A P3-only failure is reported as such, for the user to weigh.
