@@ -4,6 +4,31 @@ Status (2026-12-20): **all screens complete**, plus a UD-Q4_K_XL comparison for 
 
 It does **not** change the rule or any shipped code. No existing tracked file in `FusionVisionMCP` or `VisionBench` was modified.
 
+## 0. Outcome (2026-12-20): the ship gates ran, nothing shipped
+
+The user relaxed the rule to a preference and ship-tested every candidate with potential
+([Chinese_Models_Gate_Plan.md](Chinese_Models_Gate_Plan.md)).
+
+**What cleared a gate.** Only G7, Qwen3-VL-4B taking `count_objects`' two LFM2.5 prompts. Its gains were small (flat
+absent objects 93 vs 88), and it was not shipped.
+
+**What failed:**
+- Qwen3-VL-4B on `query_image` (round 32): +5.6 overall, but object −15.3, yes/no −5.2 and no_text −2.6.
+- PaddleOCR-VL on charts: 65.5% of values right, under the 75% bar, though +32 over LFM2.5.
+- DeepSeek-OCR behind Heron on tables: 8 right vs 7.
+- Qwen on `measure_framing`'s busy hint: 65.7 vs 75.2 balanced.
+
+**Retirements:** none. LFM2.5 ONNX stays for `query_image` and `caption`, and Moondream2 stays for the busy hint.
+
+**Beyond the Chinese models already shipped, allowing more did not help on the current bars.** What the screens and
+gates did show is where the shipped models are weakest, which matters whatever the origin of the next candidate:
+- text questions and screenshots (Qwen +16 / +17);
+- presence (false yes 2–4% vs 18–42%);
+- chart values (33% read);
+- heavy blur.
+
+The section 1 to 7 figures below are the screens, kept as they were.
+
 ## 1. Bottom line
 
 These figures come from screens: slices of 20 to 90 items from seen sets. Each would need a fresh round before any decision.

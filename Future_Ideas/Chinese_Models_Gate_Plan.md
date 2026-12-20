@@ -1,4 +1,18 @@
-# Chinese-model ship gates (opened 2026-12-20)
+# Chinese-model ship gates (opened and closed 2026-12-20)
+
+**Closed 2026-12-20 by the user, with nothing shipped.**
+- **Failed:** G1 (`query_image`), G4 (charts) and G5 (tables).
+- **Partly failed:** G6. The busy hint failed, so Moondream2 stays.
+- **Skipped:** G2 and G3, because there was no evidence they would beat LFM2.5.
+- **Passed:** G7. It was not shipped: with LFM2.5 still loaded, it would add a second VLM for a few points, and its 8
+  counting controls were never run.
+- **Kept models:** the Chinese models already shipped stay (PP-OCRv6 and the rest).
+- **The rule:** it remains a preference, not a bar.
+- **Open idea, never run:** a routed `query_image`, with Qwen on text, name and count questions and LFM2.5 on object and
+  yes/no questions. It would need a fresh round, would load both models (about 6 GB more), and only then would G6's
+  S + P and G7 come at no extra model.
+
+The results are in each gate's section below.
 
 **Decision (user, 2026-12-20):** the no-Chinese-models rule becomes a preference. "Since I have Chinese models in play I
 can't retire anyway. Go ahead and ship test anything that has potential, and let's see what goes."

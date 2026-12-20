@@ -9,7 +9,8 @@ and its child plans are archived; its status table says what shipped, failed or 
 still open. Since 2026-12-16 [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) is proposed and picks up
 several of them (flat counts and charts, `ocr` blur, caption A4, tables, image diff, masks); nothing in it has run yet.
 
-Standing rules that shape every line below: no Chinese-developed models in new work, and no heavy tuning on
+Standing rules that shape every line below: Chinese-developed models are a preference against, not a bar, since
+2026-12-20 (the ship gates that followed shipped nothing: [Chinese_Models_Gate_Plan.md](Chinese_Models_Gate_Plan.md)); no heavy tuning on
 Grounding DINO or PP-OCRv6 while they wait for replacement ([frontier_capability_gaps.md](frontier_capability_gaps.md),
 "Replacing Chinese-developed models"); fine-tunes and LoRAs wait until the suite meets the agreed "good" bar (same
 file, "What good means").
@@ -54,7 +55,7 @@ file, "What good means").
     it against the shipped `aggressive_tables` on round 45 with one scorer for both: real tables right 15 vs 15
     (CI -4 to +4), its own figures reproduced exactly, report cells scored the same as VisionBench's cell rule. No
     port. Its code is still the place to start if a later retry needs the detection rescue tiers.
-  - **Surya 2.5's table blocks (parked 2026-12-19; built on a Chinese base, so only if the rule is relaxed).** In the
+  - **Surya 2.5's table blocks (parked 2026-12-19; built on a Chinese base; the rule became a preference 2026-12-20, so it can be gated on merit).** In the
     Surya OCR screen (VisionBench `wave_b_surya_screen.py`, result `dd3efdd`) it marked a `Table` block on 88 of 746
     pages and returned each as HTML with rows, columns and spanning cells, in one full-page call (6-10 s a page on
     CPU, 2.4 GB with one llama-server slot and `--cache-ram 0`). **Not scored as tables.** A retry would score its
@@ -86,8 +87,8 @@ file, "What good means").
   learned deblurrer shortlisted, Restormer (MIT, MBZUAI + Google), failed: +0.8 on 342 pages at ~41 s a page, heavy
   pages +0.0 (OCR-3, 2026-12-07). No candidate in hand; another restorer is unlikely to differ. Sources:
   [archive/ocr_blur_improvement_plan.md](archive/ocr_blur_improvement_plan.md) 0.3, [archive/OCR_Blur_Improvement_Plan_2.md](archive/OCR_Blur_Improvement_Plan_2.md).
-  - **Surya 2.5 as an extra reading on blurred pages (parked 2026-12-19; built on a Chinese base, so only if the rule is
-    relaxed).** VisionBench `wave_b_surya_screen.py` (rules `a777d04`, result `dd3efdd`), on the 121-page real-blur
+  - **Surya 2.5 as an extra reading on blurred pages (parked 2026-12-19; built on a Chinese base; the rule became a
+    preference 2026-12-20, so it can be gated on merit).** VisionBench `wave_b_surya_screen.py` (rules `a777d04`, result `dd3efdd`), on the 121-page real-blur
     pool. Appending Surya's lines to today's `ocr` reading (OT0's filter) lifted key phrases from 68.6 to 75.4% (+6.7,
     CI 4.2 to 9.5). Mild pages went +9.2 and moderate +5.5, but **heavy pages +0** (12 pages). It added 5.4 lines a
     page (median 1). The same addition on scene photos failed its noise cap (2.9 lines a page), and Surya read alone
