@@ -22,8 +22,8 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | Gate | Slot | Candidate | Set (unseen by it) | Status |
 | --- | --- | --- | --- | --- |
 | **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | **FAILED** 2026-12-20 (P3), see below |
-| G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | rules fixed below; queued after G1 |
-| G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | rules fixed below; queued after G2 |
+| G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | **skipped** 2026-12-20 (user), see G1 result |
+| G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | **skipped** 2026-12-20 (user), see G1 result |
 | G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
 | G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | rules fixed below; queued after G4 |
 | G6 | `measure_framing`'s three Moondream2 jobs: subject naming, busy hint, critique prose | Qwen3-VL-4B | K3's sets (270 / 77 / 50 + 100 photos) | rules fixed below; queued after G5 |
@@ -95,6 +95,16 @@ object would still be about −1.6.
 
 **Consequence.** `query_image` stays on LFM2.5, so **LFM2.5 ONNX cannot retire** under this plan. G2, G3 and G7 now
 measure whether Qwen is worth taking on as a second VLM for those jobs, not whether it can replace LFM2.5.
+
+**G2 and G3 skipped (the user's call, 2026-12-20): "skip them unless we have evidence they will be stronger than the
+models they would replace."**
+- *G2:* Qwen's captions were never screened.
+- *G3:* the blur screen's baseline was PP-OCR alone, not LFM2.5's reading, so Qwen's 65.6% (25 images) is not
+  comparable with shipped's 62.2% (89 images). Photo OCR tied, 82.5 vs 82.5.
+- *G7 kept:* its veto is the same "Is there X?" question, where Qwen said yes to absent things 2.3% vs 17.6% (round
+  39) and 4.4% vs 41.9% (C4).
+- *Queue order:* G6, G4, G5 and G7 now run in one sequential queue (`run_rest.ps1`). The earlier per-gate queues
+  could not see each other's wrapper shells.
 
 **An idea, not run.** A routed arm could send text, name and count questions to Qwen and keep object and yes/no
 questions on LFM2.5. That is a new arm and would need a fresh round.
