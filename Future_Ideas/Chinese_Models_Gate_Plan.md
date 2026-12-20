@@ -24,8 +24,8 @@ The screens and the reason for each gate are in [Potential_Chinese_Models.md](Po
 | **G1** | `query_image` answers + its presence check | Qwen3-VL-4B Q4_K_M | round 32, 916 questions | rules fixed below; running |
 | G2 | default `caption` prose | Qwen3-VL-4B | the 280 caption confirm images + `coco_chair2` | rules fixed below; queued after G1 |
 | G3 | `ocr`'s model reading (`lfm_read`) | Qwen3-VL-4B | the OT0 gate's 625 pages + the 89 real-blur `pool_confirm` images, minus every screened page | rules fixed below; queued after G2 |
-| G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 behind a chart gate | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules before its run |
-| G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45` pages the screen did not use (26 + 26) | rules before its run |
+| G4 | real charts (new opt-in) | PaddleOCR-VL-1.8 | `charts_round46` charts and non-charts the screen did not use (23 + 15) | rules fixed below; queued after G3 |
+| G5 | real tables (`tables="aggressive"` reader) | DeepSeek-OCR behind Heron | `tables_round45`: 26 real tables + 26 real negatives the screen did not use, + 72 synthetic negatives | rules fixed below; queued after G4 |
 | G6 | `measure_framing` subject naming + busy hint (Moondream2's last jobs) | Qwen3-VL-4B | K1 / K3 sets | rules before its run |
 | G7 | `count_objects`' LFM2.5 prompts (`lfm_check`, `count_agreement`) | Qwen3-VL-4B | fresh counting rounds the C1/P2 gates did not use, if any remain | rules before its run |
 
@@ -119,3 +119,55 @@ non-inferiority test for consolidation.
 | L6 | Errors ≤ 1%, and 0 leaked think |
 
 A dry run with LFM2.5's own replies as the candidate reproduced shipped on every figure.
+
+## G4: real charts
+
+Script: VisionBench `benchmarks/cm_gate_charts.py`. Round 46's bars and scorer are used unchanged; only the arm is
+new.
+
+**Setup.**
+- **Arm:** PaddleOCR-VL-1.8, prompted with "Chart Recognition:".
+- **Set:** 23 unseen charts (5 bar, 4 hbar, 6 grouped, 2 stacked, 6 pie) and 15 non-charts. No line chart is left,
+  because the screen used all 3.
+- **Baseline:** LFM2.5's cached replies on the same charts.
+
+**Bars (all four must hold):**
+
+| | Rule |
+| --- | --- |
+| B1 | Values right ≥ 75%, with the CI's lower bound ≥ 65% |
+| B2 | Charts fully right ≥ 50% |
+| B3 | At least as many values right as LFM2.5 |
+| B4 | Median ≤ 10 s per chart, and no chart over 60 s |
+
+Routing (CLIP's type, and whether non-charts get numbers) is reported but decides the design, not the verdict.
+
+## G5: real tables
+
+Script: VisionBench `benchmarks/cm_gate_tables.py`.
+
+**Setup.**
+- **Arm:** DeepSeek-OCR reads Heron's best `table` box at ≥ 0.65, padded by 2%. Its reply is parsed into cells, and
+  a page counts as returning a table when the parse is at least 2 × 2.
+- **Baseline:** shipped `tables="aggressive"` (H1), cached from round 45. It gets 7 of the 26 right.
+- **Scorer:** round 43's rule, applied to text cells.
+- **Set:** 26 unseen real tables, of which Heron boxes 16. Negatives are 26 real pages plus round 45's 72 synthetic
+  negatives.
+
+**Bars, round 45's.** All three must hold:
+
+| | Rule |
+| --- | --- |
+| B1 | Returned tables right ≥ 80% |
+| B2 | Real tables found ≥ 40% |
+| B3 | Tables on ≤ 5% of negative pages |
+
+**Ship-if-better, if a bar fails.** All three must hold:
+
+| | Rule |
+| --- | --- |
+| W1 | More right than H1, with the paired CI above 0 |
+| W2 | Returned tables right ≥ 70% |
+| W3 | B3 holds |
+
+Round 45's W4 (synthetic boxed tables) cannot be scored for a text-only reader, so it is not applied.
