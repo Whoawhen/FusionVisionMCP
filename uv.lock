@@ -655,7 +655,7 @@ requires-dist = [
     { name = "torchvision", marker = "sys_platform == 'darwin' and extra == 'cpu'", specifier = ">=0.18" },
     { name = "torchvision", marker = "sys_platform != 'darwin' and extra == 'cpu'", specifier = ">=0.18", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "fusion-vision-mcp", extra = "cpu" } },
     { name = "torchvision", marker = "extra == 'cu130'", specifier = ">=0.18", index = "https://download.pytorch.org/whl/cu130", conflict = { package = "fusion-vision-mcp", extra = "cu130" } },
-    { name = "transformers", specifier = ">=5.19,<6" },
+    { name = "transformers", specifier = ">=5.19,<5.23" },
 ]
 provides-extras = ["cpu", "cu130", "iqa", "ocr-specialist"]
 

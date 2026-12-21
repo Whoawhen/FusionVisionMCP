@@ -52,7 +52,10 @@ The fix already applied here: `pyproject.toml` declares `pyvips[binary]`, which 
 # it headless OpenCV 5.1 lands beside opencv-contrib-python in the same cv2 folder. Check afterwards that only
 # opencv_contrib_python is in the tool's site-packages, and which torch it got (an unpinned reinstall moved it to 2.16;
 # `--constraints` with torch==2.14.0 / torchvision==0.29.0 kept it where it was measured).
-uv tool install --editable ".[cpu,ocr-specialist,iqa]" --force --overrides scripts/tool_overrides.txt
+# Since 2026-12-21 constrain to the whole lock: `uv tool install` ignores uv.lock, and an unpinned reinstall that day
+# took transformers 5.27.1, which broke every Grounding DINO call (pyproject now caps it <5.23 as well).
+uv export --frozen --no-hashes --no-emit-project --extra cpu --extra ocr-specialist --extra iqa --no-dev -o $env:TEMP\fvm_lock.txt
+uv tool install --editable ".[cpu,ocr-specialist,iqa]" --force --overrides scripts/tool_overrides.txt --constraints $env:TEMP\fvm_lock.txt
 
 # Lint / format / type-check
 uvx ruff@0.16.1 check src tests

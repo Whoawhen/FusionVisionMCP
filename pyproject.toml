@@ -52,7 +52,11 @@ dependencies = [
     # transformers 5 no longer loads), so DEFAULT_MOONDREAM_REVISION pins that commit. HfMoondream still
     # rejects attn_implementation="sdpa", so moondream.py passes "eager". Every model's outputs were
     # checked against 4.57 (VisionBench transformers5_equivalence.py); CLAUDE.md lists the fixes it needed.
-    "transformers>=5.19,<6",
+    # <5.23: 5.23 started passing special_tokens= to generate_masks_with_special_tokens_and_transfer_map,
+    # which grounding_dino.py replaces with a one-argument function, so every Grounding DINO call raised a
+    # TypeError (seen 2026-12-21 when an unpinned tool reinstall picked up 5.27.1). Newer versions also are
+    # not measured against the 4.57 equivalence check; lifting the cap means re-running it.
+    "transformers>=5.19,<5.23",
 ]
 optional-dependencies.cpu = [ "torch>=2.13", "torchvision>=0.18" ]
 optional-dependencies.cu130 = [ "torch>=2.13", "torchvision>=0.18" ]

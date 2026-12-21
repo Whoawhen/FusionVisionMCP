@@ -19,8 +19,24 @@ jobs:
           python-version-file: pyproject.toml
       - name: Install the project (CPU build; cpu/cu130 are conflicting extras, so --all-extras is invalid)
         run: uv sync --extra cpu --extra iqa --extra ocr-specialist --dev
+      - name: Start memory sampler (RAM, swap, pages swapped in/out every 15 s; does the 16 GB runner page?)
+        run: |
+          nohup bash -c 'while true; do
+            echo "$(date +%s) $(awk "/MemAvailable/{a=\$2}/SwapTotal/{t=\$2}/SwapFree/{f=\$2}END{print a, t-f}" /proc/meminfo) $(awk "/^pswpin/{i=\$2}/^pswpout/{o=\$2}END{print i, o}" /proc/vmstat)"
+            sleep 15
+          done' > "$RUNNER_TEMP/memlog.txt" 2>&1 &
       - name: Check files
         run: uv run pre-commit run -a
+      - name: Memory summary (columns - epoch, MemAvailable kB, swap used kB, pswpin, pswpout)
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/memlog.txt"
+          free -m
+          awk 'NR==1{i0=$4;o0=$5;t0=$1} {if(min==""||$2<min)min=$2; if($3>sw)sw=$3; if(NR>1&&$5-po>0)busy++; po=$5}
+               END{printf "samples %d over %d min\nmin MemAvailable %.1f GB, max swap used %.1f GB\n", NR, ($1-t0)/60, min/1048576, sw/1048576;
+                   printf "pages swapped in %d, out %d; samples with swap-out %d\n", $4-i0, $5-o0, busy}' "$f"
+          echo "--- every 20th sample ---"
+          awk 'NR%20==1' "$f"
   docker-deps:
     # Builds only the Dockerfile's first stage (the uv sync layer), never reaching the
     # `RUN huggingface-cli download` step -- so this catches a broken --extra/sync flag,
