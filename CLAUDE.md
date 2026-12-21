@@ -393,6 +393,13 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   `neg_spotted_ball` ("ball") counting 19, **waived by the user 2026-11-26**; under the fixture names the flat presence
   check zeroes the "petal" negatives before C1 runs, as it did before (the 2026-10-29 amendment). `count_image` (the
   `query_image` cross-check) does **not** run C1: it was not measured inside `query_image`.
+  **Re-measured on onnxruntime 1.32** (2026-12-21; 1.32 is the floor because 1.30 cannot load the LFM ONNX exports
+  from huggingface_hub 2's shared blob store on Linux, macOS or Docker): LFM3's replies are not byte-identical to
+  1.30's (101 of 231 photo and 95 of 202 flat replies differ in text), so both confirm gates were re-run live with
+  their own `run`/`score`: photos round 33 55.0 -> 54.1% exact on the gate's own summary (paired +2 / -4), flat
+  round 35 78.0 -> 78.7% (+4 / -2), every verdict rule still passing; the 18 C0 controls hold as before (8/8 and 7/8
+  negatives, 9/10 positives). LFM2.5-VL, PP-OCRv6 and MUSIQ outputs were identical on the fixtures. VisionBench
+  `results/*_ort132.*`.
 - **C3, the crop check** (Wave 1, shipped 2026-11-29, `analysis.crop_check`, called last in `finish_count`'s photo
   branch): on a `grounding_dino` count of 1 or 2 with `count_agreement.agree is False`, each box is cropped, LFM3 asked
   `COUNT_CROP_CHECK_TEMPLATE` (`Lfm3OnnxBoxCounter.crop_check_reply`), and only on an explicit "NO: <other>" CLIP votes
@@ -428,16 +435,19 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
 - **Tune against VisionBench's counting fixtures, never one image, and hold all 8 negative controls.** Any idea that
   zooms in, matches appearance or reads interior contrast turns the spotted ball into many objects (interior colour,
   tiling, CountGD exemplars, LFM's own flat count all did). Test a new idea against `neg_spotted_ball` first.
-- **Don't spend another pass on `tests/sample.jpg`'s flower**: every approach returns 1, and the contrast is not
-  there (solidity 0.984, interior boundary strength 0.87). Also closed: CountGD (worse on every measure), SAM 3 as a
+- **Don't spend another pass on `tests/sample.jpg`'s flower**: every detector-side approach returns 1, and the contrast
+  is not there (solidity 0.984, interior boundary strength 0.87). Also closed: CountGD (worse on every measure), SAM 3 as a
   counter (returns 0 for "ball", "rod"), tiling, exemplars.
 - Converting a checkpoint: safetensors deduplicates shared tensors, so restore the aliases from `__metadata__` and
   check substantive missing keys rather than trusting plausible outputs.
 - Open gaps: hard negatives (a verified-absent object counted about 7 times in 10, measured before C1), patterned
   objects counted part by part by LFM3 (the spotted ball), and **C3 zeroing a present object on a flat-looking photo**:
-  "petal" on `tests/sample.jpg` goes 1 -> 0 (LFM3 calls the flower a colour wheel, CLIP agrees). Pinned by
-  `test_count_objects_crop_check_zeroes_the_sample_flower`; the collapse-estimate test passes `lfm_check=false` to stay
-  on the detector's count. Accepted by the user 2026-11-29; a fix needs a fresh round.
+  on onnxruntime 1.30 "petal" on `tests/sample.jpg` went 1 -> 0 (LFM3 called the flower a colour wheel, CLIP agreed;
+  accepted by the user 2026-11-29). Since the onnxruntime 1.32 move (2026-12-21) that image no longer shows it: LFM3's
+  petal reply parses (it looped to the token cap on 1.30), C1 counts 14 and C3 does not run, now pinned by
+  `test_count_objects_lfm3_counts_the_sample_flowers_petals`. That is a numerical change in LFM3, not a C3 fix: the gap
+  stays open for other flat-looking photos, and a fix still needs a fresh round. The collapse-estimate test passes
+  `lfm_check=false` to stay on the detector's count.
 
 ### `spatial_relations`
 

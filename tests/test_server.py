@@ -406,8 +406,15 @@ async def test_count_objects(mcp_client_session: ClientSession) -> None:
     # the tool, since `detect_objects`' region count is explicitly not a tally.
     assert counted["count"] == len(counted["bboxes"])
     assert len(counted["labels"]) == len(counted["bboxes"])
-    assert len(counted["scores"]) == len(counted["bboxes"])
-    assert all(0.0 <= score <= 1.0 for score in counted["scores"])
+    if counted["count_basis"] == "lfm3_boxes":
+        # C1: LFM3-VL's boxes made the count, so it carries no per-box scores; the detector's are kept beside it.
+        assert counted["scores"] is None
+        scores = counted["detector_boxes"]["scores"]
+        assert len(scores) == len(counted["detector_boxes"]["bboxes"])
+    else:
+        scores = counted["scores"]
+        assert len(scores) == len(counted["bboxes"])
+    assert all(0.0 <= score <= 1.0 for score in scores)
     assert isinstance(counted["group_boxes_dropped"], int)
 
 
@@ -1384,8 +1391,8 @@ async def test_caption_read_text_false_returns_bare_caption(mcp_client_session: 
 async def test_count_objects_adds_estimates_on_collapse(mcp_client_session: ClientSession) -> None:
     """The documented flower: separable 'no' and an actionable outline estimate.
 
-    `lfm_check=false` keeps this on the detector's collapsed count the estimate is for: with the LFM steps on, C3's
-    crop check zeroes this flower (see `test_count_objects_crop_check_zeroes_the_sample_flower`)."""
+    `lfm_check=false` keeps this on the detector's collapsed count the estimate is for: with the LFM steps on, LFM3's
+    boxes re-make the count (see `test_count_objects_lfm3_counts_the_sample_flowers_petals`)."""
     res = await mcp_client_session.call_tool(
         "count_objects",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "lfm_check": False},
@@ -1405,11 +1412,13 @@ async def test_count_objects_adds_estimates_on_collapse(mcp_client_session: Clie
 
 
 @pytest.mark.anyio
-async def test_count_objects_crop_check_zeroes_the_sample_flower(mcp_client_session: ClientSession) -> None:
-    """A known C3 failure, pinned so it stays visible (2026-11-29, the user's decision): the synthetic flower's one
-    "petal" box is disputed (LFM2.5 counts about 12), LFM3 calls the crop a colour wheel, CLIP agrees, and a present
-    object goes to 0. Round 38's 114 real present photos never did this; this flat-looking rosette does. If a change
-    makes this keep the petal, that is a fix: update this test and CLAUDE.md's open gaps."""
+async def test_count_objects_lfm3_counts_the_sample_flowers_petals(mcp_client_session: ClientSession) -> None:
+    """Was `test_count_objects_crop_check_zeroes_the_sample_flower`, a known C3 failure pinned 2026-11-29: on
+    onnxruntime 1.30 LFM3-VL's "petal" reply looped one box to its token cap and did not parse, so C1 kept the
+    detector's 1, and C3 (LFM3 calling the crop a colour wheel, CLIP agreeing) sent a present object to 0.
+    On onnxruntime 1.32 (2026-12-21, the user's decision) LFM3 boxes the petals and the reply parses, so C1 counts
+    them and the crop check, which only checks counts of 1 or 2, does not run: the petal is kept, which that pin called
+    a fix. The exact number is not pinned (14 on 1.32); a return to a single box or to 0 is what this guards against."""
     res = await mcp_client_session.call_tool(
         "count_objects",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
@@ -1417,9 +1426,9 @@ async def test_count_objects_crop_check_zeroes_the_sample_flower(mcp_client_sess
     counted = json.loads(cast(TextContent, res.content[0]).text)
 
     assert not res.is_error
-    assert counted["count"] == 0 and counted["bboxes"] == []
-    check = counted["crop_check"]
-    assert check["count_before"] == 1 and [b["dropped"] for b in check["boxes"]] == [True]
+    assert counted["count_basis"] == "lfm3_boxes" and counted["count"] >= 2
+    assert counted["box_check"]["parse_ok"] and not counted["box_check"]["hit_token_cap"]
+    assert counted["count"] == len(counted["bboxes"]) and "crop_check" not in counted
 
 
 @pytest.mark.anyio
@@ -1695,12 +1704,16 @@ async def test_count_objects_real_photo_routes_to_grounding_dino(mcp_client_sess
     assert counted["_routing"]["backend"] == "grounding_dino"
     # Real photo must have high color density
     assert counted["_routing"]["unique_colors_per_1k_px"] >= 65.0
-    # Grounding DINO provides per-box scores; scores list must exist and not be None
-    assert counted["scores"] is not None
-    assert isinstance(counted["scores"], list)
-    # The LFM presence check (default on at the default threshold) moves a count by at most one, and says so.
-    assert counted["count_basis"] in ("detector", "presence_veto", "presence_rescue")
-    assert abs(counted["count"] - counted["detector_count"]) <= 1
+    # Grounding DINO provides per-box scores: in `scores`, or in `detector_boxes` when LFM3's boxes made the count (C1).
+    lfm3 = counted["count_basis"] == "lfm3_boxes"
+    gd_scores = counted["detector_boxes"]["scores"] if lfm3 else counted["scores"]
+    assert isinstance(gd_scores, list)
+    # The LFM presence check (default on at the default threshold) moves a count by at most one, and says so;
+    # C1 then re-makes a count of 1 or more from LFM3's boxes, recording the basis it replaced.
+    basis = counted["box_check"]["replaced_basis"] if lfm3 else counted["count_basis"]
+    assert basis in ("detector", "presence_veto", "presence_rescue")
+    if not lfm3:
+        assert abs(counted["count"] - counted["detector_count"]) <= 1
     assert counted["count"] == len(counted["bboxes"])
 
 
