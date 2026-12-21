@@ -283,7 +283,9 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
      SAD: raw 26.8, feather 30.0, pymatting 26.0 (-3.2%, bar -10%), ViTMatte 23.7 (-11.8%, CI above 0; better than the
      raw mask on the hard-edge tercile too, -21.8%; alphamatting 50.5 -> 36.7; 0.45 s, 1.81 GB peak). Half the error is
      SAM2's mask outside the band, which no matting touches; inside the band ViTMatte -26%, pymatting -7%. pymatting
-     refused 9 of 527 trimaps (no background or no foreground), so a ship needs a raw-mask fallback. Ship decision open.
+     refused 9 of 527 trimaps (no background or no foreground), so a ship needs a raw-mask fallback. **Shipped 2026-12-20**
+     on the user's decision as `detect_objects(cutouts=true)` (`69862d8`), ViTMatte with the raw-mask fallback; parity
+     `cutout_ship_parity.py` 39/40 identical, the 40th the designed fallback.
    - **1c. Segment everything, colour layers, SVG:** regions named by CLIP over crops or Florence-2's dense regions;
      flat-image colour layers; SVG via `vtracer` (MIT, not potrace: GPL). Lowest value per cost; after 1a-1b and only
      on the user's go. New module `masks.py` holds all three.
