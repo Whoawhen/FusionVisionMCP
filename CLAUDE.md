@@ -477,6 +477,19 @@ thinner than the band) or no background (mask fills its crop), the cases the gat
 with `fallback_reason`. RGB is the image's own (no foreground colour estimation: not measured). Default output is
 unchanged. Parity: `cutout_ship_parity.py` (`ab88a3e`): 39 of 40 gate items identical, the 40th the designed fallback; the shipped path (SAM2 at the image's own size) scored SAD 28.7 vs the gate's 30.1 on 39. Changing the scale, band, crop, model or revision means re-running the gate.
 
+### `segment` (prompted SAM2, no name)
+
+Track N 1b's second half, shipped 2026-12-20 on the user's decision (`analysis.segment_prompted`, `Sam2.segment_prompt`):
+a box and/or clicks (all on the object; no background clicks, not measured) give one SAM2 mask, the candidate SAM2
+scores highest. Gate VisionBench `prompted_segment_gate.py` (rules `830fb83`, result `f0636fe`; 281 COCO photos, prompts
+from the truth): IoU box 0.796 (box filled 0.616), one click 0.602 (**failed** its 0.65 bar), three clicks 0.718, box +
+click 0.798. The user shipped boxes and **three or more clicks** (`SEGMENT_MIN_POINTS`; the 0.718 was read after the
+verdict, no rule was set for it); fewer clicks without a box are refused. `predicted_iou` is SAM2's own estimate
+(Spearman 0.77 box / 0.69 three clicks against the true IoU), not a probability; `reliability` quotes the gate means. The
+box is clipped and floor/ceil'd to int pixels. `cutout=true` uses `make_cutout` (the ViTMatte path above). Parity:
+`segment_ship_parity.py` 40/40 identical (`cd1ab49`). Changing the prompt handling, candidate choice or the minimum means
+re-running the gate.
+
 ### `query_image(structured_analysis=true)` and the defect probe
 
 - The anomaly signal is a learned probe (`defect_probe.py`, `data/defect_probe.json`) on Grounding DINO `hand` and

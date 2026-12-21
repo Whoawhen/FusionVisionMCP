@@ -60,3 +60,33 @@ class Sam2:
                 )
                 masks.append((upscaled[0, 0] > 0).cpu().numpy())
             return masks
+
+    def segment_prompt(
+        self,
+        image: Image,
+        points: list[list[float]] | None = None,
+        labels: list[int] | None = None,
+        box: list[int] | None = None,
+    ) -> tuple[NDArray[np.bool_], float]:
+        """One object's mask from clicks and/or a box, with no name: `points` ([x, y] pixels) with `labels` (1 = on
+        the object, 0 = not on it), `box` ([x1, y1, x2, y2]), or both. Returns (mask on the image's grid, SAM2's own
+        predicted IoU for it). The candidate SAM2 scores highest is kept, and upscaled before thresholding, as in
+        `segment`."""
+        if not points and box is None:
+            raise ValueError("give points, a box, or both")
+        kwargs: dict[str, Any] = {}
+        if points:
+            kwargs["input_points"] = [[[list(map(float, p)) for p in points]]]
+            kwargs["input_labels"] = [[list(labels if labels is not None else [1] * len(points))]]
+        if box is not None:
+            kwargs["input_boxes"] = [[list(box)]]
+        with image.convert("RGB") as rgb:
+            inputs = self.processor(images=rgb, return_tensors="pt", **kwargs).to(self.device, self.torch_dtype)
+            with torch.no_grad():
+                outputs = self.model(**inputs)
+            best = int(outputs.iou_scores[0, 0].argmax())
+            logits = outputs.pred_masks[0, 0, best][None, None]
+            upscaled = torch.nn.functional.interpolate(
+                logits.float(), size=(rgb.height, rgb.width), mode="bilinear", align_corners=False
+            )
+            return (upscaled[0, 0] > 0).cpu().numpy(), float(outputs.iou_scores[0, 0, best])

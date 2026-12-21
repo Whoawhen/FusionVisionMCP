@@ -77,6 +77,9 @@ from fusion_vision_mcp.constants import (
     QUERY_NONE_ANSWER_PATTERN,
     QUERY_NONE_ANSWER_PCT,
     QUERY_NONE_ANSWER_RIGHT,
+    SEGMENT_RELIABILITY,
+    SEGMENT_RELIABILITY_BASIS,
+    SEGMENT_RELIABILITY_N,
     VERIFY_OBJECTS_FLAT_NOTE,
     VERIFY_OBJECTS_NOTE,
     VERIFY_OBJECTS_UNAVAILABLE_NOTE,
@@ -103,6 +106,7 @@ from fusion_vision_mcp.constants import (
     VQA_WH_QUESTION,
     CaptionLevel,
 )
+from fusion_vision_mcp.cutouts import CUTOUT_FORMAT
 from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import crop_region
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
@@ -2257,9 +2261,6 @@ def add_cutouts(
     index-aligned with `bboxes`: {path, box (where the crop sits, [x1, y1, x2, y2] end-exclusive), alpha ("vitmatte" or
     "raw_mask"), fallback_reason when the mask was used}. `segments` are `add_masks`' masks for these boxes, if it ran;
     otherwise SAM2 runs here. Additive: no existing key changes (Track N 1b)."""
-    from fusion_vision_mcp.annotator import save_cutout
-    from fusion_vision_mcp.cutouts import CUTOUT_FORMAT, cutout_alpha, rgba_cutout
-
     boxes = result.get("bboxes") or []
     result["cutout_format"] = CUTOUT_FORMAT
     todo = boxes[:CUTOUT_MAX]
@@ -2269,18 +2270,68 @@ def add_cutouts(
     with image.convert("RGB") as rgb:
         if segments is None or len(segments) < len(todo):
             segments = app.segmenter.segment(rgb, [[int(v) for v in b] for b in todo])
-        out: list[dict[str, Any] | None] = []
-        for mask in segments[: len(todo)]:
-            alpha, source, reason = cutout_alpha(rgb, np.asarray(mask, bool), app.matter)
-            made = rgba_cutout(rgb, alpha)
-            if made is None:
-                out.append(None)
-                continue
-            entry: dict[str, Any] = {"path": save_cutout(made[0]), "box": made[1], "alpha": source}
-            if reason is not None:
-                entry["fallback_reason"] = reason
-            out.append(entry)
+        out = [make_cutout(app, rgb, np.asarray(mask, bool)) for mask in segments[: len(todo)]]
     result["cutouts"] = out + [None] * (len(boxes) - len(todo))
+
+
+def make_cutout(app: AppContext, rgb: Image, mask: NDArray[np.bool_]) -> dict[str, Any] | None:
+    """One cutout (`add_cutouts`' entry): {path, box, alpha, fallback_reason?}, or None for an empty mask."""
+    from fusion_vision_mcp.annotator import save_cutout
+    from fusion_vision_mcp.cutouts import cutout_alpha, rgba_cutout
+
+    alpha, source, reason = cutout_alpha(rgb, mask, app.matter)
+    made = rgba_cutout(rgb, alpha)
+    if made is None:
+        return None
+    entry: dict[str, Any] = {"path": save_cutout(made[0]), "box": made[1], "alpha": source}
+    if reason is not None:
+        entry["fallback_reason"] = reason
+    return entry
+
+
+def segment_prompted(
+    app: AppContext,
+    image: Image,
+    box: list[float] | None,
+    points: list[list[float]] | None,
+    cutout: bool = False,
+) -> dict[str, Any]:
+    """`segment`: SAM2 on a box and/or clicks (all on the object), no name; the prompt checked and clipped by the tool.
+    Returns the mask as COCO RLE, SAM2's own `predicted_iou`, the measured `reliability` for the prompt kind, the
+    mask's box and area share, `image_size`, and with `cutout` an RGBA cutout as `detect_objects(cutouts=true)` makes.
+    `Sam2.segment_prompt` is the code VisionBench `prompted_segment_gate.py` measured."""
+    w, h = image.width, image.height
+    ibox = None
+    if box is not None:
+        ibox = [
+            max(0, math.floor(box[0])),
+            max(0, math.floor(box[1])),
+            min(w, math.ceil(box[2])),
+            min(h, math.ceil(box[3])),
+        ]
+    kind = "box_and_points" if ibox and points else ("box" if ibox else "points")
+    with image.convert("RGB") as rgb:
+        mask, predicted = app.segmenter.segment_prompt(rgb, points=points or None, box=ibox)
+        mask = np.asarray(mask, bool)
+        ys, xs = np.nonzero(mask)
+        out: dict[str, Any] = {
+            "prompt": kind,
+            "mask": rle_encode(mask),
+            "mask_format": MASK_FORMAT,
+            "predicted_iou": round(predicted, 4),
+            "reliability": {
+                "mean_iou": SEGMENT_RELIABILITY[kind],
+                "n": SEGMENT_RELIABILITY_N,
+                "basis": SEGMENT_RELIABILITY_BASIS,
+            },
+            "mask_box": [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1] if len(ys) else None,
+            "area_share": round(float(mask.mean()), 4),
+            "image_size": [w, h],
+        }
+        if cutout:
+            out["cutout_format"] = CUTOUT_FORMAT
+            out["cutout"] = make_cutout(app, rgb, mask)
+    return out
 
 
 def add_image_geometry(image: Image, result: dict[str, Any]) -> None:

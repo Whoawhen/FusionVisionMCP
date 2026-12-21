@@ -77,6 +77,7 @@ async def test_list_tools(mcp_client_session: ClientSession) -> None:
         "batch_analyze_images",
         "process",
         "spatial_relations",
+        "segment",
         "score_aesthetics",
         "measure_framing",
         "server_status",
@@ -1185,6 +1186,21 @@ async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientS
         assert list(m.shape) == [data["image_size"][1], data["image_size"][0]] and m.sum() > 0
         inside = m[max(0, int(y1) - 2) : int(y2) + 3, max(0, int(x1) - 2) : int(x2) + 3].sum()
         assert inside / m.sum() > 0.9
+
+
+@pytest.mark.anyio
+async def test_segment_box_outlines_the_flower(mcp_client_session: ClientSession) -> None:
+    """Track N 1b: `segment` with a box and no name returns one SAM2 mask inside that box; one click is refused."""
+    from fusion_vision_mcp.masks import rle_decode
+
+    box = [20, 20, 108, 108]
+    res = await mcp_client_session.call_tool("segment", arguments={"src": SAMPLE_IMAGE_FILEPATH, "box": box})
+    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+    assert not res.is_error and data["prompt"] == "box" and 0 < data["predicted_iou"] <= 1
+    m = rle_decode(data["mask"])
+    assert m.sum() > 0 and m[:, :18].sum() == 0 and m[:18].sum() == 0
+    one = await mcp_client_session.call_tool("segment", arguments={"src": SAMPLE_IMAGE_FILEPATH, "points": [[64, 64]]})
+    assert one.is_error
 
 
 @pytest.mark.anyio

@@ -843,6 +843,32 @@ not enclosed by material the way an occluded object is, and there is no way to t
 geometry alone once the hole gets large. Both the target case and a ring-shaped negative control are regression
 tests in `test_geometry.py`.
 
+### segment ➕
+
+Outline whatever is at a box or under your clicks, with no object name: one SAM2 mask per image (since 2026-12-20).
+Use it when you know where the object is but `detect_objects` can't name it, or to outline a region you chose. It masks
+what is there; it doesn't say what that is, or that it is a single object.
+
+#### Arguments:
+
+- **src**: A file path or URL to the image (a PDF gives one result per page, with the same prompt on each).
+- **box**: `[x1, y1, x2, y2]` in pixels around the object, clipped to the image.
+- **points**: clicks on the object, `[[x, y], ...]` in pixels, all on the object. Without a box at least 3 are needed,
+  spread over the object; with a box any number adds to it. Background clicks are not offered (not measured).
+- **cutout**: also write the object as a transparent PNG (`cutout: {path, box, alpha}`), edged by ViTMatte as in
+  `detect_objects(cutouts=true)`, with the raw mask as the fallback.
+
+Returns `mask` (COCO RLE, `mask_format`), `prompt` (`box`, `points` or `box_and_points`), `predicted_iou` (SAM2's own
+estimate for this mask), `reliability` (the measured mean for the prompt kind), `mask_box`, `area_share` and
+`image_size`.
+
+**Measured** on 281 COCO photos with prompts placed on the true object (VisionBench `prompted_segment_gate.py`): mean
+mask IoU against COCO's outline 0.80 from a box (the box itself 0.62), 0.72 from three clicks, 0.60 from one click, and
+0.80 from a box plus a click. One click often outlines only part of a large object, which is why at least three clicks
+are required without a box. Small objects are weaker (box 0.71, three clicks 0.59). `predicted_iou` tracked the true
+overlap (rank correlation 0.77 from a box, 0.69 from three clicks), but it is SAM2's estimate, not a measured
+probability. About 0.6 s per image.
+
 ### score_aesthetics ➕
 
 Rate how aesthetically pleasing an image looks, independent of its content. Backed by a CLIP ViT-L/14

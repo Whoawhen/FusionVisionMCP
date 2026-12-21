@@ -198,6 +198,16 @@ class Segmenter(Protocol):
         """Returns one boolean mask per box, on the image's own pixel grid."""
         ...
 
+    def segment_prompt(
+        self,
+        image: Image,
+        points: list[list[float]] | None = None,
+        labels: list[int] | None = None,
+        box: list[int] | None = None,
+    ) -> tuple[NDArray[np.bool_], float]:
+        """One object's mask from clicks and/or a box, with SAM2's predicted IoU for it."""
+        ...
+
 
 class AestheticScorer(Protocol):
     """Represents a protocol for rating how aesthetically pleasing an image is."""

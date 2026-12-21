@@ -21,6 +21,7 @@ from fusion_vision_mcp.analysis import (
     count_report,
     dense_regions,
     locate_related,
+    segment_prompted,
     vqa_count_estimate,
 )
 from fusion_vision_mcp.constants import (
@@ -28,6 +29,7 @@ from fusion_vision_mcp.constants import (
     COUNT_RANGE_FLOOR,
     DETECT_BOX_THRESHOLD,
     MASK_DECODE_RESOLUTION,
+    SEGMENT_MIN_POINTS,
 )
 from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import get_images, page_scope
@@ -653,6 +655,81 @@ def register(mcp: MCPServer) -> None:
                 _attach_annotated_images(images, results, fallback_label=object_name)
 
             return results
+
+    @mcp.tool()
+    def segment(
+        ctx: Context[AppContext],
+        src: ImagePath,
+        box: Annotated[
+            list[float] | None,
+            Field(
+                description=(
+                    "[x1, y1, x2, y2] in pixels around the object to outline (clipped to the image). Mean mask IoU "
+                    "0.80 against COCO's outlines when the box fits the object."
+                ),
+            ),
+        ] = None,
+        points: Annotated[
+            list[list[float]] | None,
+            Field(
+                description=(
+                    "Clicks on the object, [[x, y], ...] in pixels, all on the object. Without a box, give at least 3, "
+                    "spread over it: one click scored only 0.60 IoU (it often picks a part), three 0.72. With a box, "
+                    "any number adds to it. Background clicks are not offered (not measured)."
+                ),
+            ),
+        ] = None,
+        cutout: Annotated[
+            bool,
+            Field(
+                description=(
+                    "If true, also write the object as a transparent PNG (`cutout`: {path, box, alpha}), its edge "
+                    "refined by ViTMatte as in `detect_objects(cutouts=true)`, the raw mask as the fallback."
+                ),
+            ),
+        ] = False,
+        pages: Pages = None,
+    ) -> list[dict[str, Any]]:
+        """Outline the object at a box or under your clicks, with no name: one SAM2 mask per image.
+
+        Use it when you know where the object is but `detect_objects` cannot name it, or to outline
+        a region you chose. It masks whatever is there; it does not say what it is or that it is
+        one object. On 281 COCO photos with prompts placed on the true object, the mask overlapped
+        COCO's outline at mean IoU 0.80 from a box (the box itself 0.62), 0.72 from three clicks,
+        and 0.60 from one click, which is why at least three clicks are needed without a box; small
+        objects were weaker (box 0.71). `predicted_iou` is SAM2's own estimate for this mask, which
+        tracked the true overlap (rank correlation 0.77 from a box, 0.69 from three clicks) but is
+        not a measured probability; `reliability` quotes the measured mean for the prompt kind.
+
+        Returns per image (a PDF gives one per page): `mask` (COCO RLE, `mask_format`), `prompt`,
+        `predicted_iou`, `reliability`, `mask_box` ([x1, y1, x2, y2], end-exclusive, null when
+        empty), `area_share` and `image_size`; with `cutout=true`, `cutout`. The same prompt is
+        used on every page. About 0.6 s per image.
+        """
+        if box is None and not points:
+            raise ValueError("give a box, points (at least 3 without a box), or both")
+        if box is not None and (len(box) != 4 or box[2] <= box[0] or box[3] <= box[1]):
+            raise ValueError("box must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
+        if points is not None and any(len(p) != 2 for p in points):
+            raise ValueError("each point must be [x, y]")
+        if box is None and points is not None and len(points) < SEGMENT_MIN_POINTS:
+            raise ValueError(
+                f"without a box give at least {SEGMENT_MIN_POINTS} clicks on the object: one click scored 0.60 IoU, "
+                "three 0.72"
+            )
+        app = ctx.request_context.lifespan_context
+        with get_images(src, pages) as images:
+            out = []
+            for image in images:
+                w, h = image.width, image.height
+                if points and any(not (0 <= x < w and 0 <= y < h) for x, y in points):
+                    raise ValueError(f"every point must lie inside the image ({w} x {h})")
+                if box is not None and (box[2] <= 0 or box[3] <= 0 or box[0] >= w or box[1] >= h):
+                    raise ValueError(f"the box lies outside the image ({w} x {h})")
+                result = segment_prompted(app, image, box, points, cutout)
+                result.update(page_scope(image))
+                out.append(result)
+            return out
 
     @mcp.tool()
     def spatial_relations(

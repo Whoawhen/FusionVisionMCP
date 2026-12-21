@@ -541,6 +541,18 @@ CUTOUT_BAND_PX: Final[int] = 10
 #: At most this many boxes get a cutout per result (the first ones, best first); later entries are null.
 CUTOUT_MAX: Final[int] = 10
 
+#: `segment` (prompted SAM2 with no name; Track N 1b, shipped 2026-12-20 on the user's decision). VisionBench
+#: `prompted_segment_gate.py` (rules `830fb83`, result `f0636fe`; 281 COCO photos, the largest instance of each item's
+#: category, prompts made from the truth): mean mask IoU against COCO's outline per prompt kind. One click scored 0.602
+#: and failed its bar (0.65); the user shipped clicks only in threes or more (0.718, a figure read after the verdict).
+SEGMENT_MIN_POINTS: Final[int] = 3
+SEGMENT_RELIABILITY: Final[dict[str, float]] = {"box": 0.796, "points": 0.718, "box_and_points": 0.798}
+SEGMENT_RELIABILITY_N: Final[int] = 281
+SEGMENT_RELIABILITY_BASIS: Final[str] = (
+    "mean mask IoU against COCO's outline on 281 COCO photos (VisionBench prompted_segment_gate.py), prompts placed on "
+    "the true object; 'points' measured with exactly 3 clicks, 'box_and_points' with 1"
+)
+
 #: Memory each model needs to load and run once, in GB, keyed by the name its `IdleReleased`
 #: cache is given in `app_lifespan`. `memory.MemoryManager` checks this against live free memory
 #: before a load. Measured 2026-10-25 on CPU (VisionBench `model_memory.py`: one fresh process per

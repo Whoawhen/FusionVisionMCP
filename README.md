@@ -141,6 +141,7 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Count things | "How many people are in this picture?" | `count_objects` |
 | Get an object's exact outline | "Give me the dog's outline as a mask" | `detect_objects(masks=true)` |
 | Cut an object out with a soft edge | "Give me the cat as a transparent PNG" | `detect_objects(cutouts=true)` |
+| Outline something you point at, with no name | "Outline whatever is in this box" | `segment(box=...)` |
 | Know whether two things touch or one is inside another | "Is the cup touching the laptop?" | `spatial_relations` |
 | Rate or compare photo quality | "Which of these two edits looks better?" | `score_aesthetics` |
 | Measure how a shot is framed | "Is the subject on a rule-of-thirds line?" | `measure_framing` |
@@ -218,7 +219,7 @@ to measure contact.
 | **EasyOCR** | Non-English `ocr`, and the AI-image gibberish check |
 | **SAM 3** (Meta) | `detect_objects`, crowd ranges and presence checks |
 | **Grounding DINO** (IDEA-Research) | `count_objects` on photos, `spatial_relations` |
-| **SAM2** (Meta) | Masks for `spatial_relations`, and every `masks=true` |
+| **SAM2** (Meta) | Masks for `spatial_relations`, `segment`, and every `masks=true` |
 | **Florence-2** (Microsoft) | `dense_region_caption`, counting on flat images, `process`, and fallbacks |
 | **Moondream2** | `measure_framing`'s subject naming |
 | **CLIP + LAION aesthetic head** | `score_aesthetics`, `classify_image`, `caption`'s image-type line |

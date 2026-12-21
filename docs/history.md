@@ -300,6 +300,26 @@ error left is SAM2's mask outside the band. The user shipped ViTMatte with the r
 in the temp folder, so the tool still hands back paths, not images. Memory: `model_memory.py --one ViTMatte` +0.45 GB
 peak on a half-frame mask (table 1.0, as the crop grows with the mask), 0.14 GB held.
 
+## `segment`: SAM2 from a box or three-plus clicks, no name (2026-12-20)
+
+The other half of Track N 1b. VisionBench `prompted_segment_gate.py` (rules `830fb83`, result `f0636fe`) prompted the
+shipped SAM2 with the truth's box and with clicks at the truth mask's deepest interior points, on the 281 COCO photos of
+the mask-export gate, scoring each mask against the largest instance:
+
+| Prompt | Mean IoU | Small objects | Large objects |
+| --- | --- | --- | --- |
+| Box | 0.796 | 0.714 | 0.803 |
+| One click | 0.602 | 0.536 | 0.588 |
+| Three clicks | 0.718 | 0.594 | 0.736 |
+| Box + one click | 0.798 | 0.700 | 0.812 |
+| Box filled in | 0.616 | | |
+
+Boxes passed (+0.180 over the filled box, CI 0.151 to 0.208); one click failed its 0.65 bar, mostly by picking a part of
+a large object; three clicks beat one by +0.116 (CI 0.086 to 0.148). The user shipped `segment` for boxes and for three
+or more clicks, the second on a figure read after the verdict. SAM2's predicted IoU tracked the true IoU (Spearman 0.77
+box, 0.55 one click, 0.69 three) and is returned as `predicted_iou`. 0.62-0.65 s per prompt. Parity 40/40
+(`segment_ship_parity.py`).
+
 ## `ocr`'s line classifier is off (2026-12-18)
 
 RapidOCR runs a 180-degree line classifier by default (`Global.use_cls`). Reading table cells for the tables work

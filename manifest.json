@@ -81,6 +81,10 @@
       "description": "Measure contact, gap, containment and shape between named objects from SAM2 masks: contact was right 92% of the time and containment 84%. It takes the best match per name, so give two objects of one kind distinct names. masks=true returns each object's SAM2 mask as COCO RLE (0.80 IoU against COCO's outlines)."
     },
     {
+      "name": "segment",
+      "description": "Outline the object at a box or under three or more clicks, with no name: one SAM2 mask as COCO RLE (mean IoU 0.80 against COCO's outlines from a box, 0.72 from three clicks; one click scored 0.60, so it is refused without a box). Returns SAM2's predicted_iou and, with cutout=true, a ViTMatte-edged transparent PNG."
+    },
+    {
       "name": "score_aesthetics",
       "description": "A photography-trained 1-10 aesthetic score (CLIP/LAION) for ranking edits or shots of one subject (it agrees with people's ratings at rho about 0.5). It is not a verdict; on non-photographic media read it with style_context=true. compare_with gives a like-with-like comparison."
     },

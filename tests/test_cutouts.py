@@ -208,3 +208,87 @@ def test_prune_keeps_recent_cutouts_and_drops_old_ones(tmp_path: Any) -> None:
     os.utime(old, (0, 0))
     assert annotator.prune_annotated(str(tmp_path)) == 1
     assert not old.exists() and new.exists() and other.exists()
+
+
+# ---- `segment`: prompted SAM2 with no name ----
+
+
+class _PromptSegmenter:
+    """SAM2 stand-in for `segment_prompt`: the box filled in, or a 20 px square around the first click."""
+
+    def __init__(self) -> None:
+        self.asked: list[dict[str, Any]] = []
+
+    def segment_prompt(self, image: Image.Image, points=None, labels=None, box=None) -> tuple[np.ndarray, float]:  # type: ignore[no-untyped-def]
+        self.asked.append({"points": points, "box": box})
+        m = np.zeros((image.height, image.width), bool)
+        if box is not None:
+            x1, y1, x2, y2 = box
+            m[y1:y2, x1:x2] = True
+        else:
+            x, y = (int(v) for v in points[0])
+            m[max(0, y - 10) : y + 10, max(0, x - 10) : x + 10] = True
+        return m, 0.9
+
+
+def _segment_tool(tmp_path: Any, app: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.setattr(annotator, "_temp_dir", lambda: str(tmp_path / "cut"))
+    tools: dict[str, Any] = {}
+
+    class _Mcp:
+        def tool(self, *a: Any, **k: Any) -> Any:
+            return lambda fn: tools.setdefault(fn.__name__, fn)
+
+    detection.register(_Mcp())  # type: ignore[arg-type]
+    path = tmp_path / "s.png"
+    Image.new("RGB", (300, 200), (0, 120, 0)).save(path)
+    ctx = SimpleNamespace(request_context=SimpleNamespace(lifespan_context=app))
+    return lambda **kw: tools["segment"](ctx, str(path), **kw)
+
+
+def test_segment_box_clips_and_reports(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    from fusion_vision_mcp.constants import SEGMENT_RELIABILITY
+    from fusion_vision_mcp.masks import rle_decode
+
+    seg = _PromptSegmenter()
+    [out] = _segment_tool(tmp_path, SimpleNamespace(segmenter=seg, matter=None), monkeypatch)(
+        box=[-5.5, 10.2, 120.4, 400]
+    )
+    assert seg.asked == [{"points": None, "box": [0, 10, 121, 200]}]
+    assert out["prompt"] == "box" and out["reliability"]["mean_iou"] == SEGMENT_RELIABILITY["box"]
+    assert out["mask_box"] == [0, 10, 121, 200] and out["image_size"] == [300, 200] and out["predicted_iou"] == 0.9
+    assert rle_decode(out["mask"]).sum() == 121 * 190 and "cutout" not in out
+
+
+def test_segment_points_need_three_without_a_box(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    tool = _segment_tool(tmp_path, SimpleNamespace(segmenter=_PromptSegmenter(), matter=None), monkeypatch)
+    with pytest.raises(ValueError, match="at least 3"):
+        tool(points=[[50, 50], [60, 60]])
+    [out] = tool(points=[[50, 50], [60, 60], [70, 70]])
+    assert out["prompt"] == "points"
+    [both] = tool(box=[10, 10, 100, 100], points=[[50, 50]])
+    assert both["prompt"] == "box_and_points"
+
+
+@pytest.mark.parametrize(
+    ("kw", "match"),
+    [
+        ({}, "give a box"),
+        ({"box": [10, 10, 5, 50]}, "x2 > x1"),
+        ({"box": [400, 10, 500, 50]}, "outside the image"),
+        ({"points": [[1, 1], [2, 2], [300, 5]]}, "inside the image"),
+        ({"points": [[1, 1, 1], [2, 2], [3, 3]]}, r"\[x, y\]"),
+    ],
+)
+def test_segment_rejects_bad_prompts(monkeypatch: pytest.MonkeyPatch, tmp_path: Any, kw: dict, match: str) -> None:
+    tool = _segment_tool(tmp_path, SimpleNamespace(segmenter=_PromptSegmenter(), matter=None), monkeypatch)
+    with pytest.raises(ValueError, match=match):
+        tool(**kw)
+
+
+def test_segment_cutout(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
+    app = SimpleNamespace(segmenter=_PromptSegmenter(), matter=_HalfMatter())
+    [out] = _segment_tool(tmp_path, app, monkeypatch)(box=[50, 40, 250, 180], cutout=True)
+    assert out["cutout_format"] == CUTOUT_FORMAT and out["cutout"]["alpha"] == "vitmatte"
+    with Image.open(out["cutout"]["path"]) as im:
+        assert im.mode == "RGBA"
