@@ -642,6 +642,13 @@ they fit, wait for each other when they don't, and with nothing running a call r
 Reservations are per thread and a thread never waits on its own, so a model method that calls another proxy cannot
 deadlock; keep it that way if a wrapper ever starts calling proxies.
 
+**A release has to hand memory back to the OS, on Linux too** (2026-12-21). `idle.trim_working_set` runs after every
+release: `SetProcessWorkingSetSize` on Windows and, since that date, glibc's `malloc_trim(0)` on Linux. Without it a
+released ONNX model mostly stayed in the process (LFM2.5-VL ONNX kept 4.65 of 8.0 GB, LFM3-VL ONNX 2.51, Grounding
+DINO 0.94; torch's bf16 LFM only 0.2), so on CI's 16 GB runner the manager released every idle model and still
+refused LFM2.5-VL ONNX. Measured one model at a time in a Linux container (`scripts/release_probe.py`); with
+the call, each release returns to within ~0.75 GB of the process's start. macOS is not trimmed (not measured).
+
 **A watcher releases idle models between calls too.** `app_lifespan` starts `MemoryManager.start_watcher` (every 5 s,
 in every memory mode): free commit under 4 GB releases any idle model, free RAM under 4 GB those idle 30 s+, free RAM
 under 25% of the total those idle 2 min+ (`MEMORY_WATCH_*` in `constants.py`). So a model can be gone well before its

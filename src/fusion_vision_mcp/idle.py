@@ -41,6 +41,16 @@ if sys.platform == "win32":  # pragma: no cover - platform specific
     except Exception:  # noqa: BLE001 - optional Win32 diagnostics; never fatal
         _KERNEL32 = None
 
+#: glibc's `malloc_trim`, on Linux only. None elsewhere (macOS, musl, or no glibc found): not measured there.
+_MALLOC_TRIM = None
+if sys.platform.startswith("linux"):  # pragma: no cover - platform specific
+    try:
+        _MALLOC_TRIM = ctypes.CDLL("libc.so.6").malloc_trim
+        _MALLOC_TRIM.argtypes = [ctypes.c_size_t]
+        _MALLOC_TRIM.restype = ctypes.c_int
+    except (OSError, AttributeError):
+        _MALLOC_TRIM = None
+
 
 #: Opt-in timing (Speed_And_Memory_Plan B0): when this environment variable names a file, every model load and every
 #: call through `IdleProxy` appends one JSON line to it. Unset (the default), nothing is recorded. Read once at import.
@@ -67,15 +77,25 @@ def trim_working_set() -> None:
     Dropping the last reference to a model and running a collection is not enough
     on Windows: CPython and torch hold on to the freed arenas, so the process
     keeps its resident size and the memory stays unavailable to everything else.
-    Asking for a working set trim releases those pages. This is a no-op on other
-    platforms, where the allocator already returns memory on its own.
+    Asking for a working set trim releases those pages.
+
+    Linux needs it too (measured 2026-12-21, one model at a time in a container): glibc
+    keeps freed heap memory in the process after an ONNX Runtime session is dropped, so
+    a released LFM2.5-VL ONNX still held 4.65 GB of its 8.0 GB, LFM3-VL ONNX 2.51 GB
+    and Grounding DINO 0.94 GB, until `malloc_trim(0)` returned it (each to within
+    ~0.75 GB of the process's start). On a 16 GB machine that is what made the memory
+    manager refuse loads after releasing everything idle. Other platforms: a no-op.
     """
-    if _KERNEL32 is None:
-        return
-    try:
-        _KERNEL32.SetProcessWorkingSetSize(_KERNEL32.GetCurrentProcess(), ctypes.c_size_t(-1), ctypes.c_size_t(-1))
-    except Exception:  # pragma: no cover - diagnostics only
-        logger.debug("Could not trim the working set", exc_info=True)
+    if _KERNEL32 is not None:
+        try:
+            _KERNEL32.SetProcessWorkingSetSize(_KERNEL32.GetCurrentProcess(), ctypes.c_size_t(-1), ctypes.c_size_t(-1))
+        except Exception:  # pragma: no cover - diagnostics only
+            logger.debug("Could not trim the working set", exc_info=True)
+    if _MALLOC_TRIM is not None:
+        try:
+            _MALLOC_TRIM(0)
+        except Exception:  # pragma: no cover - diagnostics only
+            logger.debug("Could not trim the heap", exc_info=True)
 
 
 class IdleReleased[T]:

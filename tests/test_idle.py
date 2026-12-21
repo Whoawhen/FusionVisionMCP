@@ -1,6 +1,8 @@
 import threading
 import time
 
+import pytest
+
 from fusion_vision_mcp.idle import IdleProxy, IdleReleased
 
 
@@ -239,3 +241,24 @@ def test_timing_records_a_call_that_raises(tmp_path, monkeypatch) -> None:
         proxy.go()
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     assert rows[-1]["event"] == "call" and rows[-1]["method"] == "go"
+
+
+def test_release_trims_the_heap_where_malloc_trim_exists(monkeypatch: pytest.MonkeyPatch) -> None:
+    """On Linux glibc kept up to 4.65 GB of a released ONNX model until malloc_trim(0) (2026-12-21): every release
+    has to call it, and a trim that fails must never break the release."""
+    from fusion_vision_mcp import idle
+
+    calls: list[int] = []
+    monkeypatch.setattr(idle, "_MALLOC_TRIM", calls.append)
+    cache = IdleReleased(Counter, timeout=0, name="Counter")
+    cache.get()
+    cache.release()
+    assert calls == [0]
+
+    def broken(_pad: int) -> int:
+        raise OSError("no trim here")
+
+    monkeypatch.setattr(idle, "_MALLOC_TRIM", broken)
+    cache.get()
+    cache.release()  # must not raise
+    assert cache.get().double(2) == 4
