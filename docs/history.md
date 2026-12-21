@@ -300,6 +300,23 @@ error left is SAM2's mask outside the band. The user shipped ViTMatte with the r
 in the temp folder, so the tool still hands back paths, not images. Memory: `model_memory.py --one ViTMatte` +0.45 GB
 peak on a half-frame mask (table 1.0, as the crop grows with the mask), 0.14 GB held.
 
+## `estimate_depth`: Depth Anything V2 Small relative depth (2026-12-20)
+
+Track N item 4. Stage 0 (VisionBench `depth_stage0.py`, rules `51eea02` before the run, result `46ca9c9`) on DIODE val
+(771 photos, 325 indoor and 446 outdoor, FARO laser depth, MIT; neither model trained on it):
+
+| | Pairs ordered right | Indoor | Outdoor | delta1 (aligned) | AbsRel | Median time | Peak |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| DPT-Hybrid (Intel) | 89.7% | 93.3% | 87.0% | 0.724 | 0.253 | 0.34 s | 1.27 GB (RSS) |
+| Depth Anything V2 Small | 90.3% | 95.8% | 86.3% | 0.744 | 0.252 | 0.26 s | 0.43 GB (RSS) |
+
+Both passed D1-D3. Depth Anything's +0.66 points (CI 0.18 to 1.13) fell short of the 3-point margin the day's
+preference rule set for a Chinese-developed model, so Stage 0's rule chose DPT-Hybrid, and the tool was first built on
+it (parity 40/40, `ee16bed`). Before it was committed the user switched to Depth Anything V2 Small, overriding the
+tie-break for its lead; parity 40/40 again (`a9ffcbe`). Measured as the server budgets memory (`model_memory.py`, peak
+commit) the two peak alike (1.20 vs 1.19 GB); Depth Anything holds 0.14 GB between calls against DPT's 0.53. Outdoor
+metric depth is weak for both (far scenery); ordering holds. Object-level ordering was not measured.
+
 ## `segment`: SAM2 from a box or three-plus clicks, no name (2026-12-20)
 
 The other half of Track N 1b. VisionBench `prompted_segment_gate.py` (rules `830fb83`, result `f0636fe`) prompted the

@@ -20,6 +20,7 @@ from fusion_vision_mcp.analysis import (
     add_masks,
     count_report,
     dense_regions,
+    depth_report,
     locate_related,
     segment_prompted,
     vqa_count_estimate,
@@ -727,6 +728,68 @@ def register(mcp: MCPServer) -> None:
                 if box is not None and (box[2] <= 0 or box[3] <= 0 or box[0] >= w or box[1] >= h):
                     raise ValueError(f"the box lies outside the image ({w} x {h})")
                 result = segment_prompted(app, image, box, points, cutout)
+                result.update(page_scope(image))
+                out.append(result)
+            return out
+
+    @mcp.tool()
+    def estimate_depth(
+        ctx: Context[AppContext],
+        src: ImagePath,
+        boxes: Annotated[
+            list[list[float]] | None,
+            Field(
+                description=(
+                    "Boxes to compare, [[x1, y1, x2, y2], ...] in pixels (e.g. from `detect_objects`): each gets the "
+                    "median closeness over the box and a `rank` (1 = nearest). Use tight boxes: background inside a "
+                    "box counts too."
+                ),
+            ),
+        ] = None,
+        points: Annotated[
+            list[list[float]] | None,
+            Field(description="Pixels to compare, [[x, y], ...]: each gets its closeness and a `rank` (1 = nearest)."),
+        ] = None,
+        depth_map: Annotated[
+            bool,
+            Field(
+                description=(
+                    "Write the image's relative depth map as a greyscale PNG (white = nearest) to a local temp file "
+                    "(kept at least 24 hours) and return `depth_map_path`."
+                ),
+            ),
+        ] = True,
+        pages: Pages = None,
+    ) -> list[dict[str, Any]]:
+        """Which parts of an image are nearer the camera: relative depth from one photo, not distances.
+
+        On 771 laser-scanned DIODE photos, of two pixels whose true depths differed by 25% or
+        more, the nearer one was ranked nearer 90.3% of the time (indoor 95.8%, outdoor 86.3%).
+        Things at about the same distance are not reliably ordered, there are no metres, and a
+        value cannot be compared between images. Ranking boxes (their median closeness) was not
+        measured separately: give tight boxes, or points on the objects.
+
+        Returns per image (a PDF gives one per page): `closeness` from 0 (farthest in this image)
+        to 1 (nearest) for each of `boxes` and `points`, with `rank` (1 = nearest), `depth_map_path`
+        (a greyscale PNG, white = nearest) unless `depth_map=false`, `reliability`, `note` and
+        `image_size`. Depth Anything V2 Small on CPU, about 0.3 s per image.
+        """
+        if boxes is not None and any(len(b) != 4 or b[2] <= b[0] or b[3] <= b[1] for b in boxes):
+            raise ValueError("each box must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
+        if points is not None and any(len(p) != 2 for p in points):
+            raise ValueError("each point must be [x, y]")
+        if not boxes and not points and not depth_map:
+            raise ValueError("nothing to return: give boxes or points, or leave depth_map on")
+        app = ctx.request_context.lifespan_context
+        with get_images(src, pages) as images:
+            out = []
+            for image in images:
+                w, h = image.width, image.height
+                if points and any(not (0 <= x < w and 0 <= y < h) for x, y in points):
+                    raise ValueError(f"every point must lie inside the image ({w} x {h})")
+                if boxes and any(b[2] <= 0 or b[3] <= 0 or b[0] >= w or b[1] >= h for b in boxes):
+                    raise ValueError(f"a box lies outside the image ({w} x {h})")
+                result = depth_report(app, image, boxes, points, depth_map)
                 result.update(page_scope(image))
                 out.append(result)
             return out

@@ -164,6 +164,14 @@ class Matter(Protocol):
         ...
 
 
+class DepthEstimator(Protocol):
+    """Represents a protocol for Depth Anything V2 Small, `estimate_depth`'s model."""
+
+    def inverse_depth(self, image: Image) -> NDArray[np.float32]:
+        """Relative inverse depth (larger = nearer) at the image's own size."""
+        ...
+
+
 class LayoutFinder(Protocol):
     """Represents a protocol for IBM's Heron layout model, `ocr(tables="aggressive")`'s table finder."""
 
@@ -293,3 +301,6 @@ class AppContext:
     # ViTMatte, `detect_objects(cutouts=true)`'s edge refiner (Track N 1b, 2026-12-20). None in tests and hand-built
     # contexts, where every cutout's alpha is the raw SAM2 mask (`fallback_reason` says so).
     matter: Matter | None = None
+    # Depth Anything V2 Small, `estimate_depth`'s model (Track N item 4, 2026-12-20). None in tests and hand-built contexts, where
+    # `estimate_depth` reports that depth is unavailable.
+    depth: DepthEstimator | None = None

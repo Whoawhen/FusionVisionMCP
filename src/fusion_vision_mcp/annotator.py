@@ -21,7 +21,7 @@ def _temp_dir() -> str:
 
 
 #: The files this module writes and prunes: annotated images and `detect_objects(cutouts=true)`'s cutouts.
-_PRUNED: tuple[tuple[str, str], ...] = (("annotated_", ".jpg"), ("cutout_", ".png"))
+_PRUNED: tuple[tuple[str, str], ...] = (("annotated_", ".jpg"), ("cutout_", ".png"), ("depth_", ".png"))
 
 
 def prune_annotated(temp_dir: str, now: float | None = None, keep_seconds: float = ANNOTATED_KEEP_SECONDS) -> int:
@@ -118,4 +118,15 @@ def save_cutout(rgba: Image.Image) -> str:
     prune_annotated(temp_dir)
     filepath = os.path.abspath(os.path.join(temp_dir, f"cutout_{uuid.uuid4().hex[:8]}.png"))
     rgba.save(filepath, "PNG")
+    return filepath
+
+
+def save_depth_map(gray: Image.Image) -> str:
+    """Save `estimate_depth`'s greyscale depth map (white = nearest) as PNG in the same temp directory, pruned on the
+    same 24-hour rule; returns its path."""
+    temp_dir = _temp_dir()
+    os.makedirs(temp_dir, exist_ok=True)
+    prune_annotated(temp_dir)
+    filepath = os.path.abspath(os.path.join(temp_dir, f"depth_{uuid.uuid4().hex[:8]}.png"))
+    gray.save(filepath, "PNG")
     return filepath

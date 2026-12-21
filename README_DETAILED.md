@@ -869,6 +869,29 @@ are required without a box. Small objects are weaker (box 0.71, three clicks 0.5
 overlap (rank correlation 0.77 from a box, 0.69 from three clicks), but it is SAM2's estimate, not a measured
 probability. About 0.6 s per image.
 
+### estimate_depth ➕
+
+Which parts of an image are nearer the camera (since 2026-12-20): relative depth from one photo, from Depth Anything V2
+Small on CPU. It gives no distances in metres, and its values cannot be compared between images.
+
+#### Arguments:
+
+- **src**: A file path or URL to the image (a PDF gives one result per page).
+- **boxes**: `[[x1, y1, x2, y2], ...]` in pixels, e.g. from `detect_objects`. Each gets the median `closeness` over the
+  box and a `rank` (1 = nearest). Background inside a box counts too, so use tight boxes.
+- **points**: `[[x, y], ...]` in pixels. Each gets its `closeness` and a `rank`.
+- **depth_map** (default true): write the depth map as a greyscale PNG (white = nearest) to a local temp file, kept at
+  least 24 hours, and return `depth_map_path`.
+
+`closeness` runs from 0 (the farthest part of this image) to 1 (the nearest), the model's inverse depth rescaled
+between its 2nd and 98th percentiles. The result also carries `reliability`, `note` and `image_size`.
+
+**Measured** on DIODE's 771 laser-scanned validation photos (VisionBench `depth_stage0.py`): of two pixels whose true
+depths differed by 25% or more, the nearer was ranked nearer 90.3% of the time (indoor 95.8%, outdoor 86.3%). Things at
+about the same distance are not reliably ordered, and outdoor depth maps are rough beyond ordering (far scenery). Ranking
+boxes by their median was not measured separately. DPT-Hybrid (Intel) scored 89.7% in the same test. About 0.3 s per
+image, 1.4 GB at peak, 0.2 GB held between calls.
+
 ### score_aesthetics ➕
 
 Rate how aesthetically pleasing an image looks, independent of its content. Backed by a CLIP ViT-L/14

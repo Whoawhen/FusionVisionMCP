@@ -78,6 +78,7 @@ async def test_list_tools(mcp_client_session: ClientSession) -> None:
         "process",
         "spatial_relations",
         "segment",
+        "estimate_depth",
         "score_aesthetics",
         "measure_framing",
         "server_status",
@@ -1186,6 +1187,21 @@ async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientS
         assert list(m.shape) == [data["image_size"][1], data["image_size"][0]] and m.sum() > 0
         inside = m[max(0, int(y1) - 2) : int(y2) + 3, max(0, int(x1) - 2) : int(x2) + 3].sum()
         assert inside / m.sum() > 0.9
+
+
+@pytest.mark.anyio
+async def test_estimate_depth_returns_ranks_and_a_map(mcp_client_session: ClientSession) -> None:
+    """Track N item 4: DPT-Hybrid's relative depth, a rank per point and a greyscale map on disk."""
+    from PIL import Image as PILImage
+
+    args = {"src": SAMPLE_IMAGE_FILEPATH, "points": [[64, 64], [2, 2]], "boxes": [[40, 40, 88, 88]]}
+    res = await mcp_client_session.call_tool("estimate_depth", arguments=args)
+    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+
+    assert not res.is_error and sorted(p["rank"] for p in data["points"]) == [1, 2]
+    assert all(0 <= p["closeness"] <= 1 for p in data["points"]) and data["boxes"][0]["rank"] == 1
+    with PILImage.open(data["depth_map_path"]) as im:
+        assert im.mode == "L" and list(im.size) == data["image_size"]
 
 
 @pytest.mark.anyio

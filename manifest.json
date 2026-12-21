@@ -85,6 +85,10 @@
       "description": "Outline the object at a box or under three or more clicks, with no name: one SAM2 mask as COCO RLE (mean IoU 0.80 against COCO's outlines from a box, 0.72 from three clicks; one click scored 0.60, so it is refused without a box). Returns SAM2's predicted_iou and, with cutout=true, a ViTMatte-edged transparent PNG."
     },
     {
+      "name": "estimate_depth",
+      "description": "Relative depth from one photo, not distances: closeness 0-1 and a nearest-first rank for each box or point, plus a greyscale depth map on disk. Of two pixels whose true depths differed by 25%+, the nearer was ranked nearer 90.3% of the time on 771 laser-scanned DIODE photos (indoor 96%, outdoor 86%); box ranking was not measured separately."
+    },
+    {
       "name": "score_aesthetics",
       "description": "A photography-trained 1-10 aesthetic score (CLIP/LAION) for ranking edits or shots of one subject (it agrees with people's ratings at rho about 0.5). It is not a verdict; on non-photographic media read it with style_context=true. compare_with gives a like-with-like comparison."
     },

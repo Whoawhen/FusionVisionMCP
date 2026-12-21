@@ -58,6 +58,9 @@ from fusion_vision_mcp.constants import (
     DEFECT_PROBE_CLEAN_LEFT_PCT,
     DEFECT_PROBE_N_CLEAN,
     DEFECT_PROBE_N_DEFECTIVE,
+    DEPTH_CLOSENESS_PERCENTILES,
+    DEPTH_NOTE,
+    DEPTH_RELIABILITY,
     DETECT_BOX_THRESHOLD,
     DETECT_TOP_BOX_BASIS,
     DETECT_TOP_BOX_PCT,
@@ -2287,6 +2290,67 @@ def make_cutout(app: AppContext, rgb: Image, mask: NDArray[np.bool_]) -> dict[st
     if reason is not None:
         entry["fallback_reason"] = reason
     return entry
+
+
+def closeness_map(inverse: NDArray[np.float32]) -> NDArray[np.float64]:
+    """Inverse depth rescaled so the image's `DEPTH_CLOSENESS_PERCENTILES` become 0 and 1, clipped: 1 = nearest."""
+    lo, hi = np.percentile(inverse, DEPTH_CLOSENESS_PERCENTILES)
+    span = float(hi - lo)
+    if span <= 0:
+        return np.zeros(inverse.shape)
+    out: NDArray[np.float64] = np.clip((inverse.astype(np.float64) - lo) / span, 0, 1)
+    return out
+
+
+def _ranks(values: list[float]) -> list[int]:
+    """1 = nearest (highest closeness); ties share the order they were given in."""
+    order = sorted(range(len(values)), key=lambda i: -values[i])
+    ranks = [0] * len(values)
+    for r, i in enumerate(order, 1):
+        ranks[i] = r
+    return ranks
+
+
+def depth_report(
+    app: AppContext,
+    image: Image,
+    boxes: Sequence[Sequence[float]] | None,
+    points: Sequence[Sequence[float]] | None,
+    depth_map: bool,
+) -> dict[str, Any]:
+    """`estimate_depth`: Depth Anything V2 Small's relative depth for one image. `boxes` get the median closeness over the box
+    (clipped to the image), `points` the closeness at the pixel, each with `rank` (1 = nearest among its kind);
+    `depth_map` writes the closeness map as a greyscale PNG (white = nearest). Stage 0 measured pixel pairs, not boxes:
+    `reliability` and `note` say so."""
+    from PIL import Image as PILImage
+
+    from fusion_vision_mcp.annotator import save_depth_map
+
+    if app.depth is None:
+        raise ValueError("depth estimation is unavailable in this server")
+    w, h = image.width, image.height
+    close = closeness_map(app.depth.inverse_depth(image))
+    out: dict[str, Any] = {"image_size": [w, h], "model": "depth-anything-v2-small"}
+    if boxes:
+        vals = []
+        for b in boxes:
+            x1, y1 = max(0, math.floor(b[0])), max(0, math.floor(b[1]))
+            x2, y2 = min(w, math.ceil(b[2])), min(h, math.ceil(b[3]))
+            vals.append(round(float(np.median(close[y1:y2, x1:x2])), 3))
+        out["boxes"] = [
+            {"box": list(b), "closeness": v, "rank": r} for b, v, r in zip(boxes, vals, _ranks(vals), strict=True)
+        ]
+    if points:
+        vals = [round(float(close[int(p[1]), int(p[0])]), 3) for p in points]
+        out["points"] = [
+            {"point": list(p), "closeness": v, "rank": r} for p, v, r in zip(points, vals, _ranks(vals), strict=True)
+        ]
+    if depth_map:
+        gray = PILImage.fromarray(np.round(close * 255).astype(np.uint8), mode="L")
+        out["depth_map_path"] = save_depth_map(gray)
+    out["reliability"] = DEPTH_RELIABILITY
+    out["note"] = DEPTH_NOTE
+    return out
 
 
 def segment_prompted(

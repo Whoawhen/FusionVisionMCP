@@ -46,6 +46,7 @@ logger = logging.getLogger(__name__)
 # name would be a NameError at `def` time (and ruff TC004 flags it).
 if TYPE_CHECKING:
     from fusion_vision_mcp.aesthetic import Aesthetic
+    from fusion_vision_mcp.depth import DepthAnything
     from fusion_vision_mcp.dinov2 import Dinov2
     from fusion_vision_mcp.easyocr_engine import EasyOCREngine
     from fusion_vision_mcp.florence2 import Florence2
@@ -69,6 +70,7 @@ from fusion_vision_mcp.protocols import (
     BoxCounter,
     Captioner,
     CropEmbedder,
+    DepthEstimator,
     InstanceDetector,
     LayoutFinder,
     Matter,
@@ -153,6 +155,11 @@ async def app_lifespan(
         from fusion_vision_mcp.tables import HeronLayout
 
         return HeronLayout()
+
+    def _make_depth() -> "DepthAnything":
+        from fusion_vision_mcp.depth import DepthAnything
+
+        return DepthAnything()
 
     def _make_vitmatte() -> "VitMatte":
         from fusion_vision_mcp.vitmatte import VitMatte
@@ -275,6 +282,8 @@ async def app_lifespan(
     layout_finder = cast(LayoutFinder, _lazy(_make_heron, "Heron"))
     # Only detect_objects(cutouts=true) loads it (~1 GB at peak).
     matter = cast(Matter, _lazy(_make_vitmatte, "ViTMatte"))
+    # Only estimate_depth loads it (~1.4 GB at peak, 0.2 held).
+    depth = cast(DepthEstimator, _lazy(_make_depth, "Depth Anything V2"))
 
     memory.start_watcher()
     try:
@@ -297,6 +306,7 @@ async def app_lifespan(
             table_finder=table_finder,
             layout_finder=layout_finder,
             matter=matter,
+            depth=depth,
         )
     finally:
         memory.stop_watcher()

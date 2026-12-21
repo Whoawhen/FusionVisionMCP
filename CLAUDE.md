@@ -490,6 +490,22 @@ box is clipped and floor/ceil'd to int pixels. `cutout=true` uses `make_cutout` 
 `segment_ship_parity.py` 40/40 identical (`cd1ab49`). Changing the prompt handling, candidate choice or the minimum means
 re-running the gate.
 
+### `estimate_depth` (relative depth)
+
+Track N item 4, shipped 2026-12-20 on the user's decision (`depth.py`, `analysis.depth_report`). **Depth Anything V2
+Small** (`depth-anything/Depth-Anything-V2-Small-hf`, HKU / TikTok, Apache-2.0 for Small only, `DEPTH_REVISION`) on CPU.
+Stage 0 VisionBench `depth_stage0.py` (rules `51eea02`, result `46ca9c9`; DIODE val 771, MIT, laser truth): pixel pairs
+whose true depths differ 25%+ ordered right 90.3% (indoor 95.8, outdoor 86.3), aligned delta1 0.744 (outdoor 0.599),
+0.26 s; DPT-Hybrid 89.7% (93.3 / 87.0), 0.724, 0.34 s. Stage 0's rule chose DPT-Hybrid (Depth Anything's +0.66, CI 0.18
+to 1.13, was under the 3-point margin set for a Chinese-developed model); **the user overrode that tie-break the same
+day** and shipped Depth Anything. Memory measured as the server budgets it: the same 1.2 GB peak commit, 0.14 vs 0.53
+GB held (Stage 0's 0.43 vs 1.27 GB were RSS). `inverse_depth` is Stage 0's pipeline verbatim; `closeness` rescales it per image (2nd -> 0, 98th -> 1 percentile, clipped), boxes take the
+median over the box, points the pixel, each with `rank` (1 = nearest); the map is a greyscale PNG in the annotator temp
+folder (`depth_*.png`, 24 h). **Object-level ordering (box medians) was not measured**: `reliability` and `DEPTH_NOTE`
+say so; a fresh object-pair round would be its confirm. No metres, no cross-image comparison. Parity
+`depth_ship_parity.py` 40/40 for each model (`ee16bed` DPT, `a9ffcbe` Depth Anything); memory 1.4 / 0.2 GB. Changing the model, revision, resize or scaling means
+re-running Stage 0.
+
 ### `query_image(structured_analysis=true)` and the defect probe
 
 - The anomaly signal is a learned probe (`defect_probe.py`, `data/defect_probe.json`) on Grounding DINO `hand` and
