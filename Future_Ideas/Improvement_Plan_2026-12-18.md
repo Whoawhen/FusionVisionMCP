@@ -319,6 +319,12 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    (0.713 on its 92 images); the finger ratios sat at 0.44-0.54. Out of fold, probe + pose scored 0.646 against the probe
    alone's 0.662. Whole-body landmarks miss the hand and face defects that make up 130 of round 10's 154.
 4. **Depth** (MiDaS/DPT, Intel, MIT) after 1-3; needs a labelled set (iBims-1, NYU Depth v2 — licence-check each).
+   **Result (2026-12-20): shipped as `estimate_depth` on Depth Anything V2 Small (`83da005`).** Stage 0 VisionBench
+   `depth_stage0.py` (rules `51eea02`, result `46ca9c9`) on DIODE val (771, MIT; NYU and iBims state no licence): both
+   models passed; pixel pairs ordered right DPT-Hybrid 89.7%, Depth Anything V2 Small 90.3% (+0.66, under the 3-point
+   tie-break margin, so the rule chose DPT); the user switched to Depth Anything. Same 1.2 GB peak commit, 0.14 vs 0.53 GB
+   held. Object-level ranking (box medians) is confirmed by round 47 (rules `7d46e56`, Gemini labels, not built yet).
+   Also shipped that day from 1b: `segment` (box 0.796 IoU, three clicks 0.718; one click failed; `defcc8e`).
 5. Handwriting (TrOCR) and multilingual OCR stay blocked on test images and language tags, as already documented.
 
 ## 8. Track M — standing model intake on the accuracy gaps
