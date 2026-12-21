@@ -276,6 +276,14 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    - **1b. Prompted segmentation and cutouts:** box- and point-prompt segmentation on SAM2 with no text label; RGBA
      cutouts refined with `pymatting` (MIT) from an eroded/dilated trimap. Gate: edge quality against a matting set
      with true alpha (licence-check first, e.g. a public alpha-matting benchmark), vs the raw mask.
+     **Result (2026-12-20): ViTMatte passes, pymatting fails R1.** VisionBench `cutout_matting_gate.py` (rules
+     `df902d6`, result `b828c82`). Sets on the user's choice: AIM-500 + alphamatting.com's 27 (non-commercial terms,
+     internal only, kept in `Workbench\downloads\matting`); ViTMatte (hustvl, Apache-2.0) added as a second arm on the
+     user's go under the 2026-12-20 preference rule. SAM2 mask on the truth's box, trimap +/-10 px at 1024. AIM-500 mean
+     SAD: raw 26.8, feather 30.0, pymatting 26.0 (-3.2%, bar -10%), ViTMatte 23.7 (-11.8%, CI above 0; better than the
+     raw mask on the hard-edge tercile too, -21.8%; alphamatting 50.5 -> 36.7; 0.45 s, 1.81 GB peak). Half the error is
+     SAM2's mask outside the band, which no matting touches; inside the band ViTMatte -26%, pymatting -7%. pymatting
+     refused 9 of 527 trimaps (no background or no foreground), so a ship needs a raw-mask fallback. Ship decision open.
    - **1c. Segment everything, colour layers, SVG:** regions named by CLIP over crops or Florence-2's dense regions;
      flat-image colour layers; SVG via `vtracer` (MIT, not potrace: GPL). Lowest value per cost; after 1a-1b and only
      on the user's go. New module `masks.py` holds all three.
