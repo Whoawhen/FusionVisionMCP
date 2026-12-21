@@ -207,12 +207,12 @@ class PagingReading:
     high: bool
 
 
-if sys.platform == "win32":  # pragma: no cover - platform specific
+# Defined on every platform (plain ctypes, no Windows call) so a Linux type-check can resolve the name; only
+# `PagingMonitor._read_windows` uses it.
+class _PdhValue(ctypes.Structure):
+    """PDH_FMT_COUNTERVALUE with the double member of its union (8-byte aligned after CStatus)."""
 
-    class _PdhValue(ctypes.Structure):
-        """PDH_FMT_COUNTERVALUE with the double member of its union (8-byte aligned after CStatus)."""
-
-        _fields_ = [("CStatus", ctypes.c_ulong), ("doubleValue", ctypes.c_double)]
+    _fields_ = [("CStatus", ctypes.c_ulong), ("doubleValue", ctypes.c_double)]
 
 
 _PDH_FMT_DOUBLE = 0x00000200
@@ -240,7 +240,9 @@ class PagingMonitor:
         return read_psi()
 
     def _read_windows(self) -> PagingReading | None:  # pragma: no cover - platform specific
-        if self._failed:
+        # Only `read` calls this, and only on Windows. The platform check is what lets mypy on Linux or macOS (CI)
+        # accept `ctypes.WinDLL` below, as it already does inside the module-level `sys.platform` blocks.
+        if sys.platform != "win32" or self._failed:
             return None
         try:
             if self._query is None:

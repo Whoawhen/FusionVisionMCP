@@ -1179,7 +1179,9 @@ async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientS
     base = json.loads("\n".join(cast(TextContent, c).text for c in plain.content))
     data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
-    assert not res.is_error and data["detector"] == "sam3" and data["bboxes"]
+    # SAM 3 is gated on Hugging Face: without a login (as in CI) detect_objects falls back to Grounding DINO,
+    # and masks are returned on its boxes too. What is under test is the masks, so either photo detector will do.
+    assert not res.is_error and data["detector"] in {"sam3", "grounding_dino"} and data["bboxes"]
     assert data["bboxes"] == base["bboxes"] and data["scores"] == base["scores"]
     assert data["mask_format"] == "coco_rle" and len(data["masks"]) == len(data["bboxes"])
     for rle, (x1, y1, x2, y2) in zip(data["masks"], data["bboxes"], strict=True):
