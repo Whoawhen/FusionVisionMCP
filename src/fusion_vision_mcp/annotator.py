@@ -20,8 +20,13 @@ def _temp_dir() -> str:
     return os.path.join(tempfile.gettempdir(), ".fusion_vision_temp")
 
 
+#: The files this module writes and prunes: annotated images and `detect_objects(cutouts=true)`'s cutouts.
+_PRUNED: tuple[tuple[str, str], ...] = (("annotated_", ".jpg"), ("cutout_", ".png"))
+
+
 def prune_annotated(temp_dir: str, now: float | None = None, keep_seconds: float = ANNOTATED_KEEP_SECONDS) -> int:
-    """Delete `annotated_*.jpg` files older than `keep_seconds` from `temp_dir`; returns how many went."""
+    """Delete `annotated_*.jpg` and `cutout_*.png` files older than `keep_seconds` from `temp_dir`; returns how many
+    went."""
     now = time.time() if now is None else now
     removed = 0
     try:
@@ -29,7 +34,7 @@ def prune_annotated(temp_dir: str, now: float | None = None, keep_seconds: float
     except OSError:
         return 0
     for name in names:
-        if not (name.startswith("annotated_") and name.endswith(".jpg")):
+        if not any(name.startswith(pre) and name.endswith(suf) for pre, suf in _PRUNED):
             continue
         path = os.path.join(temp_dir, name)
         try:
@@ -103,4 +108,14 @@ def save_annotated_image(
     filename = f"annotated_{uuid.uuid4().hex[:8]}.jpg"
     filepath = os.path.abspath(os.path.join(temp_dir, filename))
     img_draw.save(filepath, "JPEG")
+    return filepath
+
+
+def save_cutout(rgba: Image.Image) -> str:
+    """Save an RGBA cutout as PNG in the same temp directory (pruned on the same 24-hour rule); returns its path."""
+    temp_dir = _temp_dir()
+    os.makedirs(temp_dir, exist_ok=True)
+    prune_annotated(temp_dir)
+    filepath = os.path.abspath(os.path.join(temp_dir, f"cutout_{uuid.uuid4().hex[:8]}.png"))
+    rgba.save(filepath, "PNG")
     return filepath

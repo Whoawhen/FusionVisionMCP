@@ -278,6 +278,28 @@ pages given one; H2 tied within noise and is more complex; Table Transformer alo
 shipped H1 as `tables="aggressive"`, its figures in the note it returns. Parity on all 250 round 45 pages (126 tables)
 identical; 0.29 s a page; Heron 0.9 GB peak.
 
+## `detect_objects(cutouts=true)`: SAM2 masks refined by ViTMatte (2026-12-20)
+
+Track N 1b. The user's 2026-12-15 idea was RGBA cutouts from the masks the server already makes, edges softened by
+closed-form matting (pymatting, MIT). The gate (VisionBench `cutout_matting_gate.py`, rules `df902d6` fixed before the
+run, result `b828c82`) scored alpha against true mattes: AIM-500 (500 natural images) and alphamatting.com's 27, both
+non-commercial, accepted by the user for internal measurement and kept out of git. SAM2 masked each object from the
+truth's box; a +/-10 px trimap at 1024 left the edge band to the matting arm. ViTMatte-small was added as a second arm
+on the user's go, the no-Chinese rule having become a preference that day.
+
+| AIM-500 (492 scored) | Raw mask | Feather | pymatting | ViTMatte |
+| --- | --- | --- | --- | --- |
+| SAD | 26.8 | 30.0 | 26.0 | **23.7** |
+| SAD inside the band | 12.3 | 15.4 | 11.5 | **9.2** |
+| Hard-edge tercile | 9.3 | 14.6 | 9.6 | **7.2** |
+
+ViTMatte passed every rule (-11.8% against the 10% bar, CI of the drop 2.68 to 3.65; below the feather; alphamatting
+50.5 -> 36.7; 0.45 s median, 1.81 GB peak in the gate process) and beat pymatting by 8.9%, so the tie rule did not
+apply. pymatting cleared all but R1 (-3.2%) and refused 9 of 527 trimaps (no background or no foreground). Half the
+error left is SAM2's mask outside the band. The user shipped ViTMatte with the raw mask as the fallback; cutouts are PNGs
+in the temp folder, so the tool still hands back paths, not images. Memory: `model_memory.py --one ViTMatte` +0.45 GB
+peak on a half-frame mask (table 1.0, as the crop grows with the mask), 0.14 GB held.
+
 ## `ocr`'s line classifier is off (2026-12-18)
 
 RapidOCR runs a 180-degree line classifier by default (`Global.use_cls`). Reading table cells for the tables work

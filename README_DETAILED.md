@@ -309,6 +309,17 @@ transformers 5, which Moondream2 supports only from its commit `5d6c926` (same w
   index-aligned with `bboxes`, as COCO RLE (`{size: [height, width], counts}`; `pycocotools.mask.decode` reads it), and
   `mask_format: "coco_rle"`. On 281 COCO photos the first box's mask overlapped COCO's outline at 0.81 IoU, against 0.61
   for the box filled in; small objects 0.71, large 0.82. About 0.9 s more per image. `max_boxes` cuts the masks too.
+- **cutouts** (since 2026-12-20): add `cutouts`, index-aligned with `bboxes`: for each of the first 10 boxes (after
+  `max_boxes`) a transparent PNG of the object written to a local temp file (kept at least 24 hours), as
+  `{path, box, alpha, fallback_reason?}`. `box` is where the crop sits in the image (`[x1, y1, x2, y2]`, end-exclusive),
+  and `cutout_format` is `"png_rgba"`. The alpha is the box's SAM2 mask with its edge refined by ViTMatte-small
+  (`alpha: "vitmatte"`), matted with the image's longest side at 1024 over a ±10 px band. On 492 AIM-500 photos with
+  true alpha mattes its summed alpha error was 11.8% lower than the raw mask's (26% lower inside the edge band, 22% lower
+  even on hard-edged objects), where pymatting's closed-form matting gained 3%. About half the error left is the mask's
+  own shape away from the edge, which matting cannot fix, and that test used a box drawn from the true outline, so a
+  detector's box adds its own error. The raw mask is the fallback (`alpha: "raw_mask"`) when ViTMatte cannot run, or
+  the mask is thinner than the band or fills its crop. Colours are the image's own, so a soft edge can keep a tint of
+  the old background. About 0.5 s per cutout.
 
 > **Box count ≠ object count** on an ambiguous class name. Tested live on `wing`: a griffin with
 > one wing missing still returned 3 overlapping boxes (a whole-body box plus two sub-part boxes,

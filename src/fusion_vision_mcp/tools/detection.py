@@ -15,6 +15,7 @@ from fusion_vision_mcp.analysis import (
     _region_label_consensus,
     _separability,
     add_box_trust,
+    add_cutouts,
     add_image_geometry,
     add_masks,
     count_report,
@@ -80,8 +81,10 @@ def _detect_one(
     return_annotated: bool,
     max_boxes: int | None = None,
     masks: bool = False,
+    cutouts: bool = False,
 ) -> list[dict[str, Any]]:
-    """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, `max_boxes`, annotation."""
+    """One `detect_objects` name over `images`: the shipped policy, `trust`, image geometry, masks, `max_boxes`,
+    cutouts (after the cap, so only kept boxes are cut out), annotation."""
     results = execute_detection(
         app,
         images,
@@ -94,10 +97,11 @@ def _detect_one(
     for image, result in zip(images, results, strict=True):
         add_box_trust(result)
         add_image_geometry(image, result)
-        if masks:
-            add_masks(app, image, result)
+        segments = add_masks(app, image, result) if masks else None
         if max_boxes is not None:
             _cap_boxes(result, max_boxes)
+        if cutouts:
+            add_cutouts(app, image, result, segments)
     if return_annotated:
         _attach_annotated_images(images, results, top_first=True)
     return results
@@ -161,6 +165,22 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = False,
+        cutouts: Annotated[
+            bool,
+            Field(
+                description=(
+                    "If true, each result also carries `cutouts`, index-aligned with `bboxes`: for each of the first "
+                    "10 boxes a transparent PNG of the object written to a local temp file (kept at least 24 hours), "
+                    "{path, box: where the crop sits in the image, [x1, y1, x2, y2], alpha}. The alpha is the box's "
+                    'SAM2 mask with its edge refined by ViTMatte (`alpha: "vitmatte"`): on 518 photos with true '
+                    "alpha mattes its edge error was 12% lower than the raw mask's (26% lower inside the edge band), "
+                    "softer and truer on hair, fur and glass. When ViTMatte cannot run, or the mask is too thin or "
+                    'fills its crop, the raw mask is used (`alpha: "raw_mask"`, `fallback_reason`). A cutout is '
+                    "only as good as the box and mask: about half the error left was the mask's own shape. "
+                    "Combine with `max_boxes=1` for the top box only. About 0.5 s more per cutout."
+                )
+            ),
+        ] = False,
         pages: Pages = None,
     ) -> list[dict[str, Any]] | dict[str, Any]:
         """Locate a named object in an image, as scored bounding boxes and center points.
@@ -212,6 +232,11 @@ def register(mcp: MCPServer) -> None:
         JPEG with the boxes drawn (the first in cyan, candidates in amber, each labelled
         `#i label (score)`), or null when nothing was boxed. Files are kept at least 24 hours.
 
+        If `cutouts` is true, each result also carries `cutouts` (index-aligned with `bboxes`, the
+        first 10 boxes; later entries and empty masks are null): a transparent PNG of the object in
+        a local temp file, kept at least 24 hours, its edge refined by ViTMatte or, as the fallback,
+        the raw SAM2 mask (`alpha` and `fallback_reason` say which).
+
         To look for several things in one image, pass `object_names` instead of
         `object_name`: the result is keyed by name, each value identical to a
         single-name call, in one round trip.
@@ -237,10 +262,10 @@ def register(mcp: MCPServer) -> None:
         names = _detect_names(object_name, object_names)
         with get_images(src, pages) as images:
             if object_names is None:
-                return _detect_one(app, images, names[0], return_annotated, max_boxes, masks)
+                return _detect_one(app, images, names[0], return_annotated, max_boxes, masks, cutouts)
             # One name at a time over the same image list a single-name call gets, so each value is that call's
             # result; SAM 3's encode cache (the last image's pixels) makes names after the first cheap on one image.
-            return {name: _detect_one(app, images, name, return_annotated, max_boxes, masks) for name in names}
+            return {name: _detect_one(app, images, name, return_annotated, max_boxes, masks, cutouts) for name in names}
 
     @mcp.tool()
     def dense_region_caption(ctx: Context[AppContext], src: ImagePath, pages: Pages = None) -> list[dict[str, Any]]:

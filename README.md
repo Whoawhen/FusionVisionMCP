@@ -140,6 +140,7 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Find where something is | "Where is the logo?" | `detect_objects` |
 | Count things | "How many people are in this picture?" | `count_objects` |
 | Get an object's exact outline | "Give me the dog's outline as a mask" | `detect_objects(masks=true)` |
+| Cut an object out with a soft edge | "Give me the cat as a transparent PNG" | `detect_objects(cutouts=true)` |
 | Know whether two things touch or one is inside another | "Is the cup touching the laptop?" | `spatial_relations` |
 | Rate or compare photo quality | "Which of these two edits looks better?" | `score_aesthetics` |
 | Measure how a shot is framed | "Is the subject on a rule-of-thirds line?" | `measure_framing` |
@@ -224,6 +225,7 @@ to measure contact.
 | **DINOv2** (Meta) | The AI-defect probe in `query_image(structured_analysis=true)` |
 | **Table Transformer, img2table** | `ocr(tables=true)` |
 | **Heron** (IBM, docling layout model) | `ocr(tables="aggressive")`'s table finder |
+| **ViTMatte** (hustvl) | Soft edges on `detect_objects(cutouts=true)` |
 
 Two tools do something no model in the stack does on its own:
 

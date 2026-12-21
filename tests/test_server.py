@@ -1188,6 +1188,27 @@ async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientS
 
 
 @pytest.mark.anyio
+async def test_detect_objects_cutout_is_a_vitmatte_png(mcp_client_session: ClientSession) -> None:
+    """Track N 1b: `cutouts=true` writes the top box's object as an RGBA PNG with a ViTMatte soft edge."""
+    import numpy as np
+    from PIL import Image as PILImage
+
+    args = {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "flower", "max_boxes": 1, "cutouts": True}
+    res = await mcp_client_session.call_tool("detect_objects", arguments=args)
+    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+
+    assert not res.is_error and data["cutout_format"] == "png_rgba" and len(data["cutouts"]) == 1
+    [cut] = data["cutouts"]
+    assert cut["alpha"] == "vitmatte" and "fallback_reason" not in cut
+    x1, y1, x2, y2 = cut["box"]
+    with PILImage.open(cut["path"]) as im:
+        alpha = np.asarray(im)[..., 3]
+        assert im.mode == "RGBA" and im.size == (x2 - x1, y2 - y1)
+    soft = ((alpha > 0) & (alpha < 255)).sum()
+    assert soft > 0 and (alpha == 255).sum() > soft
+
+
+@pytest.mark.anyio
 async def test_spatial_relations_generic_noun_on_blank_canvas_finds_nothing(
     mcp_client_session: ClientSession,
 ) -> None:

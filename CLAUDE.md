@@ -461,6 +461,22 @@ detectors' boxes (masks are still returned there). Default output is unchanged; 
 per-box fields. Parity: `masks_ship_parity.py`. Changing the prompt boxes, the mask source or the encoder means re-running
 the gate.
 
+### RGBA cutouts (`cutouts=true` on `detect_objects`)
+
+Track N 1b, shipped 2026-12-20 on the user's decision (`cutouts.py`, `vitmatte.py`, `analysis.add_cutouts`). Each of the
+first `CUTOUT_MAX` (10) boxes, after `max_boxes`, gets a transparent PNG in the annotator's temp folder (`cutout_*.png`,
+pruned at 24 h like annotated images): the box's SAM2 mask (`add_masks`' own when `masks=true`, else SAM2 on the kept
+boxes) with its edge refined by **ViTMatte-small** (hustvl, Apache-2.0, `VITMATTE_REVISION`; Chinese-developed, shipped
+under the 2026-12-20 preference rule on a clear win). Gate VisionBench `cutout_matting_gate.py` (rules `df902d6`,
+result `b828c82`; AIM-500 + alphamatting.com, non-commercial sets kept out of git, SAM2 on the truth's box): SAD raw
+26.8, feather 30.0, pymatting 26.0 (failed, -3.2%), ViTMatte 23.7 (-11.8%, CI above 0; hard-edge tercile -21.8%); half
+the error left is the mask's shape outside the band. The matting step is the gate's verbatim **at the gate's scale**
+(`CUTOUT_SIDE` 1024, band `CUTOUT_BAND_PX` 10, crop padded 3k): the image and mask are resized to 1024 and the alpha
+back. **Raw-mask fallback** (the user's rule): ViTMatte unavailable or raising, or a trimap with no foreground (mask
+thinner than the band) or no background (mask fills its crop), the cases the gate did not score: `alpha: "raw_mask"`
+with `fallback_reason`. RGB is the image's own (no foreground colour estimation: not measured). Default output is
+unchanged. Parity: `cutout_ship_parity.py` (`ab88a3e`): 39 of 40 gate items identical, the 40th the designed fallback; the shipped path (SAM2 at the image's own size) scored SAD 28.7 vs the gate's 30.1 on 39. Changing the scale, band, crop, model or revision means re-running the gate.
+
 ### `query_image(structured_analysis=true)` and the defect probe
 
 - The anomaly signal is a learned probe (`defect_probe.py`, `data/defect_probe.json`) on Grounding DINO `hand` and

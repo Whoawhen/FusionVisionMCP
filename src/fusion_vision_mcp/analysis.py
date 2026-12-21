@@ -14,6 +14,8 @@ import re
 from collections.abc import Sequence
 from typing import Any, Final, cast
 
+import numpy as np
+from numpy.typing import NDArray
 from PIL import ImageFilter
 from PIL.Image import Image, Transpose
 
@@ -45,6 +47,7 @@ from fusion_vision_mcp.constants import (
     CROWD_RANGE_RUN_UPPER,
     CROWD_RANGE_SAM3_FLOOR,
     CROWD_RANGE_SHOW,
+    CUTOUT_MAX,
     DEEP_CROPS,
     DEEP_CROPS_TEXT,
     DEEP_TEXT_WORDS,
@@ -2229,7 +2232,7 @@ def _norm_boxes(boxes: Sequence[Sequence[float]], width: int, height: int) -> li
     return [[scale(x1, width), scale(y1, height), scale(x2, width), scale(y2, height)] for x1, y1, x2, y2 in boxes]
 
 
-def add_masks(app: AppContext, image: Image, result: dict[str, Any]) -> None:
+def add_masks(app: AppContext, image: Image, result: dict[str, Any]) -> list[NDArray[np.bool_]]:
     """`detect_objects(masks=true)`: a SAM2 mask for each box (prompted with the box as int pixels, as
     `spatial_relations` does), as COCO RLE in `masks`, index-aligned with `bboxes`, plus `mask_format`. Additive: no
     existing key changes. Track N 1a (VisionBench `masks_export_gate.py`): SAM2 over SAM 3's own masks on the user's
@@ -2239,10 +2242,45 @@ def add_masks(app: AppContext, image: Image, result: dict[str, Any]) -> None:
     result["mask_format"] = MASK_FORMAT
     if not boxes:
         result["masks"] = []
-        return
+        return []
     with image.convert("RGB") as rgb:
         segments = app.segmenter.segment(rgb, [[int(v) for v in b] for b in boxes])
     result["masks"] = [rle_encode(m) for m in segments]
+    return segments
+
+
+def add_cutouts(
+    app: AppContext, image: Image, result: dict[str, Any], segments: Sequence[NDArray[np.bool_]] | None = None
+) -> None:
+    """`detect_objects(cutouts=true)`: an RGBA PNG per box (the first `CUTOUT_MAX`, later entries null), its alpha the
+    SAM2 mask refined by ViTMatte, or the mask itself as the fallback (`cutouts.cutout_alpha`). `cutouts` is
+    index-aligned with `bboxes`: {path, box (where the crop sits, [x1, y1, x2, y2] end-exclusive), alpha ("vitmatte" or
+    "raw_mask"), fallback_reason when the mask was used}. `segments` are `add_masks`' masks for these boxes, if it ran;
+    otherwise SAM2 runs here. Additive: no existing key changes (Track N 1b)."""
+    from fusion_vision_mcp.annotator import save_cutout
+    from fusion_vision_mcp.cutouts import CUTOUT_FORMAT, cutout_alpha, rgba_cutout
+
+    boxes = result.get("bboxes") or []
+    result["cutout_format"] = CUTOUT_FORMAT
+    todo = boxes[:CUTOUT_MAX]
+    if not todo:
+        result["cutouts"] = [None] * len(boxes)
+        return
+    with image.convert("RGB") as rgb:
+        if segments is None or len(segments) < len(todo):
+            segments = app.segmenter.segment(rgb, [[int(v) for v in b] for b in todo])
+        out: list[dict[str, Any] | None] = []
+        for mask in segments[: len(todo)]:
+            alpha, source, reason = cutout_alpha(rgb, np.asarray(mask, bool), app.matter)
+            made = rgba_cutout(rgb, alpha)
+            if made is None:
+                out.append(None)
+                continue
+            entry: dict[str, Any] = {"path": save_cutout(made[0]), "box": made[1], "alpha": source}
+            if reason is not None:
+                entry["fallback_reason"] = reason
+            out.append(entry)
+    result["cutouts"] = out + [None] * (len(boxes) - len(todo))
 
 
 def add_image_geometry(image: Image, result: dict[str, Any]) -> None:

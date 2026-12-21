@@ -156,6 +156,14 @@ class TableFinder(Protocol):
         ...
 
 
+class Matter(Protocol):
+    """Represents a protocol for ViTMatte, `detect_objects(cutouts=true)`'s edge refiner."""
+
+    def alpha(self, image: Image, trimap: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Alpha for `image` over `trimap` (0 background, 0.5 unknown, 1 foreground), same height and width."""
+        ...
+
+
 class LayoutFinder(Protocol):
     """Represents a protocol for IBM's Heron layout model, `ocr(tables="aggressive")`'s table finder."""
 
@@ -272,3 +280,6 @@ class AppContext:
     # IBM's Heron layout model, `ocr(tables="aggressive")`'s table finder (tables round 45 arm H1, 2026-12-18). None in
     # tests and hand-built contexts, where the aggressive mode reports that table reading is unavailable.
     layout_finder: LayoutFinder | None = None
+    # ViTMatte, `detect_objects(cutouts=true)`'s edge refiner (Track N 1b, 2026-12-20). None in tests and hand-built
+    # contexts, where every cutout's alpha is the raw SAM2 mask (`fallback_reason` says so).
+    matter: Matter | None = None

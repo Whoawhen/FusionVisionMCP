@@ -54,7 +54,7 @@
     },
     {
       "name": "detect_objects",
-      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones. object_names=[...] locates several names in one call, each result identical to a single-name call. max_boxes=N keeps the first N boxes and reports total_candidates. masks=true adds a SAM2 mask per box as COCO RLE (0.81 IoU against COCO's outlines on the first box)."
+      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones. object_names=[...] locates several names in one call, each result identical to a single-name call. max_boxes=N keeps the first N boxes and reports total_candidates. masks=true adds a SAM2 mask per box as COCO RLE (0.81 IoU against COCO's outlines on the first box). cutouts=true writes a transparent PNG per box (first 10), the SAM2 mask's edge refined by ViTMatte: 12% less alpha error than the raw mask on 492 photos with true mattes; the raw mask is the fallback."
     },
     {
       "name": "dense_region_caption",

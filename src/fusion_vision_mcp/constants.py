@@ -530,6 +530,17 @@ TABLES_ENGINE_NOTE: Final[str] = (
 #: `max(image side) / MASK_DECODE_RESOLUTION` pixels is not actually resolved.
 MASK_DECODE_RESOLUTION: Final[int] = 256
 
+#: `detect_objects(cutouts=true)` (Track N 1b, shipped 2026-12-20 on the user's decision): ViTMatte refines the SAM2
+#: mask's edge. Every figure is VisionBench `cutout_matting_gate.py`'s verbatim (rules `df902d6`, result `b828c82`):
+#: matting runs with the image's longest side at `CUTOUT_SIDE`, over a trimap of the mask eroded / dilated by
+#: `CUTOUT_BAND_PX` there, on the crop of the dilated mask's box padded by twice that. Change any of them and re-run it.
+VITMATTE_MODEL: Final[str] = "hustvl/vitmatte-small-composition-1k"
+VITMATTE_REVISION: Final[str] = "6a58ad7646403c1df626fbd746900aec7361ea1d"
+CUTOUT_SIDE: Final[int] = 1024
+CUTOUT_BAND_PX: Final[int] = 10
+#: At most this many boxes get a cutout per result (the first ones, best first); later entries are null.
+CUTOUT_MAX: Final[int] = 10
+
 #: Memory each model needs to load and run once, in GB, keyed by the name its `IdleReleased`
 #: cache is given in `app_lifespan`. `memory.MemoryManager` checks this against live free memory
 #: before a load. Measured 2026-10-25 on CPU (VisionBench `model_memory.py`: one fresh process per
@@ -556,6 +567,9 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "ImageQuality": 0.2,
     "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
     "Heron": 0.9,  # VisionBench `model_memory.py --one Heron`, 2026-12-18: peak commit +0.82 GB
+    # VisionBench `model_memory.py --one ViTMatte` (2026-12-20): +0.45 GB peak on a half-frame mask at 1024 (0.5 by the
+    # table's rule), doubled because the crop, and so the call, grows with the mask (up to the whole 1024 frame).
+    "ViTMatte": 1.0,
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
@@ -574,6 +588,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Grounding DINO": 0.8,
     "DINOv2": 1.3,
     "Heron": 0.4,  # 2026-12-18: +0.35 GB after load
+    "ViTMatte": 0.2,  # 2026-12-20: +0.14 GB after load
 }
 
 #: A call adding less than this over the model's resident size is neither checked nor reserved.
