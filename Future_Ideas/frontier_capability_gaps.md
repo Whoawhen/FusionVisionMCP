@@ -24,9 +24,10 @@ native vision, isolated workspaces) answered the items Sonnet 5.5 answered, scor
 | `query_image` (strict grader) | r29, 240 questions | 81.2% | 90.8% | 94.2% | −13.0 (−17.9 to −8.3) |
 | `ocr`, photos (answers read) | r22 confirm, 154 | 78.6% | 85.7% | 87.0% | −8.4 (−13.6 to −3.9) |
 | `ocr`, real blur (key phrases) | blur confirm, 89 | 62.2% | (split sets) | 97.1% | about −35; heavy blur 29.2 vs 95.8 |
-| `count_objects`, photos | r33, 231 | 64.5% | 72.3% | 86.6% | −22.1 (−29.0 to −15.2) |
+| `count_objects`, photos (reviewed key, 2026-12-21) | r33, 231 | 64.1% | 73.2% | 87.0% | −22.9 (−29.4 to −16.5) |
 | — absent objects | 87 | 63.2% | 70.1% | 93.1% | −29.9 (−40.2 to −19.5) |
 | — 1-3 objects | 96 | 78.1% | 83.3% | 90.6% | −12.5 (−20.8 to −4.2) |
+| — user-checked items only (truth no model wrote) | 38 | 71.1% | 76.3% | 73.7% | −2.6 (−15.8 to 10.5) |
 | `count_objects`, flat | r35, 300 | 78.0% | 95.7% | 97.7% | −19.7 (−24.3 to −15.0) |
 | — vector charts | 68 | 51.5% | 94.1% | 98.5% | −47.0 |
 | — flat 6+ | 45 | 40.0% | 88.9% | 95.6% | −55.6 (−71.1 to −40.0) |
