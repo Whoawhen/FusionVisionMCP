@@ -85,7 +85,9 @@ reports, and the project memory. What changed, so the reasons stay visible:
 - **Track M:** Gemma 4 E2B/E4B (Google, Apache-2.0) now has an onnx-community ONNX export. Earlier Gemma 4 tries failed
   on time/memory (E2B in torch, `caption_track4.py`) or quality (E4B at IQ2 in llama.cpp); the ONNX build at q4/q8 is
   untried and is the next `query_image` Stage 0 candidate (it needs an ONNX runner first). Ferret-UI Lite (Apple) has
-  no public weights found.
+  no public weights found. **Runner written 2026-12-22** (VisionBench `benchmarks/gemma4_onnx.py`, `95d1dbe`; the model
+  card's ORT loop with IO binding, greedy, `enable_thinking=False`). Smoke on three fixtures, q4: E2B 1.4-4.7 s an
+  answer, 6.4 GB peak; E4B 3.1-7.5 s, 7.6 GB; both read the banner exactly. Stage 0 rules not written yet.
 - **Track M, UI interim step (zero compute, `plan1218_ui_detect_mining.py`, `b82d643`):** on run #5's screenshot and
   game-UI rows, SAM 3 found 50.0% of 110 UI-element boxes (app/web 44.1%, game UI 59.5%), first box right 43.8%; other
   objects on the same images 45.1%. Screenshots are weak as a whole; windows, panels and generic names ("button",
