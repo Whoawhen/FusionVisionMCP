@@ -547,31 +547,38 @@ CUTOUT_MAX: Final[int] = 10
 #: and failed its bar (0.65); the user shipped clicks only in threes or more (0.718, a figure read after the verdict).
 SEGMENT_MIN_POINTS: Final[int] = 3
 
-#: `estimate_depth` (Track N item 4, shipped 2026-12-20 on the user's decision). VisionBench `depth_stage0.py` (rules
-#: `51eea02`, result `46ca9c9`, DIODE val 771, MIT): Depth Anything V2 Small ordered pixel pairs whose true depths differ
-#: by 25%+ right 90.3% of the time (indoor 95.8, outdoor 86.3); DPT-Hybrid 89.7. The Stage 0 rule picked DPT-Hybrid (the
-#: +0.66 lead was under the 3-point margin set for a Chinese-developed model); the user chose Depth Anything V2 Small
-#: over that tie-break the same day, for its lead (and a smaller resident size: 0.14 vs 0.53 GB; the same 1.2 GB peak).
-#: Object-level ordering was not measured.
-DEPTH_MODEL: Final[str] = "depth-anything/Depth-Anything-V2-Small-hf"
-DEPTH_REVISION: Final[str] = "5426e4f0f36572d16453bbda7a8389317b1bef99"
+#: `estimate_depth` (Track N item 4). DPT-Hybrid (Intel, MiDaS 3.0, Apache-2.0) since 2026-12-21, on the user's decision
+#: after depth round 47. VisionBench `depth_stage0.py` (rules `51eea02`, result `46ca9c9`, DIODE val 771, MIT): pixel pairs
+#: whose true depths differ by 25%+ ordered right 89.7% (indoor 93.3, outdoor 87.0); Depth Anything V2 Small 90.3%, which
+#: shipped 2026-12-20 to 12-21 (`83da005`). `depth_round47_gate.py` (rules `7d46e56` + comparison arm `56f9080`, result
+#: `0e92702`; 183 clear object pairs in Commons photos, labelled blind by Gemini, boxes checked by SAM 3 and the user): box
+#: ranking 97.3% (indoor 97.9, outdoor 96.6) vs Depth Anything's 96.2% (paired -1.1, CI -4.4 to +1.6). Two ties: the
+#: user's preference for a non-Chinese model decided it.
+DEPTH_MODEL: Final[str] = "Intel/dpt-hybrid-midas"
+DEPTH_REVISION: Final[str] = "11eaf7a1cf4bd70740697dbc216f98980c0aeb03"
 #: `closeness` is the inverse depth rescaled so the image's 2nd percentile is 0 and its 98th is 1, then clipped.
 DEPTH_CLOSENESS_PERCENTILES: Final[tuple[float, float]] = (2.0, 98.0)
 DEPTH_RELIABILITY: Final[dict[str, Any]] = {
-    "pixel_pairs_ordered_right_pct": 90.3,
-    "indoor_pct": 95.8,
-    "outdoor_pct": 86.3,
+    "object_pairs_ranked_right_pct": 97.3,
+    "object_indoor_pct": 97.9,
+    "object_outdoor_pct": 96.6,
+    "n_object_pairs": 183,
+    "pixel_pairs_ordered_right_pct": 89.7,
+    "pixel_indoor_pct": 93.3,
+    "pixel_outdoor_pct": 87.0,
     "n_images": 771,
     "basis": (
-        "random pixel pairs whose true depths differ by 25% or more, ordered by Depth Anything V2 Small's inverse "
-        "depth, on DIODE "
-        "val (VisionBench depth_stage0.py); box and point medians were not measured at object level"
+        "object pairs: two boxed objects a person called clearly at different distances (one overlapping the other, or "
+        "about half its distance or less) in 128 Commons photos and other images, nearer one ranked by box median "
+        "(VisionBench depth_round47_gate.py; photos only in these figures, 94.1% on 34 non-photo pairs); pixel pairs: "
+        "random pixels whose true depths differ by 25% or more on DIODE val's laser scans (depth_stage0.py)"
     ),
 }
 DEPTH_NOTE: Final[str] = (
     "Relative depth only: closeness is 0 (farthest in this image) to 1 (nearest), not metres, and not comparable "
     "between images. Things at about the same distance (within ~25%) are not reliably ordered. A box's closeness is the "
-    "median over the whole box, background included; give a tight box or points on the object."
+    "median over the whole box, background included: a thin or open object (a pole, an arch, a tree) is read partly as "
+    "what is behind it, which is where object rankings went wrong; give a tight box, or points on the object."
 )
 SEGMENT_RELIABILITY: Final[dict[str, float]] = {"box": 0.796, "points": 0.718, "box_and_points": 0.798}
 SEGMENT_RELIABILITY_N: Final[int] = 281
@@ -609,9 +616,8 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # VisionBench `model_memory.py --one ViTMatte` (2026-12-20): +0.45 GB peak on a half-frame mask at 1024 (0.5 by the
     # table's rule), doubled because the crop, and so the call, grows with the mask (up to the whole 1024 frame).
     "ViTMatte": 1.0,
-    # VisionBench `model_memory.py --one "Depth Anything V2"` (2026-12-20): +1.20 GB peak commit; 1.4 by the table's rule
-    # (DPT-Hybrid measured +1.19, the same).
-    "Depth Anything V2": 1.4,
+    # VisionBench `depth_ship_parity.py` memory pass (2026-12-20): DPT-Hybrid +1.19 GB peak commit; 1.4 by the table's rule.
+    "DPT-Hybrid": 1.4,
 }
 
 #: What each model holds once loaded, between calls, in GB: the same 2026-10-25 run's after-load
@@ -631,7 +637,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "DINOv2": 1.3,
     "Heron": 0.4,  # 2026-12-18: +0.35 GB after load
     "ViTMatte": 0.2,  # 2026-12-20: +0.14 GB after load
-    "Depth Anything V2": 0.2,  # 2026-12-20: +0.14 GB after load
+    "DPT-Hybrid": 0.6,  # 2026-12-20: +0.53 GB after load
 }
 
 #: A call adding less than this over the model's resident size is neither checked nor reserved.

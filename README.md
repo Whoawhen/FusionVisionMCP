@@ -228,7 +228,7 @@ to measure contact.
 | **Table Transformer, img2table** | `ocr(tables=true)` |
 | **Heron** (IBM, docling layout model) | `ocr(tables="aggressive")`'s table finder |
 | **ViTMatte** (hustvl) | Soft edges on `detect_objects(cutouts=true)` |
-| **Depth Anything V2 Small** (HKU / TikTok) | `estimate_depth` |
+| **DPT-Hybrid** (Intel, MiDaS 3.0) | `estimate_depth` |
 
 Two tools do something no model in the stack does on its own:
 

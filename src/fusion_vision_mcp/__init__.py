@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 # name would be a NameError at `def` time (and ruff TC004 flags it).
 if TYPE_CHECKING:
     from fusion_vision_mcp.aesthetic import Aesthetic
-    from fusion_vision_mcp.depth import DepthAnything
+    from fusion_vision_mcp.depth import DptHybrid
     from fusion_vision_mcp.dinov2 import Dinov2
     from fusion_vision_mcp.easyocr_engine import EasyOCREngine
     from fusion_vision_mcp.florence2 import Florence2
@@ -156,10 +156,10 @@ async def app_lifespan(
 
         return HeronLayout()
 
-    def _make_depth() -> "DepthAnything":
-        from fusion_vision_mcp.depth import DepthAnything
+    def _make_depth() -> "DptHybrid":
+        from fusion_vision_mcp.depth import DptHybrid
 
-        return DepthAnything()
+        return DptHybrid()
 
     def _make_vitmatte() -> "VitMatte":
         from fusion_vision_mcp.vitmatte import VitMatte
@@ -283,7 +283,7 @@ async def app_lifespan(
     # Only detect_objects(cutouts=true) loads it (~1 GB at peak).
     matter = cast(Matter, _lazy(_make_vitmatte, "ViTMatte"))
     # Only estimate_depth loads it (~1.4 GB at peak, 0.2 held).
-    depth = cast(DepthEstimator, _lazy(_make_depth, "Depth Anything V2"))
+    depth = cast(DepthEstimator, _lazy(_make_depth, "DPT-Hybrid"))
 
     memory.start_watcher()
     try:

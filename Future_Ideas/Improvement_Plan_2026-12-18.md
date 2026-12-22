@@ -323,7 +323,10 @@ From the approved plan section 6 and the user's own ideas, in value-per-cost ord
    `depth_stage0.py` (rules `51eea02`, result `46ca9c9`) on DIODE val (771, MIT; NYU and iBims state no licence): both
    models passed; pixel pairs ordered right DPT-Hybrid 89.7%, Depth Anything V2 Small 90.3% (+0.66, under the 3-point
    tie-break margin, so the rule chose DPT); the user switched to Depth Anything. Same 1.2 GB peak commit, 0.14 vs 0.53 GB
-   held. Object-level ranking (box medians) is confirmed by round 47 (rules `7d46e56`, Gemini labels, not built yet).
+   held. **Round 47 (2026-12-21, result VisionBench `0e92702`): PASS.** Box ranking on 183 clear photo pairs (Gemini's
+   blind labels, SAM 3 box check, the user's review): Depth Anything 96.2% (indoor 98.9, outdoor 93.2); DPT-Hybrid,
+   added as a comparison arm, 97.3% (paired -1.1, CI -4.4 to +1.6). Two ties, so the user switched `estimate_depth` to
+   DPT-Hybrid (parity 40/40, VisionBench `e87a077`); its figures are now the tool's reliability.
    Also shipped that day from 1b: `segment` (box 0.796 IoU, three clicks 0.718; one click failed; `defcc8e`).
 5. Handwriting (TrOCR) and multilingual OCR stay blocked on test images and language tags, as already documented.
 

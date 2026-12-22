@@ -317,6 +317,23 @@ tie-break for its lead; parity 40/40 again (`a9ffcbe`). Measured as the server b
 commit) the two peak alike (1.20 vs 1.19 GB); Depth Anything holds 0.14 GB between calls against DPT's 0.53. Outdoor
 metric depth is weak for both (far scenery); ordering holds. Object-level ordering was not measured.
 
+**Round 47 and the switch to DPT-Hybrid (2026-12-21).** VisionBench `depth_round47_gate.py` (rules `7d46e56`; DPT-Hybrid
+added as a comparison arm at the user's request before any label, `56f9080`; result `0e92702`) asked about objects: 128
+fresh Commons images proposed by Gemini (49 indoor photos, 54 outdoor, 25 paintings, renders and game screenshots; 2 of
+130 too small), 233 pairs labelled blind by Gemini in one session, every box checked against SAM 3 (52 flagged, the user
+kept 50 and dropped 2). On 183 clear photo pairs:
+
+| | Box ranking | Indoor | Outdoor | Other images |
+| --- | --- | --- | --- | --- |
+| Depth Anything V2 Small (shipped, ruled) | 96.2% (92.3 to 98.1) | 98.9% | 93.2% | 94.1% |
+| DPT-Hybrid (comparison, not ruled) | 97.3% | 97.9% | 96.6% | 94.1% |
+
+PASS (O1 >= 85% with Wilson lower bound >= 80%, O2 indoor and outdoor >= 80%). Paired Depth Anything minus DPT -1.1
+points (CI -4.4 to +1.6; 3 pairs only DA right, 5 only DPT). All 7 Depth Anything misses were outdoor, mostly a thin or
+open nearer object whose box median takes in the background. Two ties, so the user switched to DPT-Hybrid under the
+preference for a non-Chinese model; parity 40/40 again (`e87a077`). It costs 0.08 s more per image and 0.4 GB more held
+between calls. The note now names thin objects; Gemini picked clear pairs, so hard ones remain unmeasured.
+
 ## `segment`: SAM2 from a box or three-plus clicks, no name (2026-12-20)
 
 The other half of Track N 1b. VisionBench `prompted_segment_gate.py` (rules `830fb83`, result `f0636fe`) prompted the

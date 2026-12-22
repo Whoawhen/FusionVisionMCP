@@ -871,8 +871,8 @@ probability. About 0.6 s per image.
 
 ### estimate_depth ➕
 
-Which parts of an image are nearer the camera (since 2026-12-20): relative depth from one photo, from Depth Anything V2
-Small on CPU. It gives no distances in metres, and its values cannot be compared between images.
+Which parts of an image are nearer the camera (since 2026-12-20): relative depth from one photo, from DPT-Hybrid
+(Intel, MiDaS 3.0) on CPU. It gives no distances in metres, and its values cannot be compared between images.
 
 #### Arguments:
 
@@ -886,11 +886,15 @@ Small on CPU. It gives no distances in metres, and its values cannot be compared
 `closeness` runs from 0 (the farthest part of this image) to 1 (the nearest), the model's inverse depth rescaled
 between its 2nd and 98th percentiles. The result also carries `reliability`, `note` and `image_size`.
 
-**Measured** on DIODE's 771 laser-scanned validation photos (VisionBench `depth_stage0.py`): of two pixels whose true
-depths differed by 25% or more, the nearer was ranked nearer 90.3% of the time (indoor 95.8%, outdoor 86.3%). Things at
-about the same distance are not reliably ordered, and outdoor depth maps are rough beyond ordering (far scenery). Ranking
-boxes by their median was not measured separately. DPT-Hybrid (Intel) scored 89.7% in the same test. About 0.3 s per
-image, 1.4 GB at peak, 0.2 GB held between calls.
+**Measured** two ways (VisionBench). Objects (`depth_round47_gate.py`): of two boxed objects a person called clearly at
+different distances, in 128 fresh Commons images, the nearer was ranked nearer on 97.3% of 183 photo pairs (indoor 97.9%,
+outdoor 96.6%) and 94.1% of 34 pairs in paintings, renders and game screenshots. Misses were thin or open objects (an
+arch, a pole, a tree), whose box median takes in what is behind them, so give tight boxes or points. The pairs were
+chosen as clear ones, so this is not a figure for hard cases. Pixels (`depth_stage0.py`, DIODE's 771 laser-scanned
+photos): of two pixels whose true depths differed by 25% or more, 89.7% (indoor 93.3%, outdoor 87.0%). Things at about
+the same distance are not reliably ordered, and outdoor depth maps are rough beyond ordering (far scenery). Depth
+Anything V2 Small, which shipped here first, scored 96.2% and 90.3% on the same tests: no measurable difference. About
+0.35 s per image, 1.4 GB at peak, 0.6 GB held between calls.
 
 ### score_aesthetics ➕
 

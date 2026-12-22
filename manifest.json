@@ -86,7 +86,7 @@
     },
     {
       "name": "estimate_depth",
-      "description": "Relative depth from one photo, not distances: closeness 0-1 and a nearest-first rank for each box or point, plus a greyscale depth map on disk. Of two pixels whose true depths differed by 25%+, the nearer was ranked nearer 90.3% of the time on 771 laser-scanned DIODE photos (indoor 96%, outdoor 86%); box ranking was not measured separately."
+      "description": "Relative depth from one photo, not distances: closeness 0-1 and a nearest-first rank for each box or point, plus a greyscale depth map on disk. Of two boxed objects a person called clearly at different distances, the nearer was ranked nearer 97.3% of the time (183 photo pairs; indoor 98%, outdoor 97%); of two pixels whose true depths differed by 25%+, 89.7% on 771 laser-scanned DIODE photos. Thin or open objects can rank wrong (a box's median includes the background)."
     },
     {
       "name": "score_aesthetics",

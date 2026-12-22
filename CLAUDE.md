@@ -505,19 +505,26 @@ re-running the gate.
 
 ### `estimate_depth` (relative depth)
 
-Track N item 4, shipped 2026-12-20 on the user's decision (`depth.py`, `analysis.depth_report`). **Depth Anything V2
-Small** (`depth-anything/Depth-Anything-V2-Small-hf`, HKU / TikTok, Apache-2.0 for Small only, `DEPTH_REVISION`) on CPU.
-Stage 0 VisionBench `depth_stage0.py` (rules `51eea02`, result `46ca9c9`; DIODE val 771, MIT, laser truth): pixel pairs
-whose true depths differ 25%+ ordered right 90.3% (indoor 95.8, outdoor 86.3), aligned delta1 0.744 (outdoor 0.599),
-0.26 s; DPT-Hybrid 89.7% (93.3 / 87.0), 0.724, 0.34 s. Stage 0's rule chose DPT-Hybrid (Depth Anything's +0.66, CI 0.18
-to 1.13, was under the 3-point margin set for a Chinese-developed model); **the user overrode that tie-break the same
-day** and shipped Depth Anything. Memory measured as the server budgets it: the same 1.2 GB peak commit, 0.14 vs 0.53
-GB held (Stage 0's 0.43 vs 1.27 GB were RSS). `inverse_depth` is Stage 0's pipeline verbatim; `closeness` rescales it per image (2nd -> 0, 98th -> 1 percentile, clipped), boxes take the
-median over the box, points the pixel, each with `rank` (1 = nearest); the map is a greyscale PNG in the annotator temp
-folder (`depth_*.png`, 24 h). **Object-level ordering (box medians) was not measured**: `reliability` and `DEPTH_NOTE`
-say so; a fresh object-pair round would be its confirm. No metres, no cross-image comparison. Parity
-`depth_ship_parity.py` 40/40 for each model (`ee16bed` DPT, `a9ffcbe` Depth Anything); memory 1.4 / 0.2 GB. Changing the model, revision, resize or scaling means
-re-running Stage 0.
+Track N item 4, shipped 2026-12-20 on the user's decision (`depth.py`, `analysis.depth_report`). **DPT-Hybrid**
+(`Intel/dpt-hybrid-midas`, Intel, MiDaS 3.0, Apache-2.0, `DEPTH_REVISION` `11eaf7a`) on CPU since 2026-12-21; Depth
+Anything V2 Small shipped first (`83da005`, the user overriding Stage 0's tie-break) and the user switched back after
+round 47, two ties going to the non-Chinese model.
+- **Stage 0** VisionBench `depth_stage0.py` (rules `51eea02`, result `46ca9c9`; DIODE val 771, MIT, laser truth): pixel
+  pairs whose true depths differ 25%+ ordered right: DPT-Hybrid 89.7% (indoor 93.3, outdoor 87.0), delta1 0.724, 0.34 s;
+  Depth Anything 90.3% (95.8 / 86.3), 0.744, 0.26 s (+0.66, CI 0.18 to 1.13).
+- **Round 47** `depth_round47_gate.py` (rules `7d46e56`, DPT comparison arm added before any label `56f9080`, result
+  `0e92702`): 128 Commons images, 233 object pairs labelled blind by Gemini, boxes checked by SAM 3 (52 flagged, the user
+  dropped 2). Box ranking on 183 clear photo pairs: Depth Anything (then shipped, ruled) 96.2% (Wilson 92.3 to 98.1),
+  PASS; DPT-Hybrid 97.3% (indoor 97.9, outdoor 96.6), paired DA minus DPT -1.1 (CI -4.4 to +1.6). DPT's figures are the
+  comparison arm's, through the same code, not a ruled verdict. Misses were outdoor thin or open objects (an arch, a pole,
+  a tree), whose box median takes in what is behind them: `DEPTH_NOTE` says so. Gemini chose the pairs, so these are
+  pairs a person finds clear, not hard ones.
+- **Memory** as the server budgets it: 1.19 GB peak commit, 0.53 held (table 1.4 / 0.6, cache name "DPT-Hybrid").
+- `inverse_depth` is Stage 0's pipeline verbatim; `closeness` rescales it per image (2nd -> 0, 98th -> 1 percentile,
+  clipped), boxes take the median over the box, points the pixel, each with `rank` (1 = nearest); the map is a greyscale
+  PNG in the annotator temp folder (`depth_*.png`, 24 h). No metres, no cross-image comparison.
+- Parity `depth_ship_parity.py` 40/40 (`ee16bed`, again `e87a077` after the switch, which also reproduced round 47's DPT
+  rows). Changing the model, revision, resize or scaling means re-running Stage 0, and round 47 for box ranking.
 
 ### `query_image(structured_analysis=true)` and the defect probe
 

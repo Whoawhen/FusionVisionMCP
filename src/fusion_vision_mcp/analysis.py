@@ -2318,10 +2318,10 @@ def depth_report(
     points: Sequence[Sequence[float]] | None,
     depth_map: bool,
 ) -> dict[str, Any]:
-    """`estimate_depth`: Depth Anything V2 Small's relative depth for one image. `boxes` get the median closeness over the box
+    """`estimate_depth`: DPT-Hybrid's relative depth for one image. `boxes` get the median closeness over the box
     (clipped to the image), `points` the closeness at the pixel, each with `rank` (1 = nearest among its kind);
-    `depth_map` writes the closeness map as a greyscale PNG (white = nearest). Stage 0 measured pixel pairs, not boxes:
-    `reliability` and `note` say so."""
+    `depth_map` writes the closeness map as a greyscale PNG (white = nearest). Box ranking was measured by depth round 47
+    and pixel pairs by Stage 0: `reliability` gives both."""
     from PIL import Image as PILImage
 
     from fusion_vision_mcp.annotator import save_depth_map
@@ -2330,7 +2330,7 @@ def depth_report(
         raise ValueError("depth estimation is unavailable in this server")
     w, h = image.width, image.height
     close = closeness_map(app.depth.inverse_depth(image))
-    out: dict[str, Any] = {"image_size": [w, h], "model": "depth-anything-v2-small"}
+    out: dict[str, Any] = {"image_size": [w, h], "model": "dpt-hybrid-midas"}
     if boxes:
         vals = []
         for b in boxes:

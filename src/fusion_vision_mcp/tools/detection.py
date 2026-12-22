@@ -763,16 +763,18 @@ def register(mcp: MCPServer) -> None:
     ) -> list[dict[str, Any]]:
         """Which parts of an image are nearer the camera: relative depth from one photo, not distances.
 
-        On 771 laser-scanned DIODE photos, of two pixels whose true depths differed by 25% or
-        more, the nearer one was ranked nearer 90.3% of the time (indoor 95.8%, outdoor 86.3%).
-        Things at about the same distance are not reliably ordered, there are no metres, and a
-        value cannot be compared between images. Ranking boxes (their median closeness) was not
-        measured separately: give tight boxes, or points on the objects.
+        Of two boxed objects a person called clearly at different distances, the nearer was
+        ranked nearer 97.3% of the time (183 pairs in fresh photos; indoor 97.9%, outdoor 96.6%);
+        of two pixels whose true depths differed by 25% or more, 89.7% (771 laser-scanned DIODE
+        photos). Things at about the same distance are not reliably ordered, there are no metres,
+        and a value cannot be compared between images. A box is read by its median, background
+        included, so a thin or open object (a pole, an arch, a tree) can rank wrong: give tight
+        boxes, or points on the objects.
 
         Returns per image (a PDF gives one per page): `closeness` from 0 (farthest in this image)
         to 1 (nearest) for each of `boxes` and `points`, with `rank` (1 = nearest), `depth_map_path`
         (a greyscale PNG, white = nearest) unless `depth_map=false`, `reliability`, `note` and
-        `image_size`. Depth Anything V2 Small on CPU, about 0.3 s per image.
+        `image_size`. DPT-Hybrid (Intel) on CPU, about 0.35 s per image.
         """
         if boxes is not None and any(len(b) != 4 or b[2] <= b[0] or b[3] <= b[1] for b in boxes):
             raise ValueError("each box must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
