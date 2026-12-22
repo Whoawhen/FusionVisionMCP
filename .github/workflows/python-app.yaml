@@ -25,7 +25,9 @@ jobs:
             echo "$(date +%s) $(awk "/MemAvailable/{a=\$2}/SwapTotal/{t=\$2}/SwapFree/{f=\$2}END{print a, t-f}" /proc/meminfo) $(awk "/^pswpin/{i=\$2}/^pswpout/{o=\$2}END{print i, o}" /proc/vmstat)"
             sleep 15
           done' > "$RUNNER_TEMP/memlog.txt" 2>&1 &
-      - name: Check files
+      - name: Check files (test server under a 10 GB model budget; it paged ~12 GB without one)
+        env:
+          FVM_TEST_MEMORY_BUDGET: '10'
         run: uv run pre-commit run -a
       - name: Memory summary (columns - epoch, MemAvailable kB, swap used kB, pswpin, pswpout)
         if: always()

@@ -25,9 +25,21 @@ DETECT_BLANK_CANVAS_FILEPATH = str(TEST_DIR / "detect_blank_canvas.png")
 SIZE_THREE_CIRCLES_FILEPATH = str(TEST_DIR / "size_three_circles.png")
 COUNT_CLUTTERED_TARGET_FILEPATH = str(TEST_DIR / "count_cluttered_target.png")
 
+# CI sets FVM_TEST_MEMORY_BUDGET (GB): on the 16 GB runner the persistent test server held every model and the OS
+# paged ~12 GB out with swap full (2026-12-21), so there the MemoryManager releases idle models first instead.
+# Read here rather than passed as an env var, since the stdio client hands the server only whitelisted variables.
+_BUDGET = os.environ.get("FVM_TEST_MEMORY_BUDGET")
 SERVER_PARAMS = StdioServerParameters(
     command="uv",
-    args=["run", "fusion-vision-mcp", "--memory-mode", "persistent", "--model", "florence-community/Florence-2-base"],
+    args=[
+        "run",
+        "fusion-vision-mcp",
+        "--memory-mode",
+        "persistent",
+        "--model",
+        "florence-community/Florence-2-base",
+        *(["--memory-budget", _BUDGET] if _BUDGET else []),
+    ],
 )
 
 
