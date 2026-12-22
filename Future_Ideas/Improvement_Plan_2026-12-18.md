@@ -1,6 +1,6 @@
 # Improvement plan: the 2026-12-18 scoreboard review
 
-Status (2026-12-21): **approved 2026-12-18 (decisions in section 12); steps 1-5 and 8 run, step 6 set up, see "Progress" below.** This is
+Status (2026-12-22): **approved 2026-12-18 (decisions in section 12); steps 1-6 and 8 run (Track T closed NO-GO), see "Progress" below.** This is
 the plan after
 [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md), which is approved and mostly executed: Wave A
 re-measured, both table rungs shipped (`ocr(tables=true)` 2026-12-17 and `ocr(tables="aggressive")` 2026-12-18),
@@ -65,8 +65,13 @@ reports, and the project memory. What changed, so the reasons stay visible:
 - **Step 6, Track T go/no-go:** rules and harness committed (`tables_grid_gonogo.py`, `104a0a2`; bars against shipped
   measured in the same run: right +10 points, right tables >= shipped, partly ruled right > shipped, negatives with a
   table <= shipped). The shipped `aggressive` baseline with the line classifier off is 15/29 (51.7%), not the 48.3%
-  quoted in section 6. The module is handed to a Sonnet 5.5 session (`Workbench/handoffs/tables_grid/HANDOFF.md`);
-  not built yet.
+  quoted in section 6. **NO-GO, Track T closed (2026-12-22, the user's decision).** The module was built by Gemini
+  (Antigravity) from the Sonnet handoff, within every rule, frozen at VisionBench `9c005a3`. On round 44, the set it was
+  tuned on, it lost to shipped: 20 of 32 real tables right vs 25 (paired -5, CI -9 to -1), partly ruled 16 vs 18,
+  fully ruled 4 vs 7; geometry alone -6. It was right 20 of 23 where it matched Table Transformer's rows x columns and
+  0 of 9 where it did not, so the words added no right table. Round 45's `test` was not run (no run without a
+  decision); `aggressive` stays as shipped. Real-world table structure stays an open gap with no untried direction
+  in this plan.
 - **Step 7, OpenVINO (section 5 item 4):** pilot rules `speed_openvino_pilot.py` (`7d802e5`), Intel's
   `onnxruntime-ep-openvino` 1.9.0 plugin beside ORT 1.32 (the old `onnxruntime-openvino` wheel stopped at 1.23).
   **Result: FAIL** (`bf06ae7`): median per caption OV / CPU x1.002 (bar <= 0.90), 8 of 20 replies identical. The
