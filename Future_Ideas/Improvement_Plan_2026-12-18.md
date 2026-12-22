@@ -1,6 +1,6 @@
 # Improvement plan: the 2026-12-18 scoreboard review
 
-Status (2026-12-18): **approved (decisions in section 12), nothing run yet.** This is
+Status (2026-12-21): **approved 2026-12-18 (decisions in section 12); steps 1-5 and 8 run, step 6 set up, see "Progress" below.** This is
 the plan after
 [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md), which is approved and mostly executed: Wave A
 re-measured, both table rungs shipped (`ocr(tables=true)` 2026-12-17 and `ocr(tables="aggressive")` 2026-12-18),
@@ -42,6 +42,50 @@ reports, and the project memory. What changed, so the reasons stay visible:
 - **Track N:** each item got a test set and bar; masks split so the smallest useful piece ships first.
 - **Every step is labelled with the model/session to run it in,** and the order now pauses for the user between
   steps (section 9). Decisions for the user are collected in a new section 12.
+
+**Progress (to 2026-12-21).** What each numbered step of section 9 came to; details in the VisionBench scripts named.
+
+- **Step 1, `answer_confidence` confirm on round 34: PASS**, `status` shipped on the user's OK (2026-12-18).
+- **Step 2, `crowd_range` replay and error mining: explained, no regression** (`plan1218_step2_mining.py`, `c8e99e8`).
+  91 counts showed the range in both runs (in range 46 -> 47); 28 of the 29 shown only in October lost it to the SAM 3
+  run gate (`possibly_more.upper` < 3). Run #5's count misses: 675 of 747 truths are 1; 109 single objects overcounted,
+  66 sent to 0; agree 82.6% exact vs disagree 43.5%. `ocr` on artwork 17.9%: 19 of its misses are empty pages
+  (signatures and dates).
+- **Step 3, profile** (`plan1218_step3_profile.py`, `d740fc5`, `f09dfed`): `ocr` 11.5 s median, `lfm_read` 66% of it
+  (decode 56%); `caption` 14.4 s, LFM2.5 decode 75%; `count_objects` 15.8 s (re-run with RAM-only eviction off),
+  LFM3 decode 23.8%, LFM2.5 decode 19.5%, SAM 3 encode 18.0%. The LFM2.5 image encoder is under 20% everywhere, so
+  section 5 item 3 (a quantised encoder) is **not justified on time**. Side finding: with ~10 GB RAM free, the memory
+  manager reloaded LFM2.5 on about every other count (~45 s a count); reloads, not any stage, are then the cost.
+- **Section 5 item 2, `lfm_read` skip screen: FAIL** (`ocr_lfm_skip_screen.py`, `9b35b14` / `c929593`). Only one rule
+  kept recall within the bar, and it skipped 0.5% of pages on confirm (needed >= 25%). `lfm_read` stays on every page
+  with text.
+- **Step 4 (Track C items 2-3): `unread_regions` and `degraded_text` FAILED** (2026-12-19, VisionBench `9f86044`).
+- **Step 5 (Track C item 1): count calibrator FAILED** (2026-12-19, `18ad856`): no cut reached 96% on fit (test AUROC
+  0.762). The user closed confidence work there (no count probability field).
+- **Step 6, Track T go/no-go:** rules and harness committed (`tables_grid_gonogo.py`, `104a0a2`; bars against shipped
+  measured in the same run: right +10 points, right tables >= shipped, partly ruled right > shipped, negatives with a
+  table <= shipped). The shipped `aggressive` baseline with the line classifier off is 15/29 (51.7%), not the 48.3%
+  quoted in section 6. The module is handed to a Sonnet 5.5 session (`Workbench/handoffs/tables_grid/HANDOFF.md`);
+  not built yet.
+- **Step 7, OpenVINO (section 5 item 4):** pilot rules `speed_openvino_pilot.py` (`7d802e5`), Intel's
+  `onnxruntime-ep-openvino` 1.9.0 plugin beside ORT 1.32 (the old `onnxruntime-openvino` wheel stopped at 1.23).
+  **Result: FAIL** (`bf06ae7`): median per caption OV / CPU x1.002 (bar <= 0.90), 8 of 20 replies identical. The
+  decoder's `GroupQueryAttention` nodes (8 in LFM2.5; LFM3's export has them too) are not taken by the OpenVINO EP and
+  stay on the CPU EP, splitting the decoder into 9 islands. The EP route is closed for both LFMs; full IR conversion
+  was tied to an EP gain and is not taken. Track S has no open item left that the profile justifies.
+- **Step 8, Track N: done** (masks, cutouts, `segment`, `estimate_depth` shipped; image diff failed; anatomy stopped).
+  `estimate_depth` moved to DPT-Hybrid after depth round 47 (`e5580e8`).
+- **Frontier ceiling for photo counts is overstated:** on round 33 items whose truth the user checked (38), Gemini
+  scores 73.7% and Sonnet 76.3% (VisionBench-labels `d9852c3`); the 86.6% in section 2 rests on keys a model wrote.
+- **Track M:** Gemma 4 E2B/E4B (Google, Apache-2.0) now has an onnx-community ONNX export. Earlier Gemma 4 tries failed
+  on time/memory (E2B in torch, `caption_track4.py`) or quality (E4B at IQ2 in llama.cpp); the ONNX build at q4/q8 is
+  untried and is the next `query_image` Stage 0 candidate (it needs an ONNX runner first). Ferret-UI Lite (Apple) has
+  no public weights found.
+- **Track M, UI interim step (zero compute, `plan1218_ui_detect_mining.py`, `b82d643`):** on run #5's screenshot and
+  game-UI rows, SAM 3 found 50.0% of 110 UI-element boxes (app/web 44.1%, game UI 59.5%), first box right 43.8%; other
+  objects on the same images 45.1%. Screenshots are weak as a whole; windows, panels and generic names ("button",
+  "menu") are the misses. That is the number a UI detector must beat.
+- **Step 11, phase-11 run #6:** started 2026-12-21 overnight (`--phases 11 --limit 0 --seed 1234 --suite extended`, CPU), to be compared with run #5.
 
 Sources: the phase-11 run #5 report (VisionBench `reports/visionbench_report_20261216_223939.json`, 400 images, CPU,
 10 h 11 m, 0 errors) and its saved replies (`.replies.jsonl`); [frontier_capability_gaps.md](frontier_capability_gaps.md)
