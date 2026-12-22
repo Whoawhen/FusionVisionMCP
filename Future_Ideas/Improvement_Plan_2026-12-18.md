@@ -85,7 +85,13 @@ reports, and the project memory. What changed, so the reasons stay visible:
   game-UI rows, SAM 3 found 50.0% of 110 UI-element boxes (app/web 44.1%, game UI 59.5%), first box right 43.8%; other
   objects on the same images 45.1%. Screenshots are weak as a whole; windows, panels and generic names ("button",
   "menu") are the misses. That is the number a UI detector must beat.
-- **Step 11, phase-11 run #6:** started 2026-12-21 overnight (`--phases 11 --limit 0 --seed 1234 --suite extended`, CPU), to be compared with run #5.
+- **Step 11, phase-11 run #6: level with run #5** (VisionBench `reports/visionbench_report_20261221_225314`, 400
+  images, CPU, 10 h 25 m, 0 errors, no replies reused). OCR key phrases 81.1 -> 80.8%, caption keywords 72.0 -> 71.9%,
+  key phrases 79.8 -> 79.9%; detect, count (72.6% exact), VQA (85.2%) and the defect probe unchanged to the decimal;
+  server peak 14.7 -> 10.9 GB. Every count and detect reply and all caption prose are byte-identical to run #5, so on
+  Windows onnxruntime 1.32 left both LFM decoders' output unchanged here. The 126 changed captions differ only in
+  the `Visible text` line, and 17 of 1,240 VQA answers changed, both downstream of the line classifier going off
+  (2026-12-18). `estimate_depth`, masks, cutouts and `segment` are not in phase 11.
 
 Sources: the phase-11 run #5 report (VisionBench `reports/visionbench_report_20261216_223939.json`, 400 images, CPU,
 10 h 11 m, 0 errors) and its saved replies (`.replies.jsonl`); [frontier_capability_gaps.md](frontier_capability_gaps.md)
