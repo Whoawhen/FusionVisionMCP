@@ -21,7 +21,8 @@ tables and no partly ruled one: an empty list is not "no table here". Changing a
 `tables="aggressive"` (shipped 2026-12-18 on the user's decision, tables round 45's arm H1, rules `a6aef58`): IBM's
 Heron layout model at a pinned revision, detections from 0.25 (`post_process_object_detection`), every `table` scoring
 >= 0.65 structured by the same Table Transformer structure step, in Heron's order (VisionBench `tables_heron.py`
-`Heron.detect` and `arm_h1`, verbatim). Round 45: found 63.0% of real tables, 48.3% of those returned right; rendered
+`Heron.detect` and `arm_h1`, verbatim). Round 45: found 63.0% of real tables, 48.3% of those returned right (51.7%
+with the line classifier off); rendered
 85.4% right; a table on 1 of 108 no-table pages. It failed the round's 80% bar and ships as a separate, labelled mode.
 
 Torch-free at import: torch, transformers, cv2 and img2table are imported inside the functions that use them.

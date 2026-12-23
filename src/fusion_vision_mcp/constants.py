@@ -91,8 +91,11 @@ VQA_COUNT_QUESTION: Final[str] = "How many {name}? Answer with one number."
 #: becomes the boxes left after the envelope and nested-box filters; a zero is never sent. VisionBench
 #: `plan_c1_confirm_gate.py` (photos, round 33, n=231: exact 44.6% -> 55.4%, +10.8, CI +6.5 to +15.6) and
 #: `plan_c1_flat_confirm.py` (flat, round 35, n=300: 62.0% -> 78.0%, +16.0, CI +11.0 to +21.3; absent objects 88.0%
-#: both). The prompts, budgets, decoding and parser are ported verbatim from VisionBench `plan_c0_controls.py` and
-#: `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a fresh gate.
+#: both), on onnxruntime 1.30. Re-run live on onnxruntime 1.32 (2026-12-21, `results/*_ort132.json`), the figures the
+#: tool quotes: photos 44.6% -> 54.1% (+9.5, CI +5.2 to +13.9), flat 62.0% -> 78.7% (+16.7, CI +11.7 to +21.7), absent
+#: on flat images 88.0% both. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
+#: `plan_c0_controls.py` and `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a
+#: fresh gate.
 LFM3_ONNX_MODEL: Final[str] = "LiquidAI/LFM3-VL-2B-ONNX"
 LFM3_ONNX_REVISION: Final[str] = "66c9ffac70c3d986fe762cb59fb82372c58e97a9"
 #: Bundle `q8`: the q8 decoder with the fp16 vision encoder.
@@ -519,15 +522,16 @@ TABLES_NOTE: Final[str] = (
 #: (docling-project/docling-layout-heron, Apache-2.0, RT-DETRv2) finds tables, each `table` detection scoring >=
 #: `HERON_TABLE_THRESHOLD` is structured by Table Transformer's structure model as `tables=true` does. Tables round 45's
 #: arm H1 (VisionBench `tables_round45_gate.py` rules `a6aef58`, fresh): found 63.0% of 46 real tables, 14 of 29 returned
-#: right (48.3%); rendered 85.4% right, all found; a table on 1 of 108 no-table pages. It failed the round's bars (80%
-#: right) and is shipped as a separate, labelled mode. Post-processing floor and revision are the gate's verbatim.
+#: right (48.3%; 15 of 29, 51.7%, with the line classifier off, Track T go/no-go 2026-12-22); rendered 85.4% right,
+#: all found; a table on 1 of 108 no-table pages. It failed the round's bars (80% right) and is shipped as a separate,
+#: labelled mode. Post-processing floor and revision are the gate's verbatim.
 HERON_MODEL: Final[str] = "docling-project/docling-layout-heron"
 HERON_REVISION: Final[str] = "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
 HERON_FLOOR: Final[float] = 0.25
 HERON_TABLE_THRESHOLD: Final[float] = 0.65
 TABLES_AGGRESSIVE_NOTE: Final[str] = (
     "Aggressive mode: IBM's Heron layout model finds the tables and Table Transformer reads their rows and columns. On "
-    "tables round 45 it found 63% of real tables but only 14 of the 29 it returned (48%) had the right shape and 90% of "
+    "tables round 45 it found 63% of real tables but only 15 of the 29 it returned (52%) had the right shape and 90% of "
     "cells exact; on rendered screens and PDFs 85% were right, and it returned a table on 1 of 108 pages without one. "
     "Treat each table as a guess at the layout: check its cells against the page's OCR text before relying on it. "
     "Merged cells repeat their text in each position they span."
@@ -820,10 +824,12 @@ COUNT_AGREEMENT_BASIS: Final[str] = (
 )
 #: `count_objects`' `presence_note`: C4 (VisionBench `absent_c4.py` -> `results/absent_c4.json`, 229 checked-absent
 #: objects that fit the scene and 230 present ones; 69.1% from round 26's look-alike absent stratum,
-#: `count_gate2_round26.json`). Worded as the tool's docstring opening words it.
+#: `count_gate2_round26.json`), all measured before C1's LFM3 boxes and the crop check. Worded as the tool's docstring
+#: opening words it.
 COUNT_PRESENCE_NOTE: Final[str] = (
-    "A count of 0 is the best local sign that something is absent, but not proof: it counted 30% of absent objects "
-    "that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones."
+    "A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes and the crop check "
+    "(which can only lower it) it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble "
+    "something visible, and 95% of present ones."
 )
 
 #: `detect_objects`' `top_box_reliability` (Tool_Assertions_Plan step B, item 5): how often the first (highest-scoring)
