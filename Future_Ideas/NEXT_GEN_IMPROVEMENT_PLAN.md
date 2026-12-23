@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) shipped for LFM2.5 2026-12-22; LFM3 waits on the user's go.** Section 0 is the review and
+Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) waits on the user's go.** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -144,6 +144,23 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
   - Tests: both paths build the same sessions, each with its own options, and a failed build raises
     `MemoryError` / `OSError` unwrapped.
   - Next: LFM3 (`lfm3_onnx.py`, two sessions, load median 6.67 s), the same probe and parity. Waits on the user's go.
+- **Step 1, R2 for LFM3: SHIPPED** (2026-12-22). Step 1 is done.
+  - Stage 0 (`speed_r2_lfm3_parallel_load.py`, rules `757aa2f`, result `148c429`): load **7.02 -> 3.64 s
+    (x0.52)**, overlap 2.70.
+  - The long pole is the tokenizer (3.5 s), not the decoder (2.3 s). The image processor slows from 0.29 to 2.75 s
+    side by side, most likely import contention, but it finishes inside the tokenizer's time.
+  - Load-only peak x1.1: 3.39 -> 4.18 GB (limit 4.5), commit +0.97 GB at load: the two session builds' temporary
+    buffers now overlap.
+  - Parity (`speed_r2_lfm3_parity.py`, rules `148c429`): run 1 scored **0/20 on a scoring bug.** `box_reply`
+    returns its own wall-clock `seconds`, and the rule compared the whole reply. **Amendment, recorded after the run
+    and before shipping** (`2679517`): compare every field except `seconds` (`answer`, `hit_token_cap`,
+    `leaked_think`), as C1's parity compared `answer`. Re-scored from the saved replies with no new calls:
+    **20/20 identical.**
+  - Memory with a call (`model_memory.py --one`): threaded +4.15 GB peak working set vs serial +4.13. Both are 4.3 by
+    the table's rule, so `MODEL_MEMORY_GB` stays 4.5 (M2's 20-call figure).
+  - Tests: `tests/test_lfm3_onnx_load.py` (5 tests: same sessions with their own options and memory patterns off;
+    `MemoryError` / `OSError` unwrapped on both paths).
+  - Still not measured for either model: load from cold files, which is where B0's 12.2 s reloads come from.
 
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
 

@@ -231,7 +231,7 @@ def _load_tokenizer(root: Path) -> Any:
 class Lfm3OnnxBoxCounter:
     """LFM3-VL-2B ONNX (q8) on CPU, asked for boxes of one named object (`box_reply`)."""
 
-    def __init__(self, threads: int = LFM3_ONNX_THREADS) -> None:
+    def __init__(self, threads: int = LFM3_ONNX_THREADS, parallel_load: bool = True) -> None:
         import onnxruntime as ort
 
         self.share_kv = True
@@ -242,26 +242,44 @@ class Lfm3OnnxBoxCounter:
         self.hidden_size = int(self.config["text_config"]["hidden_size"])
         self.image_token_id = int(self.config["image_token_id"])
 
-        self.tokenizer = _load_tokenizer(self.root)
-        self.image_processor = _load_image_processor(self.root)
+        def options() -> Any:
+            opts = ort.SessionOptions()
+            opts.add_session_config_entry("session.set_denormal_as_zero", "1")
+            # Speed plan M2 (2026-12-16, VisionBench `speed_m2_ort_memory.py`): no memory-pattern planning. 20/20 box
+            # replies identical, resident 4.74 -> 3.96 GB, peak 5.4 -> 4.5 GB, median call x0.99. (On LFM2.5-VL ONNX
+            # it saved nothing, so that wrapper keeps the default.)
+            opts.enable_mem_pattern = False
+            if threads > 0:
+                opts.intra_op_num_threads = min(threads, os.cpu_count() or threads)
+            return opts
+
+        def session(key: str) -> Any:
+            return ort.InferenceSession(
+                str(self.root / LFM3_ONNX_FILES[key]), options(), providers=["CPUExecutionProvider"]
+            )
+
+        if parallel_load:
+            # NEXT_GEN plan R2 (VisionBench `speed_r2_lfm3_parallel_load.py`, 2026-12-22): the two sessions, the
+            # tokenizer (the long pole, ~3.5 s) and the image processor build side by side: load 7.02 -> 3.64 s on
+            # warm files. `.result()` re-raises a failed build's own exception, as the serial build would.
+            from concurrent.futures import ThreadPoolExecutor
+
+            with ThreadPoolExecutor(max_workers=4, thread_name_prefix="lfm3-onnx-load") as pool:
+                decoder = pool.submit(session, "decoder")
+                vision = pool.submit(session, "vision")
+                tokenizer = pool.submit(_load_tokenizer, self.root)
+                image_processor = pool.submit(_load_image_processor, self.root)
+                self.tokenizer = tokenizer.result()
+                self.image_processor = image_processor.result()
+                self.vision = vision.result()
+                self.decoder = decoder.result()
+        else:
+            self.tokenizer = _load_tokenizer(self.root)
+            self.image_processor = _load_image_processor(self.root)
+            self.vision = session("vision")
+            self.decoder = session("decoder")
         self.shortest_edge = int(self.image_processor.size["shortest_edge"])
         self.pixels_per_token = (int(self.image_processor.patch_size) * self.merge) ** 2
-
-        opts = ort.SessionOptions()
-        opts.add_session_config_entry("session.set_denormal_as_zero", "1")
-        # Speed plan M2 (2026-12-16, VisionBench `speed_m2_ort_memory.py`): no memory-pattern planning. 20/20 box
-        # replies identical, resident 4.74 -> 3.96 GB, peak 5.4 -> 4.5 GB, median call x0.99. (On LFM2.5-VL ONNX it
-        # saved nothing, so that wrapper keeps the default.)
-        opts.enable_mem_pattern = False
-        if threads > 0:
-            opts.intra_op_num_threads = min(threads, os.cpu_count() or threads)
-
-        self.vision = ort.InferenceSession(
-            str(self.root / LFM3_ONNX_FILES["vision"]), opts, providers=["CPUExecutionProvider"]
-        )
-        self.decoder = ort.InferenceSession(
-            str(self.root / LFM3_ONNX_FILES["decoder"]), opts, providers=["CPUExecutionProvider"]
-        )
 
         vis_in = self.vision.get_inputs()[0]
         self.vision_input_name = vis_in.name

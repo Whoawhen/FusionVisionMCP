@@ -231,7 +231,10 @@ passed (same prompts, same decisions on cached replies).
   with its own `SessionOptions`. Load 8.72 -> 5.16 s on warm files (x0.59), replies 40/40 identical to the shipped
   serial build (VisionBench `speed_r2_parity.py`), `MODEL_MEMORY_GB` 8.7 -> 8.8 (+62 MB working set). A failed build
   re-raises its own exception type (`tests/test_lfm_onnx.py`), which the Moondream2 fallback depends on. Cold-file load
-  is not measured. `parallel_load=False` is the serial build.
+  is not measured. `parallel_load=False` is the serial build. `lfm3_onnx.Lfm3OnnxBoxCounter` does the same for its
+  two sessions, tokenizer (the long pole, ~3.5 s) and image processor: 7.02 -> 3.64 s (x0.52), 20/20 box replies
+  identical apart from their own `seconds` (`speed_r2_lfm3_parity.py`, amended after run 1 to leave that field out),
+  peak with a call +17 MB, so `MODEL_MEMORY_GB` stays 4.5 (`tests/test_lfm3_onnx_load.py`).
 - **llama-server runs on the GPU unless told not to.** The winget llama.cpp build defaults to Vulkan offload; any
   llama.cpp run here sets `LLAMA_ARG_N_GPU_LAYERS=0`, `LLAMA_ARG_DEVICE=none` and `LLAMA_ARG_MMPROJ_OFFLOAD=0` and
   checks `-v` for "offloaded 0/31 layers".
