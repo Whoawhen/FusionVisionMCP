@@ -14,27 +14,32 @@ and the README tiers.
 
 ## 1. The CV-quality scoreboard, and who owns each row
 
-Figures are the 2026-12-16 run #5 and the rounds cited in the record (a seen set; fresh rounds confirm any ship).
-"Owner" is where the row is already being worked: this plan does not take a row away from the live
-[Improvement_Plan_2026-12-18.md](archive/Improvement_Plan_2026-12-18.md) or its approved addendum
-([Lagging_Tools_Improvement_Plan_2026-12-18.md](Lagging_Tools_Improvement_Plan_2026-12-18.md)); it adds to them.
+Figures come from the 2026-12-16 phase-11 run #5 scoreboard (preserved in
+[archive/Improvement_Plan_2026-12-18.md](archive/Improvement_Plan_2026-12-18.md), which is **done and archived
+2026-12-22**), the tool descriptions in `src/fusion_vision_mcp/tools/` and `constants.py`, and the measured-assertion
+table in [archive/Tool_Assertions_Plan.md](archive/Tool_Assertions_Plan.md). They are seen sets; fresh rounds confirm
+any ship. "Owner" is where the row is already worked. With the 2026-12-18 plan closed (its Track C confidence and
+top-box items failed their gates, Track T went NO-GO, Track M closed for now), the live owners left are the approved
+addendum ([Lagging_Tools_Improvement_Plan_2026-12-18.md](Lagging_Tools_Improvement_Plan_2026-12-18.md), section 2,
+nothing run yet) and the approved [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) (owns caption
+A4). This plan takes a row away from neither.
 
 | Gap | Now | Frontier / ceiling | Gap | Owner | This plan |
 | --- | --- | --- | --- | --- | --- |
-| `count_objects`, flat 6+ | 40.0% (r35) | Gemini 95.6% | -55.6 | Track M (geometry Stage 0 FAILED 2026-12-18) | no new candidate; Q3 leverages SAM 2 only |
-| `count_objects`, vector charts | 51.5% (r35) | Gemini 98.5% | -47.0 | Track M | watchlist only |
-| `ocr`, heavy blur | 62.2% key phrases | ~97% upper bound | ~-35 | none (honesty via Track C `degraded_text`) | honesty is the answer, not a fix — nothing proposed |
-| `query_image`, text questions | 71.0% | 94.2% | ~-23 | addendum §2 (miss split → extractor) | no duplicate; Q4 depends on its outcome |
-| `count_objects`, photos | 64.5% (r33 replay, C1/C3/P2) | 86.6% | -22.1 | Track C item 1 (count confidence) | Q1 attacks the look-alike half |
-| `query_image` overall | 85.2% contained | 94.2% strict | -13.0 | Track M | watchlist only |
-| `detect_objects`, first box right | 71-73% | — | — | Track C item 2 (top-box rule) | Q1 |
-| `detect_objects`, absent objects boxed | 21% | 0% | -21 | no owner | **Q1** |
-| `verify_presence`, wrong yes | ~7% on fresh photos | — | — | shipped Q2-F, no open step | **Q1** |
-| `count_objects`, absent look-alikes counted | 30% counted 0; 69% of look-alikes counted | — | — | open (C3, P2 narrowed it) | **Q1** |
-| `spatial_relations`, contact | 92% | — | — | open: 5 px tolerance, needs fresh set | **Q2** |
-| `spatial_relations`, containment | 84% | — | — | no owner | **Q2** |
-| `ocr` photos (answers read) | 78.6% (r22) | 87.0% | -8.4 | Track M | Q5 helps the model side of it |
-| `caption` key facts | 72.0-73.0% | label ceiling 77.1% | ~-4 | Track M; A4 open | **Q4** |
+| `count_objects`, flat 6+ | 40.0% (r35) | Gemini 95.6% | -55.6 | none — the flat shape-class Stage 0 failed 2026-12-18 and Track M closed for now (2026-12-22) | no new candidate; see graveyard |
+| `count_objects`, vector charts | 51.5% (r35) | Gemini 98.5% | -47.0 | none — Track M closed for now | watchlist only (Q5) |
+| `ocr`, heavy blur | 62.2% key phrases | ~97% upper bound | ~-35 | none — the `degraded_text` honesty field failed its gate 2026-12-19; Surya closed 2026-12-22 (it invents text) | honesty stays in the shipped descriptions, not a pipeline fix — nothing proposed |
+| `query_image`, text questions | 71.0% | 94.2% | ~-23 | addendum §2 (approved, nothing run) | no duplicate |
+| `count_objects`, photos | 64.5% (r33 replay, C1/C3/P2) | 86.6% | -22.1 | none — the count calibrator failed 2026-12-19 and the user closed confidence work (no count probability field) | **Q1(b)** mines the residual |
+| `query_image` overall | 85.2% contained | 94.2% strict | -13.0 | none — Track M closed; Gemma 4 closed by the user 2026-12-22 | watchlist only (Q5) |
+| `detect_objects`, first box right | 71-73% (description, 2026-11-06 verification sets); 67.6% (run #5 mix) | — | — | none — the top-box rule (Track C item 2) failed its gate 2026-12-19 | **Q1(a)** |
+| `detect_objects`, absent objects boxed | 21% of checked-absent that fit the scene (description); 9.5% absent-boxed on run #5's phase-11 mix (different denominators — both records) | 0% | — | none | **Q1(a)** |
+| `verify_presence`, wrong yes | ~7% on fresh photos (Q2-F description); inventions flagged 46.9%, present objects lost 0.5% | — | — | shipped (Q2-F, 2026-11-05); the flat-image skip is measured-correct (round 21 flagged a third of objects there, with no truth — `VERIFY_OBJECTS_FLAT_NOTE`) | nothing — extending the check to flat images is not proposed |
+| `count_objects`, absent look-alikes counted | 69.1% of look-alikes counted (Tool_Assertions, pre-C3); counted-0 went 43.5 -> 63.0% (r38, C3) and 55.7 -> 72.9% (r40, P2) — shipped; the residual ~27% has no owner | — | — | C3/P2 narrowed it; residual unowned | **Q1(b)** |
+| `spatial_relations`, contact | 92% (Tool_Assertions; held-object pairs agree with the user 83%) | — | — | the open "5 px tolerance" idea names SAM 3 masks, which `spatial_relations` stopped using 2026-10-13 — likely stale | **Q2** |
+| `spatial_relations`, containment | 84% (Tool_Assertions); already mask geometry with occlusion-hole filling (67.6% -> 83.8% when it shipped; `tests/test_geometry.py` pins the hole-filling) | — | — | none | **Q2** checks whether an open item exists at all |
+| `ocr` photos (answers read) | 78.6% (r22) | 87.0% | -8.4 | none — Track M closed; Surya closed | Q5's per-watt rule applies if intake reopens |
+| `caption` key facts | 72.0-73.0% (run #5) | label ceiling 77.1% | ~-4 | [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) owns A4 and the escalate re-derivation (approved 2026-12-16, nothing run) | **Q4** adds one sequencing note |
 | `classify_image` | 197/198 at p>=0.5 | — | — | done | nothing |
 
 ## 2. Proposals (all CPU-light; every one names its budget before it runs)
