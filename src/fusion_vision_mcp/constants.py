@@ -598,7 +598,10 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Florence-2": 2.9,
     "Moondream": 5.0,
     "LFM2.5-VL": 7.0,
-    "LFM2.5-VL ONNX": 8.7,
+    # NEXT_GEN R2 (2026-12-22, `model_memory.py --one`, load + one call): the threaded session build peaks 62 MB higher
+    # in working set than the serial one (+7.95 vs +7.90 GiB; commit +7.71 both), which crosses this table's rounding
+    # step: 8.8 by its rule (serial: 8.7).
+    "LFM2.5-VL ONNX": 8.8,
     # Speed plan M2 (2026-12-16, VisionBench `speed_m2_ort_memory.py`, this table's rule over 20 box calls on images of
     # different sizes): 4.5 with memory patterns off. With them on it had grown to 5.4 (one call: 4.5), which is why
     # they are off (`lfm3_onnx`). Was 5.0, from `lfm3_stage0.py memory`.

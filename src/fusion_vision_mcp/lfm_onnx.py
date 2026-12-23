@@ -73,6 +73,7 @@ class LfmOnnxCaptioner:
         revision: str = DEFAULT_CAPTION_ONNX_REVISION,
         seed: int = CAPTION_SEED,
         denormal_as_zero: bool = True,
+        parallel_load: bool = True,
     ) -> None:
         import onnxruntime as ort
 
@@ -85,18 +86,42 @@ class LfmOnnxCaptioner:
                 model_id, revision=revision, allow_patterns=[f + "*" for f in CAPTION_ONNX_FILES.values()]
             )
         )
-        opts = ort.SessionOptions()
-        opts.intra_op_num_threads = min(CAPTION_ONNX_THREADS, os.cpu_count() or CAPTION_ONNX_THREADS)
-        if denormal_as_zero:
-            opts.add_session_config_entry("session.set_denormal_as_zero", "1")
-        self.sessions = {
-            k: ort.InferenceSession(str(root / f), opts, providers=["CPUExecutionProvider"])
-            for k, f in CAPTION_ONNX_FILES.items()
-        }
-        # The base repo's processor and chat template (the ONNX repo is a transformers.js export), without tiling.
-        self.processor = AutoProcessor.from_pretrained(
-            DEFAULT_DEEP_CAPTION_MODEL, revision=DEFAULT_DEEP_CAPTION_REVISION, do_image_splitting=False
-        )
+
+        def options() -> Any:
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = min(CAPTION_ONNX_THREADS, os.cpu_count() or CAPTION_ONNX_THREADS)
+            if denormal_as_zero:
+                opts.add_session_config_entry("session.set_denormal_as_zero", "1")
+            return opts
+
+        def session(key: str) -> Any:
+            return ort.InferenceSession(
+                str(root / CAPTION_ONNX_FILES[key]), options(), providers=["CPUExecutionProvider"]
+            )
+
+        def processor() -> Any:
+            # The base repo's processor and chat template (the ONNX repo is a transformers.js export), without tiling.
+            return AutoProcessor.from_pretrained(
+                DEFAULT_DEEP_CAPTION_MODEL, revision=DEFAULT_DEEP_CAPTION_REVISION, do_image_splitting=False
+            )
+
+        if parallel_load:
+            # NEXT_GEN plan R2 (VisionBench `speed_r2_parallel_load.py`, 2026-12-22): ORT releases the GIL while it
+            # builds a session, so the three sessions and the processor build side by side, the decoder (the long
+            # pole) first: load 8.72 -> 5.16 s on warm files, peak 8.7 -> 8.8 GB by the memory table's rule, replies
+            # 40/40 identical (`speed_r2_parity.py`). `.result()` re-raises a failed build's own exception, so the
+            # fallback sees the same types as the serial build.
+            from concurrent.futures import ThreadPoolExecutor
+
+            order = ["decoder"] + [k for k in CAPTION_ONNX_FILES if k != "decoder"]
+            with ThreadPoolExecutor(max_workers=len(order) + 1, thread_name_prefix="lfm-onnx-load") as pool:
+                pending = {k: pool.submit(session, k) for k in order}
+                pending_processor = pool.submit(processor)
+                self.sessions = {k: pending[k].result() for k in CAPTION_ONNX_FILES}
+                self.processor = pending_processor.result()
+        else:
+            self.sessions = {k: session(k) for k in CAPTION_ONNX_FILES}
+            self.processor = processor()
         tok = self.processor.tokenizer
         self.image_token_id = tok.convert_tokens_to_ids("<image>")
         self.eos = {tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id}

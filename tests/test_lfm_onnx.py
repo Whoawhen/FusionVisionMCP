@@ -89,3 +89,70 @@ def test_encode_cache_misses_on_other_pixels_or_shapes() -> None:
     assert vision.runs == 3
     m._features(_inp([1, 2, 3, 4]))  # only the last image is kept
     assert vision.runs == 4
+
+
+class _FakeOrt:
+    """Stands in for `onnxruntime` in the constructor: records each session's file and options, or raises."""
+
+    def __init__(self, fail_on: str | None = None, error: type[BaseException] = MemoryError) -> None:
+        self.fail_on, self.error = fail_on, error
+        self.built: list[tuple[str, Any]] = []
+        self._lock = threading.Lock()
+
+    class SessionOptions:
+        def __init__(self) -> None:
+            self.intra_op_num_threads = 0
+            self.entries: dict[str, str] = {}
+
+        def add_session_config_entry(self, key: str, value: str) -> None:
+            self.entries[key] = value
+
+    def InferenceSession(self, path: str, opts: Any, providers: list[str]) -> Any:
+        if self.fail_on and path.replace("\\", "/").endswith(self.fail_on):
+            raise self.error("fake build failure")
+        with self._lock:
+            self.built.append((path, opts))
+        io = type("IO", (), {"name": "x"})()
+        return type("Session", (), {"get_inputs": lambda _s: [io], "get_outputs": lambda _s: [io]})()
+
+
+def _fake_modules(monkeypatch: Any, ort: _FakeOrt) -> None:
+    import sys
+    import types
+
+    tok = type("Tok", (), {"eos_token_id": 0, "convert_tokens_to_ids": lambda _s, _t: 1})()
+    processor = type("P", (), {"tokenizer": tok})()
+    hub = types.ModuleType("huggingface_hub")
+    hub.snapshot_download = lambda *a, **k: "C:/fake"  # type: ignore[attr-defined]
+    tf = types.ModuleType("transformers")
+    tf.AutoProcessor = type("AP", (), {"from_pretrained": staticmethod(lambda *a, **k: processor)})  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "onnxruntime", ort)
+    monkeypatch.setitem(sys.modules, "huggingface_hub", hub)
+    monkeypatch.setitem(sys.modules, "transformers", tf)
+
+
+def test_parallel_load_builds_every_session_with_its_own_options(monkeypatch: Any) -> None:
+    # R2: the threaded build must make the same sessions as the serial one, each with an unshared, identical config.
+    from fusion_vision_mcp.constants import CAPTION_ONNX_FILES
+
+    ort = _FakeOrt()
+    _fake_modules(monkeypatch, ort)
+    m = LfmOnnxCaptioner(parallel_load=True)
+    assert set(m.sessions) == set(CAPTION_ONNX_FILES)
+    assert sorted(p.replace("\\", "/").split("fake/")[1] for p, _ in ort.built) == sorted(CAPTION_ONNX_FILES.values())
+    opts = [o for _, o in ort.built]
+    assert len({id(o) for o in opts}) == len(opts)
+    assert all(o.entries == {"session.set_denormal_as_zero": "1"} for o in opts)
+    assert len({o.intra_op_num_threads for o in opts}) == 1
+
+
+def test_a_failed_build_raises_its_own_type_on_both_paths(monkeypatch: Any) -> None:
+    # The LFM -> Moondream2 fallback catches OSError, ImportError and MemoryError: a build failing on a worker
+    # thread must surface as that same type, not wrapped.
+    import pytest
+
+    for parallel in (True, False):
+        for error in (MemoryError, OSError):
+            _fake_modules(monkeypatch, _FakeOrt(fail_on="decoder_model_merged_q8.onnx", error=error))
+            with pytest.raises(error, match="fake build failure"):
+                LfmOnnxCaptioner(parallel_load=parallel)

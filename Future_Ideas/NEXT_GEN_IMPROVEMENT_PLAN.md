@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) Stage 0 passed 2026-12-22; implementation waits on the user's go.** Section 0 is the review and
+Status: **in progress: step 1 (R2) shipped for LFM2.5 2026-12-22; LFM3 waits on the user's go.** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -133,6 +133,17 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
   - Not measured: the threaded build on cold files. Its parallel reads should help there too, but that is not yet a
     number.
   - Next: implement in `lfm_onnx.py`, run the 40-reply parity, then `model_memory.py`, then LFM3.
+- **Step 1, R2 for LFM2.5: SHIPPED** (2026-12-22).
+  - Source: `LfmOnnxCaptioner(parallel_load=True)` is the default, and `parallel_load=False` keeps the serial build.
+  - Parity (VisionBench `speed_r2_parity.py`, rules `4aa8fd8`): **40/40 replies byte-identical** against the shipped
+    file at `8354e5a`. Load in that run: 12.23 s (old, first in its process) vs 5.83 s (new). Reply medians were 6.53
+    and 6.24 s (not gated).
+  - Memory (`model_memory.py --one`, load + one call): threaded +7.95 GiB peak working set vs +7.90 serial, commit
+    +7.71 for both. By the table's x1.1 rule that is 8.8 vs 8.7, so `MODEL_MEMORY_GB["LFM2.5-VL ONNX"]` is now 8.8.
+    The Stage 0 load-only figure (8.57) was under 8.7; the measurement with a call crosses a rounding step by 62 MB.
+  - Tests: both paths build the same sessions, each with its own options, and a failed build raises
+    `MemoryError` / `OSError` unwrapped.
+  - Next: LFM3 (`lfm3_onnx.py`, two sessions, load median 6.67 s), the same probe and parity. Waits on the user's go.
 
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
 

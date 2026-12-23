@@ -226,6 +226,12 @@ passed (same prompts, same decisions on cached replies).
   vision tokens are kept, keyed by a digest of the exact processor tensors, so a second ask about one image (control
   question, `lfm_check`, `verify_presence`) skips the encode. 100/100 replies identical, repeat asks 4.10 -> 2.37 s.
   Re-run VisionBench `speed_s3_lfm_encode_cache.py` after changing the key or the processor call.
+- **The ONNX captioner builds its sessions in parallel** (`lfm_onnx.LfmOnnxCaptioner(parallel_load=True)`, NEXT_GEN
+  R2, 2026-12-22): the decoder, vision and embed sessions and the processor are built on a 4-worker pool, each session
+  with its own `SessionOptions`. Load 8.72 -> 5.16 s on warm files (x0.59), replies 40/40 identical to the shipped
+  serial build (VisionBench `speed_r2_parity.py`), `MODEL_MEMORY_GB` 8.7 -> 8.8 (+62 MB working set). A failed build
+  re-raises its own exception type (`tests/test_lfm_onnx.py`), which the Moondream2 fallback depends on. Cold-file load
+  is not measured. `parallel_load=False` is the serial build.
 - **llama-server runs on the GPU unless told not to.** The winget llama.cpp build defaults to Vulkan offload; any
   llama.cpp run here sets `LLAMA_ARG_N_GPU_LAYERS=0`, `LLAMA_ARG_DEVICE=none` and `LLAMA_ARG_MMPROJ_OFFLOAD=0` and
   checks `-v` for "offloaded 0/31 layers".
