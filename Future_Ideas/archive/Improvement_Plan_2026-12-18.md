@@ -1,8 +1,8 @@
 # Improvement plan: the 2026-12-18 scoreboard review
 
-Status (2026-12-22): **approved 2026-12-18 (decisions in section 12); steps 1-6 and 8 run (Track T closed NO-GO; Gemma 4 closed, worse than LFM2.5), see "Progress" below.** This is
+Status (2026-12-22): **DONE and archived 2026-12-22.** Approved 2026-12-18 (decisions in section 12); every step run or closed: steps 1-8 and 11 run, step 9 moot (its fresh rounds depended on gates that failed), Track M closed for now (Gemma 4 worse than LFM2.5; Ferret-UI research-only; Surya probed and closed: no clean blur router, half its added lines invented). See "Progress" below. This is
 the plan after
-[Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md), which is approved and mostly executed: Wave A
+[Handoff_And_Specialists_Plan.md](../Handoff_And_Specialists_Plan.md), which is approved and mostly executed: Wave A
 re-measured, both table rungs shipped (`ocr(tables=true)` 2026-12-17 and `ocr(tables="aggressive")` 2026-12-18),
 RapidOCR's 180-degree line classifier turned off (fresh confirm passed), the DePlot chart screen failed round 46, the
 TableReadLab port closed (no better than shipped), and X1's `query_image` calibrator shipped as `answer_confidence`
@@ -104,9 +104,9 @@ reports, and the project memory. What changed, so the reasons stay visible:
   (2026-12-18). `estimate_depth`, masks, cutouts and `segment` are not in phase 11.
 
 Sources: the phase-11 run #5 report (VisionBench `reports/visionbench_report_20261216_223939.json`, 400 images, CPU,
-10 h 11 m, 0 errors) and its saved replies (`.replies.jsonl`); [frontier_capability_gaps.md](frontier_capability_gaps.md)
-("Wave A re-measure"); [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md); [docs/history.md](../docs/history.md);
-[archive/Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md); a code review of `src/` and `tests/` (2026-12-18);
+10 h 11 m, 0 errors) and its saved replies (`.replies.jsonl`); [frontier_capability_gaps.md](../frontier_capability_gaps.md)
+("Wave A re-measure"); [Open_Ideas_By_Tool.md](../Open_Ideas_By_Tool.md); [docs/history.md](../../docs/history.md);
+[archive/Speed_And_Memory_Plan.md](Speed_And_Memory_Plan.md); a code review of `src/` and `tests/` (2026-12-18);
 the git log to 2026-12-18.
 
 ## 1. Bottom line
@@ -292,7 +292,7 @@ readings in `analysis.py`; latency is measured by VisionBench, which already rec
 Where the tables work stands: rendered screens and PDFs are in good shape (`tables=true` right 89.8%, `aggressive` 85.4%
 on round 45), detection on real images is no longer the weak part (Heron finds 63%), but **rows and columns on real
 tables are** — `aggressive` right 48.3%, partly ruled 23.5%, and two same-kind structure readers (TableFormer,
-Granite-Docling) already failed. The one untried direction, which [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) names:
+Granite-Docling) already failed. The one untried direction, which [Open_Ideas_By_Tool.md](../Open_Ideas_By_Tool.md) names:
 
 1. **New module `tables_grid.py`:** inside Heron's table box, build the row/column grid from PP-OCR word and line
    *geometry* (projection profiles, gutter snapping), then check the reconstructed grid against Table Transformer's

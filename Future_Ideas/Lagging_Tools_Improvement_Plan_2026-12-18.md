@@ -1,7 +1,7 @@
 # Lagging tools: new directions beside the 2026-12-18 plan
 
 Status (2026-12-18): **approved (decisions in section 5), nothing run.** This is an **addendum** to the
-approved [Improvement_Plan_2026-12-18.md](Improvement_Plan_2026-12-18.md) (Tracks C, S, T, N, M, decisions in its
+approved [Improvement_Plan_2026-12-18.md](archive/Improvement_Plan_2026-12-18.md) (Tracks C, S, T, N, M, decisions in its
 section 12). It does not change that plan's order or any of its six decisions. It holds only the ideas that are new,
 each with a verdict and, where it survives, a Stage 0 with its bar fixed here before any run.
 
