@@ -105,7 +105,8 @@ section 5, `caption`):
 
 - **Flat 6+ counts and vector charts**, the largest measured gap left (40.0% vs Sonnet's 88.9%; charts 51.5% vs
   94.1%; round 35). LFM3 at 1024 tokens moved neither (CNT-1); CNT-0 split the misses into LFM3 undercounts (12),
-  overcounts (13), one full-frame box (4) and the filters (4). A next attempt needs a different kind of method
+  overcounts (13), one full-frame box (4) and the filters (4). Re-ordering scoreless boxes smallest-first in `nested_indices`, and a 0.25
+  group IoU, moved no count on C1's 531 cached replies (2026-12-23, VisionBench `p7a_nested_replay.py`, `1d1fc7c`). A next attempt needs a different kind of method
   (for example counting chart marks from geometry) rather than another LFM3 setting. Counting marks by colour
   regions failed its ceiling check (2026-12-07: 4 of 38 misses fixed even with an oracle colour, 44 broken): marks of
   one class differ in colour or touch, and Commons chart renders are not pixel-flat. A retry needs a different
