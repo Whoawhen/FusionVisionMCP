@@ -240,8 +240,11 @@ async def app_lifespan(
         _lazy(_make_grounding_dino, "Grounding DINO"),
     )
     # Both OCR engines are lazy too. EasyOCR now loads only for structured_analysis's
-    # gibberish check -- or for everything, when non-English languages are requested,
-    # because the PP-OCRv6 recognizer here is English-only.
+    # gibberish check -- or for everything, when non-English languages are requested. That
+    # routing predates a check of the recognizer: rapidocr 3.9's PP-OCRv6 recognizer is one
+    # multilingual model (52 languages, `multi_PP-OCRv6_rec_*`) that `LangRec.EN` routes to, so
+    # routing to EasyOCR is only needed for scripts it lacks (Korean, Arabic, Cyrillic, Greek,
+    # Devanagari, ...). Whether it can take the others is NEXT_GEN M-N6's screen.
     ocr_specialist = cast(
         SpecialistOCR,
         _lazy(_make_easyocr, "EasyOCR"),
