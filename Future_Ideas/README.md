@@ -10,6 +10,11 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 Lagging_Tools, merged with a second full-record review and revised on the user's review: specialists first, confidence
 values but no image hand-off; decisions answered, nothing run yet).
 
+**Proposed: [NEXT_GEN_IMPROVEMENT_PLAN.md](NEXT_GEN_IMPROVEMENT_PLAN.md)** (2026-12-22; the next-generation performance
+audit: levers outside every prior speed pass's scope — cross-call result caching, parallel ONNX session construction,
+an onnxruntime-genai decoder screen, the Track S item 3 encoder desk check, a cross-tool decoded-image LRU, and a
+`tools/list` token audit; nothing run, no source changed.)
+
 The previous accuracy plan (2026-12-07): the Lagging_Tools plan and its five child plans are done and archived,
 with one status table in [archive/Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md). What is
 still open is in [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md).
@@ -19,6 +24,8 @@ The code-only [Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md) is do
 | File | What it is |
 | --- | --- |
 | [Lagging_Tools_Improvement_Plan_2026-12-18.md](Lagging_Tools_Improvement_Plan_2026-12-18.md) | Addendum to the 2026-12-18 plan, approved 2026-12-18 (four decisions): flat-count shape-class Stage 0, text-question miss split + extractor, corrected Track S skips; OCR super-resolution and `confidence.py`-now dropped |
+| [NEXT_GEN_IMPROVEMENT_PLAN.md](NEXT_GEN_IMPROVEMENT_PLAN.md) | 2026-12-22 performance audit: result cache (R1), parallel ONNX loads (R2), ORT-Genai decoder screen (R3), encoder desk check (R4), decoded-image LRU (R5), schema token audit (R6), plus a memory & model-count reduction track (M-N1..M-N7, added same day): SAM 2 → SAM 3 merge, Moondream retirement, deep-caption double-copy release, Grounding DINO / EasyOCR replacement screens, post-call buffer release; proposed, nothing run |
+| [CV_Quality_Improvement_Plan.md](CV_Quality_Improvement_Plan.md) | 2026-12-22 CV-quality plan, same fast/light/CPU limits: scoreboard with owners (section 1), cross-detector consensus for false boxes/yes (Q1), spatial contact/containment geometry (Q2), stray-character filter retry (Q3), caption deep re-derivation (Q4), per-watt bar for Track M candidates (Q5); proposed, nothing run |
 | [archive/Improvement_Plan_2026-12-18.md](archive/Improvement_Plan_2026-12-18.md) | Done 2026-12-22. 2026-12-18 review: the scoreboard after phase-11 run #5, confidence rollout (Track C), latency profiling (Track S), real-table structure (Track T), new capabilities (Track N), standing model intake (Track M) |
 | [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) | 2026-12-16 review: what worked and failed, specialist models for charts, tables and diff, standing model intake, measurement fixes, per-answer confidence (no image hand-off), and a library review |
 | [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md) | Every still-valid idea from the archived plans, by tool, with its source |
