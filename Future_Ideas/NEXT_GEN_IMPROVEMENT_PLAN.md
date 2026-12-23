@@ -101,10 +101,9 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
    `src/python/py/models/builder.py` architecture list and its multimodal processor list at the latest release. If
    LFM2 or LFM2-VL is missing, **close R3**: a hand port of the decode loop is not day-scale. If both are present, run
    the screen as written in R3, with its bar.
-5. **R1 decision: build the result cache at all?** *(The user's call.)* Recommended: **not yet.** First count
-   byte-identical repeats in real use. If the shared server's log does not record tool arguments, that means a
-   one-week, off-by-default logging flag. Build the cache only if repeats are common, under the five conditions in
-   0.2. *(Build: Sonnet 5.5, new session + handoff.)*
+5. **R1 decision: DROPPED by the user 2026-12-22** on the repeat count in 0.4 (4 byte-identical repeats in 84 calls,
+   3 of them deliberate re-checks after a code change, which a cache must not answer). *(Was: count repeats first,
+   then build only if common, under the five conditions in 0.2.)*
 6. **R5 Stage 0.** *(Opus 5.5, this session, about 20 min.)* Time `get_images` (decode and convert) on B0's image set
    and PDF pages. Drop R5 if the median is under 0.1 s or under 2% of the fastest tool's B0 median. If it survives:
    hand out copies of cached images (tools crop and convert, and `Image.info` carries PDF page numbers), and add a
@@ -200,6 +199,17 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
     - Separate question: re-calibrating `structured_analysis`' gibberish check (0.20, EasyOCR's scores) to PP-OCRv6,
       which is EasyOCR's last default consumer.
 
+- **R1 repeat count (2026-12-22, no compute): R1 DROPPED by the user.** The shared server's log records no tool
+  arguments, but Claude Code's session transcripts record every call's input. All `mcp__fusionvision__*` calls in
+  `~/.claude/projects/**/*.jsonl` (30 days kept, 2026-11-23 to 12-23; subagents included; Cline not covered), counted
+  with duckdb: 84 tool calls (plus 12 `server_status`) in 14 sessions, 4 projects.
+  - Byte-identical `(tool, input)` repeats: **4 of 84 (4.8%)**, all inside one session each. Three were re-checks
+    after a code change (`count_objects` sample.jpg "petal" x3 after the ORT 1.32 move, `estimate_depth` after the
+    depth switch, likely `count_objects` "house" on 11-27), exactly what a cache must not replay; one was a real
+    re-send (OpenAdventure `detect_objects`, 6 min apart).
+  - Same image, a different call: 14 of 84 (17%), served by the shipped encode caches (S2, S3) and by R5 if it survives,
+    not by a result cache.
+  - Reopen only on evidence of repetitive real use (an agent loop re-asking the same thing), or a Cline count.
 - **Overnight batch 2026-12-22** (VisionBench `benchmarks/overnight_20261222.sh`, `193e782`; one job after another, each
   with its own log, a failure does not stop the next):
   1. M-N6 screen, `ocr_mn6_multilingual.py` (rules `e786e66`): PP-OCRv6 vs EasyOCR on 49 non-English images, GO / CLOSE
@@ -317,7 +327,7 @@ Standing constraints respected: CPU only; ship bar 5% faster or 0.5 GB smaller (
 
 ## 2. Proposals, ranked
 
-### R1 — Cross-call, content-addressed tool-result cache (highest expected warm-latency win)
+### R1 — Cross-call, content-addressed tool-result cache (highest expected warm-latency win) — DROPPED 2026-12-22 (see 0.4)
 
 - **Target bottleneck.** Every tool call re-runs the full pipeline even for an identical `(image, tool, params)` triple. B0's warm medians: `caption` 15.1 s, `count_objects` 38.6 s, `query_image(verify_presence)` 27.9 s. Agent sessions characteristically chain 3-5 tools over one image and repeat questions; the record caches *encodes* (S2/S3) but never *results*.
 - **Technique.** A small disk-backed cache under `%LOCALAPPDATA%\FusionVisionMCP\results\` (SQLite, ~200 MB LRU cap), keyed `blake2b(image bytes) | tool | normalised params`. Only cache deterministic outputs: `caption`, `query_image`, `ocr`, `classify_image`, `score_aesthetics`, `detect_objects`, `count_objects` — every one is seeded/deterministic today (CAPTION_SEED, MOONDREAM_SEED, greedy decoders), which is what makes byte-exact replay valid. Store the JSON-safe result plus a model-config fingerprint (model ids + revisions + fallback state; on mismatch, don't serve). Add an `out_of_cache` note in the reply's timing metadata so callers can see a served hit.
