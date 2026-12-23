@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **reviewed 2026-12-22, ready for execution; waiting on the user's go for step 1.** Section 0 is the review and
+Status: **in progress: step 1 (R2) Stage 0 passed 2026-12-22; implementation waits on the user's go.** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -117,6 +117,22 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
    - **M-N7 as a drift check** *(Opus, 30 min, existing data only)*: in B1's `speed_b1_loads.csv` and
      releases log, does a model's held private memory climb above `MODEL_RESIDENT_GB` across many calls? If not, close
      it.
+
+### 0.4 Progress
+
+- **Step 1, R2 Stage 0: GO** (2026-12-22, VisionBench `speed_r2_parallel_load.py`; rules `eabe398`, result `7bdf4fb`).
+  - Load time: median 8.72 s serial vs 5.16 s threaded, **x0.59** (bar x0.85). The 5 runs per arm were tight
+    (8.59-8.82 s and 5.13-5.24 s).
+  - Overlap: 2.09. ORT does release the GIL during session init, and threaded wall time is now almost exactly the
+    decoder's 5.1 s. Each task runs a little slower side by side (vision 1.3 -> 1.8 s, processor 1.2 -> 1.8 s).
+  - Peak x1.1: 8.57 GB vs 8.50 serial, under the 8.7 limit but close to it.
+  - The ~3.3 s left unexplained by the S4 split: `snapshot_download` costs 0.01 s, so it is not the hub. Imports
+    cost 4.6 s, but only on the first load in a process. The serial warm-up, the first read of the files, took
+    12.32 s, which is B0's 12.24 s median. So B0's reloads are mostly **cold file-cache reads**, and every timed
+    run here read warm files.
+  - Not measured: the threaded build on cold files. Its parallel reads should help there too, but that is not yet a
+    number.
+  - Next: implement in `lfm_onnx.py`, run the 40-reply parity, then `model_memory.py`, then LFM3.
 
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
 
