@@ -47,9 +47,13 @@ section 5, `caption`):
     would fix 7 of 166 lost cells (4.2%), so that idea is closed. But 106 of the 166 hold the right text in another
     Unicode form: PP-OCRv6 reads "°C" as U+2103 (97 times on 10 pages; ª, º and ½ make up most of the rest), and the
     tables scorers' [0-9a-z] filter cuts it to the digits. With NFKC on both sides, 12 of the 20 would be right (10
-    rendered, 2 real). Open, for the user: (a) re-score rounds 44-45 with NFKC for every arm (zero model calls; the
-    quoted 85.4% and 15 of 29 would move); (b) whether `ocr` should NFKC its own output, which changes every
-    caller's text and needs its own gate.
+    rendered, 2 real). **(a) Re-scored 2026-12-23** (VisionBench `tables_nfkc_rescore.py`, rules `83ed5c7`, result
+    `19e04a0`; parity with both published JSONs; only PP-OCRv6 re-run): under NFKC no arm lost a cell in any condition
+    and no verdict changed. On today's classifier-off reading, N0 -> NFKC: `aggressive` (round 45 H1) rendered 83 -> 93
+    of 96 right (86.5 -> 96.9%), real 15 -> 16 of 29 (55.2%); `tables=true` (round 45 C0) rendered 59 -> 62 of 62, real
+    5 -> 6 of 6; round 44 C rendered 59 of 59 (was 89.8%), real 5 of 6. Seen data: a restatement, not a ship figure; the
+    quoted figures in `constants.py` are unchanged until the user decides. Real tables stay a shape problem. (b) Still
+    open: whether `ocr` should normalise its own output, which changes every caller's text and needs its own gate.
   - **Start from TableReadLab** (`C:\AI\Projects\TableReadLab`, `HANDOFF.md`, commit `d421399`, built 2026-12-18 by
     another agent; its figures are its own and not yet re-checked here). A hybrid around `tables="aggressive"` with
     the same models and no new dependencies: tiered detection rescue (Heron mid scores, img2table, Table Transformer
