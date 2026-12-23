@@ -162,6 +162,56 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
     `MemoryError` / `OSError` unwrapped on both paths).
   - Still not measured for either model: load from cold files, which is where B0's 12.2 s reloads come from.
 
+### 0.5 Step 2 (R4) rules: DRAFT for the user's review, nothing run
+
+Script: VisionBench `speed_r4_vision_encoder.py`. These rules are copied into its docstring and committed before any
+run.
+
+**Arms.** The vision encoder is the only thing that changes. The decoder, embeddings, processor, prompts and seeds
+stay as shipped.
+- `fp32`: the shipped `onnx/vision_encoder.onnx`, re-run in the same script so every comparison is paired and current.
+- `fp16`: `vision_encoder_fp16.onnx`.
+- `q8`: `vision_encoder_q8.onnx`.
+- `q4` runs only if `q8` passes stage B.
+
+The harness swaps only `sessions["vision"]`, casting the pixels to the session's input type and the image tokens
+back to float32 before the embed merge. The encode cache keeps keying on the float32 processor tensors (the Q3
+rule). The swap's input and output types are checked at build time: an arm that cannot run as a drop-in is reported
+and dropped.
+
+**Stage A: memory and speed** (about 20 min, no accuracy). For each arm, a fresh process measured as
+`model_memory.py` does: load plus one call. Report the peak (the table's x1.1 rule), resident memory after a gc, and
+the median encode seconds over S1's 20 images.
+- An arm goes on to stage B only if its **resident memory is at least 0.5 GB lower than `fp32`'s** (the ship bar).
+- If no arm clears that, R4 closes after stage A.
+- The disk sizes promise 0.85 GB (fp16) and 1.2 GB (q8), but resident memory is what counts.
+
+**Stage B: accuracy** (overnight; about 2 h per arm, the fp32 arm included).
+- *Captions.* The shipped caption on the 280 confirm images (`caption_default_lfm` confirm set, Step S scorer,
+  cached OCR line), plus `coco_chair2`.
+- *VQA and confidence.* Round 34, 916 questions, through `x1_vqa_confirm_r34.py`'s shipped `vqa_answers` path,
+  graded strict v1.
+  - Round 34 replaces 0.3's "rounds 31+32", because the calibrator was fitted on 31+32 and has never seen 34. That
+    makes 34 the fair set for both the answers and their `answer_confidence`.
+
+**Bar for each arm against `fp32`**, all of these, fixed before the run:
+1. Caption key facts, raw and matched: at most 0.5 points lower (decision 4).
+2. CHAIR-i and CHAIR-s on `coco_chair2`: at most 0.5 points higher.
+3. VQA accuracy (strict v1, 916): at most 0.5 points lower.
+4. `answer_confidence` at the shipped cut 0.933: confident answers right >= 95% with Wilson lower bound >= 90% (the
+   X2 bar). Without that, the calibrator would need refitting, which is a fresh round.
+5. Stage A's resident saving still at least 0.5 GB.
+
+Paired bootstrap CIs are reported beside each difference. A 0.5-point bar on 916 questions sits inside the noise
+(standard error about 1.2 points), so a pass means "no measurable loss", not "proven equal". Encode seconds are
+reported, not gated: the encode runs once per image, about 1.35 s of an 11 s caption.
+
+**Ship.** If more than one arm passes, the smallest resident memory ships. That decision is the user's. A ship also
+needs a source parity run: the shipped wrapper with the chosen encoder must reproduce stage B's replies on 40 items.
+
+**Cost.** Stage A about 20 min. Stage B about 6 h for fp32, fp16 and q8 (fewer arms if stage A drops some), so it is
+an overnight run started only when the user is away.
+
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
 
 Sources for the R3 check: [onnxruntime-genai model builder](https://www.mintlify.com/microsoft/onnxruntime-genai/guides/model-builder),
