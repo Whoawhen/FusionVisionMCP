@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) waits on the user's go.** Section 0 is the review and
+Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; queued for an overnight run.** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -162,7 +162,7 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
     `MemoryError` / `OSError` unwrapped on both paths).
   - Still not measured for either model: load from cold files, which is where B0's 12.2 s reloads come from.
 
-### 0.5 Step 2 (R4) rules: DRAFT for the user's review, nothing run
+### 0.5 Step 2 (R4) rules: APPROVED 2026-12-22 (with the user's override clause), committed as VisionBench `speed_r4_vision_encoder.py` `4e8e372`
 
 Script: VisionBench `speed_r4_vision_encoder.py`. These rules are copied into its docstring and committed before any
 run.
@@ -211,6 +211,20 @@ needs a source parity run: the shipped wrapper with the chosen encoder must repr
 
 **Cost.** Stage A about 20 min. Stage B about 6 h for fp32, fp16 and q8 (fewer arms if stage A drops some), so it is
 an overnight run started only when the user is away.
+
+**As approved, with additions:**
+- *Override clause (the user's).* A result is **CLOSE** rather than FAIL when every missed bar misses by at most its
+  margin: points bars at most 1.0, confidence right >= 94% with Wilson >= 89%, saving >= 0.4 GB. CLOSE goes to the
+  user to decide.
+- *Run order.* q4's stage B runs if q8 is PASS or CLOSE.
+- *Data.* `coco_chair_images` was copied back from D: (600 files) for `coco_chair2`.
+
+**Smoke test (2026-12-22, not a measurement).** All four encoders take float32 pixels and return float32
+224x2048 image tokens, so each is a drop-in. Cosine similarity of the image tokens to fp32 on the banner:
+- fp16 1.00000. ORT may be converting fp16 weights back to fp32 at load; if so it saves nothing, and stage A will
+  show it.
+- q8 0.99621.
+- q4 0.93842, which may well fail on accuracy.
 
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
 
