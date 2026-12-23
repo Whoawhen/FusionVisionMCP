@@ -1,6 +1,131 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **proposed, nothing run.** A read-only performance audit of the repo, written to find levers the
+Status: **reviewed 2026-12-22, ready for execution; waiting on the user's go for step 1.** Section 0 is the review and
+**supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
+factual errors in them are corrected in place and marked *(review)*.
+
+## 0. Review and execution order (2026-12-22, Opus 5.5)
+
+Every claim the plan rests on was checked against source, the B0 timing log, the Hugging Face repo at the pinned
+revision, and CLAUDE.md. Three zero-compute checks were run during the review, so their steps begin from a known result.
+
+### 0.1 Done during the review
+
+- **R4 desk check: opens.** `LiquidAI/LFM2.5-VL-3B-ONNX` at `020f931` ships `vision_encoder.onnx` (fp32, 1.71 GB of
+  data, the one shipped), `_fp16` (0.85 GB), `_q8` (0.50 GB) and `_q4` (0.27 GB). fp16 is 0.85 GB smaller and q8 1.2 GB
+  smaller on disk, so R4 can clear the 0.5 GB memory bar on its own if resident memory follows the file size.
+- **R6 token audit: material.** `tools/list` measured in-process (`register_all` on a bare `MCPServer`, no model loaded,
+  torch not imported): **15 tools, 90,224 bytes, about 22,600 tokens** (chars / 4). Largest: `count_objects` 18.5 KB
+  (about 4,600 tokens, 12.5 KB of it description), `query_image` 12.6 KB, `caption` 11.7 KB, `detect_objects` 8.4 KB,
+  `ocr` 6.7 KB. Clients that defer tool schemas (Claude Code's tool search) pay less; clients that load every schema on
+  connect (Cline) pay all of it.
+- **R2's target is real.** B0 (`speed_b0_timing.jsonl`): LFM2.5-VL ONNX loaded **62 times, median 12.24 s, 745.6 s in
+  all**; LFM3-VL ONNX 23 times, median 6.67 s, 154.7 s; SAM 3 45 times, 185.3 s. LFM2.5 reloads are the largest
+  single time cost in the log. The S4 split (vision 1.4 + embeddings 1.3 + decoder 5.0 + processor 1.2 = 8.9 s) leaves
+  about 3.3 s of the 12.2 s median unexplained. The Stage 0 probe should time that part too.
+- **R3 support unknown.** No source found that confirms onnxruntime-genai's model builder supports LFM2
+  (`Lfm2ForCausalLM`, with short-convolution layers) or that its multimodal processor supports LFM2-VL. Liquid's own
+  ONNX exports come from Liquid's tooling, not the GenAI builder. R3 therefore starts with a desk check, not an export.
+
+### 0.2 Errors in the audit (corrected below where they appear)
+
+- **Moondream2 is not fallback-only.** `measure_framing` uses it by default for all three questions it asks
+  (`MAIN_SUBJECT_QUESTION`, `BUSY_BACKGROUND_QUESTION`, the critique; `analysis.py:1220-1318`). Gate K3 swapped all
+  three to LFM2.5-VL and every swap failed, and Chinese gate G6 (busy) also failed. **M-N2 is dropped.**
+- **Grounding DINO has two more default consumers** than the audit lists: `spatial_relations`' locating step
+  (`analysis.locate_related`, `backend_preference="grounding_dino"`) and the defect probe's hand and face crops
+  (`inspection.py:277,395`). SAM 3 as a counter is a closed approach (CLAUDE.md: it "returns 0 for 'ball', 'rod'").
+  **M-N4 is dropped.**
+- **SAM 3 masks for `spatial_relations` were already tried and reverted** (2026-10-13: 54 of 106 pairs vs 88 for
+  Grounding DINO + SAM2). The mask-export gate also chose SAM2 over SAM 3's own masks (84% vs 98% inside the box), and the
+  user took that decision on 2026-12-19. The "92% contact / 84% containment" bars in M-N1 come from no record found. SAM2
+  holds only 0.3 GB. **M-N1 is dropped.**
+- **Florence-2's region-label consensus is opt-in** (`consensus=false`), not part of the default count. Florence-2's
+  default consumers are flat-image detection and counting (`detection_policy.py:86`), `measure_framing`'s subject box,
+  `dense_region_caption` and `process`. Moving `--caption-model florence2` into an extra saves nothing while those
+  remain. **M-N5 is dropped.**
+- **`caption(deep=true)` is already opt-in**, and B0 loaded LFM2.5-VL bf16 once. M-N3 option (a) is therefore moot;
+  only (b) remains.
+- **M-N7 misreads the table.** `MODEL_RESIDENT_GB` is what a model holds *between* calls, so the peak minus resident
+  gap is already handed back after each call. M-N7 is re-framed below as a drift check on existing data.
+- **ImageQuality** has no `check_image_quality` tool. It is `score_aesthetics`' `technical_quality` (MUSIQ,
+  `analysis.py:501`).
+- **R5's "0.5-2 s per call" is not measured.** B0 records only model-level events, with no decode span, and a PIL
+  decode of an ordinary photo is usually well under 0.2 s. `MemoryManager.relieve_pressure` releases models only, so a
+  pixel cache would need a hook of its own.
+- **R1 needs more than the audit says.** (1) This is an editable install, so the fingerprint must include the
+  package version, git HEAD and a dirty flag, not just model ids. Otherwise a source edit replays stale results.
+  (2) Results that point at temp files (annotated images, `cutout_*.png`, `depth_*.png`, pruned at 24 h) must not be
+  cached. (3) Results from a fallback path, or carrying a memory refusal or `skipped` note, must not be cached either:
+  under memory pressure the same arguments can take a different path. (4) It must never be on for VisionBench, because
+  it would silently replay results into gates and timing runs. (5) Its gain depends on how often a *byte-identical*
+  `(image, tool, params)` call repeats in real use, and that rate has never been measured. "Chain 3-5 tools over one
+  image" means different tools on the same image, which a result cache does not serve. R5 or the existing encode
+  caches serve that.
+- **Constraint line:** Chinese-developed models are a preference since 2026-12-20, not a bar (licence bars stay).
+  "No heavy tuning of Grounding DINO / PP-OCRv6 (replacement-slated)" appears in neither CLAUDE.md nor memory. It is
+  harmless, but unsourced.
+- **Section 3's single harness (`nextgen_score.py`) is not needed.** Each step below uses the scripts the record
+  already relies on: `model_memory.py`, `speed_b0_baseline.py`, the S1 40-reply parity check and B1's load parser.
+
+### 0.3 Execution order
+
+Pause for the user's go after each step (sprint pacing). Each step's rules are committed to VisionBench before its run.
+The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it goes to the user.
+
+1. **R2, build the ONNX sessions in parallel.** *(Opus 5.5, this session, or Sonnet 5.5 in a new session with a handoff;
+   the change is small and well specified.)*
+   - Stage 0 probe (about 15 min, no source edit): build the three LFM2.5 sessions and the processor serially and then
+     on 4 threads, 5 times each in fresh processes. Report wall time, peak private bytes, and whether the threaded
+     build actually overlaps (i.e. whether ORT releases the GIL during session init). Also time the unexplained 3.3 s.
+   - Rule fixed before the run: go if the threaded load median is <= x0.85 of serial and the load peak is no higher
+     than `MODEL_MEMORY_GB["LFM2.5-VL ONNX"]`. Otherwise stop.
+   - On a go: implement it in `lfm_onnx.py`, then in `lfm3_onnx.py`. Run S1-style parity (40 replies byte-identical) and
+     `model_memory.py`, and check that load errors still surface as the same exception types, which the fallback relies
+     on: `OSError`, `ImportError`, `MemoryError`.
+2. **R4, vision-encoder screen.** *(Opus 5.5 designs the rules and runs the screen in this session.)*
+   - Arms: shipped fp32, fp16, q8 (and q4 only if q8 passes).
+   - Measures: encode time, peak and resident memory (`model_memory.py`), caption key facts on the set the 2026-10-23
+     LFM switch was gated on, VQA rounds 31+32.
+   - `answer_confidence`: the calibrator was fitted on fp32-encoder features, so re-score round 34's confident-share
+     accuracy too.
+   - Bar fixed before the run: at most 0.5 points down on each accuracy measure (decision 4), resident at least
+     0.5 GB lower, and the confident share still right at round 34's Wilson lower bound (91.4%) or better. Speed is
+     reported, not gated: the encode runs once per image, about 1.35 s of an 11 s caption.
+3. **R6 decision: trim the tool descriptions?** *(The user's call; Sonnet 5.5 with a handoff for the edit.)* The 22.6k
+   tokens are measured. A trim keeps each description's opening (what the tool can and cannot assert, with a figure)
+   and moves dated history and worked examples into the README. Caller behaviour after a trim is unmeasured, and the
+   descriptions are load-bearing by design. If the user goes ahead, `count_objects` comes first, and `manifest.json` and
+   the README tiers stay in step.
+4. **R3 desk check.** *(Opus 5.5, this session, about 30 min, no compute.)* Read onnxruntime-genai's
+   `src/python/py/models/builder.py` architecture list and its multimodal processor list at the latest release. If
+   LFM2 or LFM2-VL is missing, **close R3**: a hand port of the decode loop is not day-scale. If both are present, run
+   the screen as written in R3, with its bar.
+5. **R1 decision: build the result cache at all?** *(The user's call.)* Recommended: **not yet.** First count
+   byte-identical repeats in real use. If the shared server's log does not record tool arguments, that means a
+   one-week, off-by-default logging flag. Build the cache only if repeats are common, under the five conditions in
+   0.2. *(Build: Sonnet 5.5, new session + handoff.)*
+6. **R5 Stage 0.** *(Opus 5.5, this session, about 20 min.)* Time `get_images` (decode and convert) on B0's image set
+   and PDF pages. Drop R5 if the median is under 0.1 s or under 2% of the fastest tool's B0 median. If it survives:
+   hand out copies of cached images (tools crop and convert, and `Image.info` carries PDF page numbers), and add a
+   `relieve_pressure` hook for the cache.
+7. **Memory track leftovers.**
+   - **M-N3 (b)**, a short idle timeout on `deep_captioner` only *(the user's call)*: this hands 6.6 GB back sooner,
+     at the cost of an 11.6 s reload on the next `deep` call.
+   - **M-N6 desk check** *(Opus, 15 min)*: does rapidocr ship PP-OCRv6 recognisers for the non-English languages, and
+     does VisionBench already have a non-English OCR set? With no set, stop: the no-new-images rule applies.
+   - **M-N7 as a drift check** *(Opus, 30 min, existing data only)*: in B1's `speed_b1_loads.csv` and
+     releases log, does a model's held private memory climb above `MODEL_RESIDENT_GB` across many calls? If not, close
+     it.
+
+**Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
+
+Sources for the R3 check: [onnxruntime-genai model builder](https://www.mintlify.com/microsoft/onnxruntime-genai/guides/model-builder),
+[Liquid AI ONNX docs](https://docs.liquid.ai/docs/inference/onnx).
+
+---
+
+*(Original audit follows.)* A read-only performance audit of the repo, written to find levers the
 2026-12-16 speed plan and the 2026-12-18 plan's Track S did *not* already try, fail or decline. No source
 code was modified. Every figure below comes from the files this audit read (B0/B1 results in
 [archive/Speed_And_Memory_Plan.md](archive/Speed_And_Memory_Plan.md), Track S records in
@@ -31,7 +156,7 @@ The codebase is unusually well optimised already. From the record, verified in s
 
 **Why the proposals below are new:** every large lever in the record came from a model swap, a specialist, a cache, or a runtime change — and Track S closed 2026-12-22 saying "no open item left that the profile justifies" *within its own scope* (skip-work inside `count_objects`/`caption`/`ocr`). The proposals below sit outside that scope: cross-call result caching (never tried anywhere in the record), parallel *loading* (S5 tested inference overlap, not load; S4 tested a cached graph, not concurrent construction), a decoder runtime the OpenVINO failure does not cover (onnxruntime-genai), the fp16/q8 encoder availability check Track S item 3 left explicitly unchecked, a decode/preprocess LRU across tools (the record caches *encodes*, never decoded pixels), and the first-ever measurement of the protocol schema's token weight.
 
-Standing constraints respected: CPU only; ship bar 5% faster or 0.5 GB smaller (or a user decision); equivalence vs accuracy-gated bar per change; no new images — VisionBench sets only; measurement goes through VisionBench at `C:\AI\Projects\VisionBench`, not a new harness in this repo; no Chinese-developed models; no heavy tuning of Grounding DINO / PP-OCRv6 (replacement-slated).
+Standing constraints respected: CPU only; ship bar 5% faster or 0.5 GB smaller (or a user decision); equivalence vs accuracy-gated bar per change; no new images — VisionBench sets only; measurement goes through VisionBench at `C:\AI\Projects\VisionBench`, not a new harness in this repo; Chinese-developed models a preference, not a bar, since 2026-12-20 *(review)*; no heavy tuning of Grounding DINO / PP-OCRv6 (replacement-slated).
 
 ## 2. Proposals, ranked
 
@@ -160,27 +285,27 @@ VisionBench; none touches Grounding DINO tuning (it is replacement-slated, so *r
 | --- | --- | --- | --- |
 | LFM2.5-VL ONNX | 8.7 / 7.7 | `caption`, `query_image` (one shared proxy) | default, keep |
 | LFM2.5-VL (HF bf16) | 7.0 / 6.6 | `caption(deep=true)` only | **removal candidate M-N3** |
-| Moondream2 | 5.0 / 4.1 | `--vqa-model moondream` / `--caption-model` fallbacks only | **removal candidate M-N2** |
+| Moondream2 | 5.0 / 4.1 | `measure_framing` by default (subject, busy, critique) *(review)*; `--vqa-model moondream` and LFM fallbacks | keep (M-N2 dropped) |
 | LFM3-VL ONNX | 4.5 / 4.0 | `count_objects` box count | keep (C1) |
 | SAM 3 | 3.8 / 2.4 | `detect_objects` photos, `batch "detect"` | keep |
-| Florence-2 | 2.9 / 2.3 | `caption` fallback option, `count_objects` region-label consensus (`detection.py:614`), `dense_region_caption` region work | **partial removal candidate M-N5** |
+| Florence-2 | 2.9 / 2.3 | flat-image detect and count, `measure_framing` subject box, `dense_region_caption`, `process`, caption fallback; opt-in `consensus` *(review)* | keep (M-N5 dropped) |
 | Aesthetic (CLIP) | 2.0 / 1.9 | `score_aesthetics`, `measure_framing`, `classify_image`, caption's `Image type:` line, defect-probe fallback | keep (five consumers) |
-| Grounding DINO | 2.1 / 0.8 | `count_objects` boxes, `detect_objects` non-photo fallback | **replacement candidate M-N4** |
+| Grounding DINO | 2.1 / 0.8 | `count_objects` photo boxes, `spatial_relations` locating, defect-probe hand/face crops, SAM 3 fallback *(review)* | keep (M-N4 dropped) |
 | EasyOCR | 1.7 / held | `structured_analysis` gibberish check; `ocr` when non-English | **replacement candidate M-N6** |
-| SAM2 | 1.5 / 0.3 | `spatial_relations` masks, `detect_objects(cutouts)` masks | **merge candidate M-N1** |
+| SAM2 | 1.5 / 0.3 | `spatial_relations` masks, `masks=true`, cutouts, `segment` | keep (M-N1 dropped) |
 | DINOv2 | 1.4 / 1.3 | defect probe backbone | keep |
 | DPT-Hybrid | 1.4 / 0.6 | `estimate_depth` | keep (lazy, idle-released) |
 | Table Transformer | 1.2 / (held) | `ocr(tables=true)` | keep (lazy) |
 | ViTMatte | 1.0 / 0.2 | `detect_objects(cutouts=true)` | keep (lazy) |
 | Heron | 0.9 / 0.4 | `ocr(tables="aggressive")` | keep (lazy) |
 | PP-OCRv6 | 0.5 / held | `ocr` default | keep |
-| ImageQuality | 0.2 / held | `check_image_quality` | keep |
+| ImageQuality | 0.2 / held | `score_aesthetics`' `technical_quality` (MUSIQ) *(review)* | keep |
 
 Worst-case if a session touches everything: **~44 GB of peaks**. Realistic shared-server sessions sit far
 lower because of lazy loading and eviction, but the removal candidates below cut the *ceiling* and the
 *install footprint* without touching the default hot path.
 
-### M-N1 — Merge SAM2's consumers into SAM 3 (drop ~1.5 GB peak, one whole model)
+### M-N1 — Merge SAM2's consumers into SAM 3 — **DROPPED in review** (tried and reverted 2026-10-13; SAM2 chosen at the mask gate 2026-12-19)
 
 - **Target.** `spatial_relations` masks and `detect_objects(cutouts)` masks come from SAM2 (`sam2.py`,
   1.5 GB peak) while `detect_objects` on photos already runs SAM 3 (3.8 GB peak, bf16). A session that
@@ -194,7 +319,7 @@ lower because of lazy loading and eviction, but the removal candidates below cut
 - **Risk.** SAM 2 may simply segment better for measurement — that is exactly what the gate decides.
   Licence: both Meta, MIT/Apache, no supply-chain change.
 
-### M-N2 — Retire Moondream2 from the default install (drop 5.0 GB peak / 4.1 resident when chosen, and the wrapper)
+### M-N2 — Retire Moondream2 — **DROPPED in review** (`measure_framing`'s default model; K3 and G6 swaps failed)
 
 - **Target.** Moondream is now a *fallback only*: `--vqa-model moondream` and the old caption path
   (`vqa.py:174,185`). Default `query_image` and `caption` answers come from the LFM ONNX proxy. Lazy
@@ -218,14 +343,14 @@ lower because of lazy loading and eviction, but the removal candidates below cut
 - **Gain.** (b) alone hands back 6.6 GB resident seconds after a deep caption instead of holding it to the idle timer — the biggest single resident win available with no accuracy change at all.
 - **Risk.** (a)/(c) change behaviour; (b) changes nothing observable except faster memory recovery. All three are the user's call.
 
-### M-N4 — Replace Grounding DINO's two consumers (replacement is in scope; tuning is not)
+### M-N4 — Replace Grounding DINO — **DROPPED in review** (four consumers, not two; SAM 3 as a counter is closed)
 
 - **Target.** Grounding DINO (2.1 peak / 0.8 resident) backs `count_objects` boxes and `detect_objects`'s non-photo fallback. It is the only remaining torch-native open-vocab detector, and the standing rule says it is replacement-slated — so the screen is legitimate: can SAM 3 (already loaded, 3.8 peak, shared with detect) provide the boxes for counts, with the LFM3 box counter (already loaded, C1) doing the check it already does?
 - **Technique.** VisionBench accuracy-gated screen on the count sets: `count_objects` with SAM 3 boxes vs Grounding DINO boxes, exact-count rate for 1/2/3 plus crowd ranges, bar fixed before the run (within 1 point of the current exact rates, else drop). The `detect_objects` non-photo fallback keeps Grounding DINO unless the same screen passes there too.
 - **Gain.** −2.1 GB peak / −0.8 GB resident in count-heavy sessions, and the transformers `<5.23` pin's hardest consumer (its `generate_masks_with_special_tokens…` monkeypatch, per `pyproject.toml`) moves one step closer to deletable.
 - **Risk.** SAM 3 grounding by name may be weaker on the flat/count classes — the gate decides. If it fails, Grounding DINO stays and the pin comment stays.
 
-### M-N5 — Florence-2: keep, but shrink its role one consumer at a time
+### M-N5 — Florence-2 role shrink — **DROPPED in review** (consensus is opt-in; the default consumers remain)
 
 - **Target.** Florence-2 (2.9 / 2.3) is still load-bearing: the `--caption-model florence2` option, `count_objects`' region-label consensus (`detection.py:614`), and `dense_region_caption`'s region work. Unlike Moondream it is a *default-path* model in detection, so it cannot be dropped wholesale — but each consumer is individually screenable against models already loaded.
 - **Technique.** In order of confidence: (1) the `--caption-model florence2` option goes behind the same opt-in extra as Moondream (M-N2) — pure packaging, no accuracy question; (2) screen `_region_label_consensus` against CLIP zero-shot (already loaded, five consumers) — Gate V9-style, bar fixed before the run; (3) `dense_region_caption` stays on Florence-2 unless a later screen says otherwise. If (2) passes, Florence-2 leaves the *default* count path entirely.
@@ -239,7 +364,7 @@ lower because of lazy loading and eviction, but the removal candidates below cut
 - **Gain.** −1.7 GB peak whenever `structured_analysis` or non-English `ocr` runs, plus the easyocr dependency (and its opencv pin pressure) out of `pyproject.toml`.
 - **Risk.** Non-English accuracy and the gibberish calibration are the two gates; both drop without regret on a miss. Licence: PaddleOCR/Apache-2.0 — already the `ocr` engine, no supply-chain change.
 
-### M-N7 — Post-call buffer release: shrink resident toward the held figure (no accuracy change)
+### M-N7 — Post-call buffer release — **re-framed in review** as a drift check (resident is already the between-calls figure; see 0.3 step 7)
 
 - **Target.** The gap between peak and resident in `constants.py:597-641` is memory a call allocates and then keeps until eviction: LFM ONNX 1.0 GB, SAM 3 1.4 GB, Florence-2 0.6 GB. M2 already turned LFM3's ORT memory patterns off to stop resident growth (5.4 → 4.5); the same discipline has never been applied to the other ORT models' *call* buffers (IOBinding outputs, decoder KV scratch) or the torch wrappers' cached activations.
 - **Technique.** A `release_call_buffers()` protocol method on the model wrappers, invoked by the memory manager after each call returns (where `record` already runs): drop IOBinding output references, `del` the KV scratch arrays, free per-call activation caches. Measure with `model_memory.py` before/after on 10-call runs; ship only the models where resident measurably drops with byte-identical outputs (the 40-reply equivalence check).
