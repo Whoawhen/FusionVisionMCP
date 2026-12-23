@@ -122,9 +122,16 @@ section 5, `caption`):
 
 ## `spatial_relations`
 
-- **A 5 px contact tolerance for SAM 3 masks**, which stop a few pixels short of a hand. Gate T's guard was
-  written wrongly and waits on a fresh held-object set (round 12b). Source:
-  [archive/sam3_expansion_plan.md](archive/sam3_expansion_plan.md).
+No open ideas. Closed 2026-12-23 by the user:
+
+- **A 5 px contact tolerance**, written for SAM 3 masks, which stop a few pixels short of a hand. `spatial_relations`
+  has used SAM2 masks since the 2026-10-13 revert, and SAM2 does not share the shortfall. On rounds 12 + 12b with
+  Grounding DINO + SAM2 (VisionBench `results/gd_sam2_held_compare.json`, 167 rows, seen data), the 22 pairs
+  labelled contact but measured separate sit a median 54.9 px apart, only 5 within 5 px; 7 of the 30 correctly separate
+  pairs are within 5 px. The tolerance would gain 5 contacts and lose 7 (net -2). SAM2's contact misses are locating
+  errors, and its larger error runs the other way (23 of 53 separate pairs measured touching or overlapping).
+  Sources: [archive/sam3_expansion_plan.md](archive/sam3_expansion_plan.md),
+  [CV_Quality_Improvement_Plan.md](CV_Quality_Improvement_Plan.md) 0.1.
 
 ## `query_image`
 
