@@ -133,6 +133,12 @@ No open ideas. Closed 2026-12-23 by the user:
   errors, and its larger error runs the other way (23 of 53 separate pairs measured touching or overlapping).
   Sources: [archive/sam3_expansion_plan.md](archive/sam3_expansion_plan.md),
   [CV_Quality_Improvement_Plan.md](CV_Quality_Improvement_Plan.md) 0.1.
+- **Keeping more than one box per name** (failed screen 2026-12-23, VisionBench `p5_instance_pick_screen.py`, rules
+  `a173bd5`, result `618c9f5`, round 12 seen data). Shipped picks reproduced October's figures. Moving a name off a box
+  the other name took changed no pair (the two names never shared a box). Preferring the closest near-top pair moved
+  distractor agreement 51 -> 53 of 67 (bar +4) but false touch on separate pairs 23 -> 27 of 53 (limit +1). A retry
+  needs a signal for *which* instance the question means, not proximity.
+  Source: [CV_Quality_Improvement_Plan_2.md](CV_Quality_Improvement_Plan_2.md) 0.3.
 
 ## `query_image`
 
