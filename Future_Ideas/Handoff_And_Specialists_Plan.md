@@ -48,7 +48,7 @@ and move effort from `count_objects` to `ocr`.
 | `count_objects`, photos | ~62.8% (r33 replay, **before P2, stale**) | Sonnet 72.3% | ~−9.5 | Absent look-alikes, narrowed by C3 and P2 |
 | `ocr`, photos | 78.6% (r22 confirm) | Sonnet 85.7% | **−7.1** | Small text (brands, keys, signs). Zoom, region and medium-model arms failed |
 | `ocr`, heavy blur | 62.2% | Sonnet 84.4%, Opus 96.2% (**different subsets**) | **−22 to −34** | Restormer and 12 classical arms all ≈ +0 |
-| `caption` | 73.2% | label ceiling 77.1% (**L**) | ≈ −4 | Near par; A4 never run |
+| `caption` | 73.2% | label ceiling 77.1% (**L**) | ≈ −4 | Near par; A4 and escalate-to-`deep` closed 2026-12-23 (section 5) |
 | Defect probe | 44.8% / 84.1% (r10) | mixed | par, mixed | Specificity; more labels made it worse |
 | **Missing:** tables, charts→data, UI elements, image diff, depth, handwriting | none | frontier does all of these | very large | Candidates barred (RapidOCR table, Depth Anything), AGPL (OmniParser), or a failed screen (pixel diff) |
 
@@ -265,9 +265,26 @@ would move the chart row by about +10 at most. So segment-and-count (item 2) goe
 - No more restorers (closed after Restormer).
 
 ### `caption` (≈ −4, low priority)
-- Run A4, the second pass on `deep` checked by SAM 3. It is the last caption idea never run, and it follows the pattern
-  that worked (an independent check). Then leave the caption alone.
+- ~~Run A4, the second pass on `deep` checked by SAM 3.~~ **Closed by the user 2026-12-23 without a run**, on the
+  offline ceiling below: a few points at most, and `deep` already fills A4's 35 s time bar. The caption is left alone.
 - Re-derive "escalate to `deep`" from cached captions, offline, before any run.
+  **Done 2026-12-23: no escalation class found; closed as measured.** Offline, no model calls: shipped default (CLIP
+  type line + ONNX prose + text line) vs shipped `deep` (same lines + bf16 4-tile prose), scored with
+  `caption_default_lfm.recall_block`'s keyword recall, on round 21 (194; default `caption_round2_rows.jsonl`, deep
+  `scratch/wave1_cap4/deep_r21.jsonl`) and confirm 280 (default `lfm_onnx_confirm.jsonl`, deep
+  `caption_track4_confirm_lfm3_t4.jsonl`). Both seen sets. `deep` gains +4.3 (CI +1.7 to +6.9) / +2.6 (+0.8 to +4.4)
+  raw and loses -4.7 / -2.5 at equal length (145 vs 90 words; 36.5 vs 11.4 s). Three rules picked on round 21 from
+  runtime signals (CLIP "photograph" +13.3, n 12; CLIP "street sign" +14.8, n 9; OCR 11-60 words +7.5, n 48) were
+  fixed before confirm was scored and none held there (+4.5 n 6 CI -12.5 to +26.1; 0.0 n 3; **-0.3** n 88). `deep`'s
+  gain is small, everywhere, and comes from length; there is no class to route to it.
+- **A4 ceiling, offline (2026-12-23).** Of the key facts shipped `deep` misses (215 / 749 on round 21, 246 / 1,014 on
+  confirm), 12% / 9% name a COCO category (3.5 / 2.2 points of all facts; the COCO matcher over-counts, e.g. "voting
+  table"), ~1% are text, and the rest are scene, identity and attribute facts (Firefox, "antique map", "Polish
+  localization") a box cannot check, plus some boxable non-COCO objects (a fur muff, wildflowers, a gun; about 10 of 24
+  sampled misses on one read, not a measurement). So the ceiling is a few points; what A4 would actually recover
+  depends on whether a second ask names what the first missed, which only a run can show. `deep` already takes
+  34.7-36.5 s median against A4's 35 s bar, so any second pass fails it; the user closed A4 on that.
+  Scripts: scratchpad `escalate_explore.py`, `a4_ceiling.py` (not committed).
 
 ### `measure_framing`
 - Moondream2 stays (seeded since 2026-12-16, so its answers repeat) until X3 intake produces a candidate.

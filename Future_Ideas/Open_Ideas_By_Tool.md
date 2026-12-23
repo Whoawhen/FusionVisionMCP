@@ -7,7 +7,8 @@ at the top of `Future_Ideas/`; when that plan is done it moves to `archive/` and
 No improvement plan is live (2026-12-07). The last one, [Lagging_Tools_Improvement_Plan.md](archive/Lagging_Tools_Improvement_Plan.md),
 and its child plans are archived; its status table says what shipped, failed or closed. The lines below are what is
 still open. Since 2026-12-16 [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) is proposed and picks up
-several of them (flat counts and charts, `ocr` blur, caption A4, tables, image diff, masks); nothing in it has run yet.
+several of them (flat counts and charts, `ocr` blur, caption A4, tables, image diff, masks); caption A4 was closed
+there 2026-12-23.
 
 Standing rules that shape every line below: Chinese-developed models are a preference against, not a bar, since
 2026-12-20 (the ship gates that followed shipped nothing: [Chinese_Models_Gate_Plan.md](Chinese_Models_Gate_Plan.md)); no heavy tuning on
@@ -17,11 +18,14 @@ file, "What good means").
 
 ## `caption`
 
-- **A4, a checked second pass on `deep`** (never run): ask what the description left out and keep each addition only
-  if SAM 3 boxes it. Bar: key facts gain CI > 0 over a length control, CHAIR no worse, within `deep`'s 35 s. Source:
-  [archive/Caption_Improvement_Plan_2.md](archive/Caption_Improvement_Plan_2.md), Plan A.
-- **Escalate some images to `deep`** (old step 2A). Worth about +2 points when the default was Florence-2 and `deep`
-  Moondream2; both slots are LFM2.5-VL now (LFM3 failed for both, 2026-12-02), so the premise would have to be re-derived from cached captions before anything runs. Source: [archive/Caption_Improvement_Plan.md](archive/Caption_Improvement_Plan.md) 0.3 and 0.12.
+No open caption ideas. Closed 2026-12-23 (details in [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md)
+section 5, `caption`):
+
+- **A4, a checked second pass on `deep`**: closed by the user without a run. Offline, 9-12% of the key facts `deep`
+  misses name a COCO object, so the ceiling is a few points, and `deep` alone already fills A4's 35 s bar.
+- **Escalate some images to `deep`**: closed as measured. `deep`'s gain (+2.6 to +4.3 raw, negative at equal length)
+  is spread thinly; three runtime-signal rules picked on round 21 did not hold on the confirm 280 (OCR 11-60 words
+  +7.5 -> -0.3).
 
 ## `ocr`
 
