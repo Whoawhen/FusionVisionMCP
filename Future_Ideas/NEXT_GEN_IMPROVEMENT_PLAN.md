@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; queued for an overnight run.** Section 0 is the review and
+Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; R4, M-N6, R3 Stage 0 and R5 Stage 0 queued for the 2026-12-22 overnight batch.** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -199,6 +199,17 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
       for v6-covered languages can stay on PP-OCRv6. That is small (33 images) but uses no new images.
     - Separate question: re-calibrating `structured_analysis`' gibberish check (0.20, EasyOCR's scores) to PP-OCRv6,
       which is EasyOCR's last default consumer.
+
+- **Overnight batch 2026-12-22** (VisionBench `benchmarks/overnight_20261222.sh`, `193e782`; one job after another, each
+  with its own log, a failure does not stop the next):
+  1. M-N6 screen, `ocr_mn6_multilingual.py` (rules `e786e66`): PP-OCRv6 vs EasyOCR on 49 non-English images, GO / CLOSE
+     within 2 points (the user's call) / FAIL.
+  2. R3 Stage 0, `speed_r3_genai.py stage0` (rules `2402d59`): GenAI int8 (our sampler, its own) and int4 vs shipped;
+     PASS at paired median <= x0.85 and peak not higher. Speed and memory only; accuracy rules come to the user first.
+  3. R5 Stage 0, `speed_r5_decode_stage0.py` (rules `193e782`): `get_images` + RGB convert, B0's 20 images and the 31
+     round-42 PDFs; DROP R5 if the B0 median repeat decode is under 0.1 s or under 2% of the fastest tool's B0 warm
+     median (classify_image 0.29 s). A 2-image smoke run read 0.012 s, so a drop is likely.
+  4. R4, `speed_r4_vision_encoder.py all` (rules `4e8e372`), about 9 h.
 
 ### 0.5 Step 2 (R4) rules: APPROVED 2026-12-22 (with the user's override clause), committed as VisionBench `speed_r4_vision_encoder.py` `4e8e372`
 
