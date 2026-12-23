@@ -92,11 +92,12 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
    - Bar fixed before the run: at most 0.5 points down on each accuracy measure (decision 4), resident at least
      0.5 GB lower, and the confident share still right at round 34's Wilson lower bound (91.4%) or better. Speed is
      reported, not gated: the encode runs once per image, about 1.35 s of an 11 s caption.
-3. **R6 decision: trim the tool descriptions?** *(The user's call; Sonnet 5.5 with a handoff for the edit.)* The 22.6k
-   tokens are measured. A trim keeps each description's opening (what the tool can and cannot assert, with a figure)
-   and moves dated history and worked examples into the README. Caller behaviour after a trim is unmeasured, and the
-   descriptions are load-bearing by design. If the user goes ahead, `count_objects` comes first, and `manifest.json` and
-   the README tiers stay in step.
+3. **R6: trim DROPPED by the user 2026-12-22 (usability over marginal speed); history cleanup only.** The reliability
+   statements are what make the descriptions long, and they change what a caller does with an answer. Claude Code also
+   defers MCP tool schemas (a session pays only for the tools it fetches), so the 22.6k is not a per-session cost
+   there; Cline may load them all. Done instead: 7 changelog phrases ("since <date>", "before <date> it was ...")
+   removed from `count_objects`, `ocr` and `query_image` parameter and tool descriptions; every measured figure and the
+   date or round it was measured on kept.
 4. **R3 desk check.** *(Opus 5.5, this session, about 30 min, no compute.)* Read onnxruntime-genai's
    `src/python/py/models/builder.py` architecture list and its multimodal processor list at the latest release. If
    LFM2 or LFM2-VL is missing, **close R3**: a hand port of the decode loop is not day-scale. If both are present, run
@@ -109,8 +110,10 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
    hand out copies of cached images (tools crop and convert, and `Image.info` carries PDF page numbers), and add a
    `relieve_pressure` hook for the cache.
 7. **Memory track leftovers.**
-   - **M-N3 (b)**, a short idle timeout on `deep_captioner` only *(the user's call)*: this hands 6.6 GB back sooner,
-     at the cost of an 11.6 s reload on the next `deep` call.
+   - **M-N3 (b): DROPPED by the user 2026-12-22.** A short idle timeout on `deep_captioner` would hand 6.6 GB back
+     about 8 minutes sooner (the shared server runs `standard`, 10 min), at an 11.6 s reload per `deep` call more than
+     the timeout apart. The memory watcher already releases idle models when memory is short (idle 2 min+ under 25%
+     free RAM, 30 s+ under 4 GB, and on paging bursts), so the timer would act only when memory is plentiful.
    - **M-N6 desk check** *(Opus, 15 min)*: does rapidocr ship PP-OCRv6 recognisers for the non-English languages, and
      does VisionBench already have a non-English OCR set? With no set, stop: the no-new-images rule applies.
    - **M-N7 as a drift check** *(Opus, 30 min, existing data only)*: in B1's `speed_b1_loads.csv` and
@@ -416,7 +419,7 @@ class ImageLRU:
         self._d[key] = arr; self._size += arr.nbytes
 ```
 
-### R6 — MCP schema token audit: measure first, trim only with the user's word
+### R6 — MCP schema token audit: measure first, trim only with the user's word — trim DROPPED 2026-12-22, history cleanup done (see 0.3)
 
 - **Target bottleneck.** Twelve tool docstrings are assertion-first by design (Tool_Assertions; the record says descriptions drive caller accuracy), but nobody has ever measured what `tools/list` costs a client's context window. `tools/*.py` is ~128 KB of source, docstrings included.
 - **Technique.** A VisionBench-side script: start the server over stdio, call `tools/list`, serialise the JSON, count tokens (chars/4 as the floor, `tiktoken` if added) per tool and per parameter. Report the table. Only then, if material (>5 k tokens), propose moving the longest *worked examples* out of descriptions into a resource — the reliability statements stay. That is the user's call; the descriptions are load-bearing.
@@ -503,7 +506,7 @@ lower because of lazy loading and eviction, but the removal candidates below cut
   user's decision to make, and stage 1 keeps them working.
 
 
-### M-N3 — `caption(deep=true)`: second copy of the same weights, one user decision
+### M-N3 — `caption(deep=true)`: second copy of the same weights, one user decision — DROPPED 2026-12-22 (see 0.3)
 
 - **Target.** `deep_captioner` is LFM2.5-VL-3B **as a HF bf16 checkpoint** (7.0 GB peak, 6.6 resident) while `captioner`/`answerer` already hold the same model as ONNX (8.7 peak, 7.7 resident). A `deep` call in a default session holds *two copies* of LFM2.5-VL: ~14.3 GB combined peak. Q1 already tried `deep` on the current ONNX export and lost 2.5-3.8 key-facts points in every variant — so sharing the ONNX model is closed on accuracy, and that is respected.
 - **Technique (options, not a decision):** (a) default `deep` to *off*, documented as a heavy option that loads its own copy; (b) auto-release the HF copy immediately after the deep caption (idle timeout of minutes, not never) so it never lingers with a later LFM ONNX reload; (c) drop `deep` entirely if usage shows nobody calls it. The MemoryManager already supports (b) — one default-value change in `app_lifespan` for the `deep_captioner` proxy only.
