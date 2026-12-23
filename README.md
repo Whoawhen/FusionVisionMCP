@@ -216,8 +216,8 @@ to measure contact.
 |---|---|
 | **LFM2.5-VL-3B** (Liquid AI) | `caption`, `query_image`, the second reading in `ocr`, count checks |
 | **LFM3-VL-2B** (Liquid AI) | Re-counting `count_objects` results from its own boxes |
-| **PP-OCRv6** (via RapidOCR) | `ocr`, and the `Visible text` line in `caption` |
-| **EasyOCR** | Non-English `ocr`, and the AI-image gibberish check |
+| **PP-OCRv6** (via RapidOCR) | `ocr` (English and the other languages it covers), and the `Visible text` line in `caption` |
+| **EasyOCR** | `ocr` in languages PP-OCRv6 lacks (Korean, Cyrillic, Greek, ...), and the AI-image gibberish check |
 | **SAM 3** (Meta) | `detect_objects`, crowd ranges and presence checks |
 | **Grounding DINO** (IDEA-Research) | `count_objects` on photos, `spatial_relations` |
 | **SAM2** (Meta) | Masks for `spatial_relations`, `segment`, and every `masks=true` |

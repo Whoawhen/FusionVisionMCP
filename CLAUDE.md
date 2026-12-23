@@ -147,8 +147,18 @@ passed (same prompts, same decisions on cached replies).
   `step3_ot_gate.py`; parity on all 625 cached replies (`tests/ot0_replay.json` keeps 30). Since Wave 0A (2026-12-02)
   `lfm_extra_lines` also drops a later line with the same words as one it already kept (28 lines on 15 of the 625
   pages, no score changed: VisionBench `wave0a_lfm_extra_dedup_replay.py`). Changing the merge means a fresh round.
+- **Other `--ocr-languages` PP-OCRv6 covers read with it** (NEXT_GEN M-N6, shipped 2026-12-23 on the user's decision):
+  its recognizer is one multilingual model, and a language set inside `constants.PPOCR_V6_LANGUAGES` (EasyOCR's codes
+  for rapidocr 3.9.2's `PP_OCRV6_LANGS`; `tests/test_ppocr_engine.py` checks it against both libraries) gets
+  `PPOCREngine(english_pipeline=False)`: the same reading, with `sharpened_pass` False, so no sharpened or LFM second
+  reading, no `query_image` CJK-noise filter and no tables (all measured on English only). Gate VisionBench
+  `ocr_mn6_multilingual.py` (rules `e786e66`, result `8f2e0dc`): 83.7% of 1,573 lines vs EasyOCR's 61.2% on 44 images
+  (+22.5, CI +16.4 to +29.4; fr, de, pt, es, it, ja, nl, id, cs, pl; no Chinese in the set). Ship parity
+  `ocr_mn6_ship_parity.py` (rules `63e4363`, result `fa84d4e`): the shipped `ocr_pages` path 83.7%, routed right on all 44. Turning a second
+  pass on off English needs its own round.
 - **EasyOCR stays installed.** `query_image(structured_analysis=true)`'s 0.20 gibberish threshold is calibrated to
-  EasyOCR's scores, and non-English `--ocr-languages` route `ocr` to EasyOCR (no second passes there). easyocr
+  EasyOCR's scores, and a language PP-OCRv6 lacks (Korean, Cyrillic, Greek, Arabic, Devanagari, ...; EasyOCR read
+  56.3% vs PP-OCRv6's 37.3% there) routes `ocr` to EasyOCR (no second passes there). easyocr
   needs `opencv-python-headless` and rapidocr `opencv-python`, so `[tool.uv] override-dependencies` drops
   `opencv-python`; keep that override.
 - **Columns are split by geometry, not by prompting** (`layout.reading_blocks`, pure numpy/PIL). The page is cut

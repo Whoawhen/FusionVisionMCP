@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; overnight batch 2026-12-22 run: R4 q8 FAILED, R3 Stage 0 STOP, R5 DROPPED, M-N6 GO (routing is the user's decision).** Section 0 is the review and
+Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; overnight batch 2026-12-22 run: R4 q8 FAILED, R3 Stage 0 STOP, R5 DROPPED, M-N6 GO and shipped 2026-12-23; R3 int4 memory screen rules drafted (0.6).** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -246,6 +246,14 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
     margin (91 vs 81 invented objects on 300 images; the rules set no CI there). q4 not run (needs q8 PASS or CLOSE).
     q8 would also have cost ~0.6 s per caption. fp32 stays.
 
+- **M-N6 shipped 2026-12-23 on the user's decision.** A server whose `--ocr-languages` all fall in
+  `constants.PPOCR_V6_LANGUAGES` (43 EasyOCR codes) reads `ocr` with `PPOCREngine(english_pipeline=False)`: PP-OCRv6's
+  reading without the English-only passes (sharpened, LFM, CJK filter, tables). Ship parity VisionBench
+  `ocr_mn6_ship_parity.py` (rules `63e4363`, result `fa84d4e`): shipped path 83.7% strict, the gate's own figure (6 images
+  differ by a line from the column split, netting 0), all 44 routed right. Open follow-up: the gibberish check's
+  EasyOCR threshold (not part of M-N6).
+- **R3 int4 as a memory option: the user asked to pursue it (2026-12-23).** Rules in 0.6, for the user's review.
+
 ### 0.5 Step 2 (R4) rules: APPROVED 2026-12-22 (with the user's override clause), committed as VisionBench `speed_r4_vision_encoder.py` `4e8e372`
 
 Script: VisionBench `speed_r4_vision_encoder.py`. These rules are copied into its docstring and committed before any
@@ -311,6 +319,44 @@ an overnight run started only when the user is away.
 - q4 0.93842, which may well fail on accuracy.
 
 **Dropped:** M-N1, M-N2, M-N4, M-N5 (reasons in 0.2). Section 3's single harness is replaced by the per-step scripts.
+
+### 0.6 R3 int4 as a low-memory option: DRAFT rules for the user's review (2026-12-23), nothing run
+
+**Why.** R3 Stage 0 (`8f2e0dc`) found GenAI no faster, but its int4 decoder cut LFM2.5-VL's peak from 8.74 to 5.52 GB
+(-3.2 GB) at x0.874 the time, and the user's machine is sometimes short of memory with a lot running. int4 changed 35 of
+40 replies, so accuracy decides. **Ship shape if it passes:** an opt-in `--caption-runtime genai-int4` (the default
+stays the shipped q8 export), since `caption`'s key-facts figure, `query_image`'s accuracy and the confidence
+calibrator were all measured on the shipped runtime.
+
+**Arms.**
+- `int4`: the R3 int4 build (decoder int4, vision and embeddings fp32, from the checkpoint `deep` pins, `35a118d`),
+  each token chosen by the shipped `pick_token` on GenAI's logits (R3's `int4_ours`), behind a VisionBench adapter
+  with the shipped captioner's methods (`caption`, `answer`, `answer_with_probs`), so the shipped `caption` and
+  `vqa_answers` code runs on it unchanged (prompts, OCR context, routing, seeds, token budgets).
+- `int8`: the same on the R3 int8 build (peak 6.91 GB, -1.8 GB, 27/40 replies equal), **run only if `int4` fails**.
+- Baseline: R4's `fp32` rows (`speed_r4_fp32_captions.jsonl`, `speed_r4_fp32_vqa.jsonl`, 2026-12-23), which are the
+  shipped runtime on these exact items (R4's fp32 arm is the shipped vision encoder). Reused, not re-run; a 20-item
+  re-run of shipped first checks they still reproduce (all 20 byte-identical, or the baseline is re-run in full).
+
+**Stage A, memory and speed (one child process per arm, B0's 20 images, caption + first question each):** peak x1.1
+(the table's rule) and resident after 40 calls. **Continue** only if peak is at least 1.5 GB and resident at least 1.0
+GB below shipped's (8.74 / 7.63 GB). Paired median seconds reported; **stop** if slower than x1.15 shipped.
+
+**Stage B, accuracy (R4's sets and scorers, verbatim):**
+1. Caption key facts on the 280-image confirm set (`caption_default_lfm`), raw and at equal length: arm - shipped
+   >= -0.5 points.
+2. CHAIR-i and CHAIR-s on the 300 `coco_chair2` images: arm - shipped <= +0.5 points.
+3. `query_image` accuracy on round 34's 916 questions: arm - shipped >= -0.5 points.
+4. `answer_confidence` (the shipped calibrator, unchanged, on the arm's token probabilities): the confident share
+   right >= 95% with Wilson lower bound >= 90%.
+- **PASS:** all four. **CLOSE:** none missed by more than R4's margins (bars 1 and 3 >= -1.0, bar 2 <= +1.0, bar 4
+  >= 94% / Wilson >= 89%); **CLOSE goes to the user** (the R4 override clause). **FAIL:** otherwise.
+- Paired bootstrap CIs (5,000, seed 1) for bars 1 and 3, and **this time for bar 2 as well** (R4's CHAIR miss had none).
+
+**Cost.** Adapter + script: about half a day (Opus 5.5, this session). Stage A ~15 min; stage B ~3.5 h per arm, so an
+overnight run (int8 only if int4 fails, ~7 h then). A pass then needs the shipping work (a `GenAiCaptioner` beside
+`LfmOnnxCaptioner`, the flag, `MODEL_MEMORY_GB` entries, `onnxruntime-genai` as an optional extra, its own parity on
+40 replies) and, as a new dependency, the user's word on adding it.
 
 Sources for the R3 check: [onnxruntime-genai model builder](https://www.mintlify.com/microsoft/onnxruntime-genai/guides/model-builder),
 [Liquid AI ONNX docs](https://docs.liquid.ai/docs/inference/onnx).

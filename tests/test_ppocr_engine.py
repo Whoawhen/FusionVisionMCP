@@ -39,9 +39,23 @@ def anyio_backend() -> str:
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize(("languages", "shared"), [(("en",), False), (("en", "de"), True)])
-async def test_non_english_ocr_falls_back_to_easyocr(languages: tuple[str, ...], shared: bool) -> None:
-    """The PP-OCRv6 recognizer is English-only; other languages keep EasyOCR for `ocr`."""
+@pytest.mark.parametrize(
+    ("languages", "on_easyocr", "english_pipeline"),
+    [
+        (("en",), False, True),
+        (("en", "en"), False, True),
+        (("en", "de"), False, False),
+        (("ja",), False, False),
+        (("ch_sim", "en"), False, False),
+        (("en", "ko"), True, None),
+        (("ru",), True, None),
+    ],
+)
+async def test_ocr_reads_with_ppocr_in_every_language_it_covers(
+    languages: tuple[str, ...], on_easyocr: bool, english_pipeline: bool | None
+) -> None:
+    """NEXT_GEN M-N6: PP-OCRv6's multilingual recognizer reads the languages it covers (83.7% vs EasyOCR's 61.2%);
+    a set with any other language keeps EasyOCR. Off English the English-only second passes stay off."""
     async with app_lifespan(
         None,  # type: ignore[arg-type]
         model_id="unused",
@@ -49,7 +63,24 @@ async def test_non_english_ocr_falls_back_to_easyocr(languages: tuple[str, ...],
         moondream_revision="unused",
         ocr_languages=languages,
     ) as app:
-        assert (app.ocr_engine is app.ocr_specialist) is shared
+        assert (app.ocr_engine is app.ocr_specialist) is on_easyocr
+        if english_pipeline is not None:
+            assert app.ocr_engine.sharpened_pass is english_pipeline  # type: ignore[attr-defined]
+
+
+def test_ppocr_languages_match_both_libraries() -> None:
+    """`PPOCR_V6_LANGUAGES` is EasyOCR's codes whose rapidocr name is in `PP_OCRV6_LANGS`."""
+    model_resolver = pytest.importorskip("rapidocr.utils.model_resolver")
+    easyocr_config = pytest.importorskip("easyocr.config")
+    from fusion_vision_mcp.constants import PPOCR_V6_LANGUAGES
+
+    spelled = {"ch_sim": "ch", "ch_tra": "chinese_cht", "ja": "japan"}
+    expected = {
+        code
+        for code in easyocr_config.all_lang_list
+        if spelled.get(code, model_resolver.COMMON_LANG_ALIASES.get(code, code)) in model_resolver.PP_OCRV6_LANGS
+    }
+    assert expected == PPOCR_V6_LANGUAGES
 
 
 def test_detector_uses_the_photo_tuned_box_threshold() -> None:

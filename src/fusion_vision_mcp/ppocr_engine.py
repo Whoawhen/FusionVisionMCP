@@ -1,4 +1,4 @@
-"""English OCR with PaddleOCR's PP-OCRv6 models, run through RapidOCR on ONNX Runtime.
+"""OCR with PaddleOCR's PP-OCRv6 models, run through RapidOCR on ONNX Runtime.
 
 Backs the `ocr` tool and caption text verification. On 200 TextVQA scene photos it found
 the answer's text on 58.6% of text questions against EasyOCR's 40.3%, and read a synthetic
@@ -22,11 +22,16 @@ from fusion_vision_mcp.constants import OCR_DET_BOX_THRESHOLD, OCR_MIN_CONFIDENC
 
 
 class PPOCREngine:
-    #: `analysis.ocr_pages` adds the sharpened second reading (OCR_SHARPEN_RADIUS) for this engine.
-    sharpened_pass = True
+    """`english_pipeline=False` is the engine for a server started with other `--ocr-languages` that PP-OCRv6 covers
+    (`constants.PPOCR_V6_LANGUAGES`). The reading is the same model's (its recognizer is multilingual), but the
+    passes measured on English only stay off, as they were on EasyOCR: no sharpened or LFM second reading, no
+    `query_image` CJK-noise filter, no tables. NEXT_GEN M-N6 measured this engine's own reading."""
 
-    def __init__(self, min_confidence: float = OCR_MIN_CONFIDENCE) -> None:
+    def __init__(self, min_confidence: float = OCR_MIN_CONFIDENCE, english_pipeline: bool = True) -> None:
         self.min_confidence = min_confidence
+        #: `analysis.ocr_pages` adds the sharpened (OCR_SHARPEN_RADIUS) and LFM second readings for an engine with this
+        #: set, `query_image` cleans CJK noise from its reading, and `tables` reads with it.
+        self.sharpened_pass = english_pipeline
         self._engine: Any = None
 
     def release(self) -> None:

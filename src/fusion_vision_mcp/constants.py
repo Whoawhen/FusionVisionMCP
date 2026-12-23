@@ -477,6 +477,21 @@ BUSY_BACKGROUND_QUESTION: Final[str] = (
 #: what is returned. VisionBench `benchmarks/ppocr_det_sweep.py`, 2026-10-03.
 OCR_DET_BOX_THRESHOLD: Final[float] = 0.4
 
+#: EasyOCR language codes (`--ocr-languages`) that PP-OCRv6's one multilingual recognizer covers: rapidocr 3.9.2's
+#: `PP_OCRV6_LANGS` reached through its `COMMON_LANG_ALIASES`, with EasyOCR's `ch_sim`/`ch_tra`/`ja` spelled as
+#: rapidocr's `ch`/`chinese_cht`/`japan` (`tests/test_ppocr_engine.py` checks it against both libraries). A server whose
+#: languages all fall here reads with PP-OCRv6, not EasyOCR: NEXT_GEN M-N6 (VisionBench `ocr_mn6_multilingual.py`,
+#: rules `e786e66`, result `8f2e0dc`) found 83.7% of truth lines vs EasyOCR's 61.2% on 44 images (+22.5, CI +16.4 to
+#: +29.4; fr, de, pt, es, it, ja, nl, id, eu, cs, pl measured; Chinese not in the set). Korean, Cyrillic, Greek and the
+#: rest stay on EasyOCR (EasyOCR 56.3% vs 37.3% there).
+PPOCR_V6_LANGUAGES: Final[frozenset[str]] = frozenset(
+    {
+        "af", "az", "bs", "ch_sim", "ch_tra", "cs", "cy", "da", "de", "en", "es", "et", "fr", "ga", "hr", "hu", "id",
+        "is", "it", "ja", "ku", "la", "lt", "lv", "mi", "ms", "mt", "nl", "no", "oc", "pl", "pt", "ro", "rs_latin",
+        "sk", "sl", "sq", "sv", "sw", "tl", "tr", "uz", "vi",
+    }
+)  # fmt: skip
+
 #: `ocr(tables=true)` (`tables.py`, tables round 44 arm C, shipped 2026-12-17 on the user's decision): img2table 2.0.0's
 #: ruled tables kept only where Table Transformer finds one of the same rows x columns at box IoU >= `TABLE_AGREE_IOU`.
 #: The checkpoints, sizes, normalisation and 0.5 floor are VisionBench `tatr_stage0.py`'s (MIT, Microsoft). Round 44
@@ -521,8 +536,8 @@ TABLES_UNAVAILABLE_NOTE: Final[str] = (
     "Table reading is unavailable: img2table or Table Transformer could not load (install the `ocr-specialist` extra)."
 )
 TABLES_ENGINE_NOTE: Final[str] = (
-    "Table reading was measured with the PP-OCRv6 English engine only; this server reads with another, so no tables are "
-    "returned."
+    "Table reading was measured on PP-OCRv6's English reading only; this server reads other languages "
+    "(`--ocr-languages`), so no tables are returned."
 )
 
 #: SAM2 decodes masks on a fixed grid regardless of input size. Masks are upscaled

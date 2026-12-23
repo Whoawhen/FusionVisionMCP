@@ -30,6 +30,7 @@ from fusion_vision_mcp.constants import (
     DEFAULT_MOONDREAM_REVISION,
     DEFAULT_SAM2_MODEL,
     MEMORY_RESERVE_GB,
+    PPOCR_V6_LANGUAGES,
     VQA_MODELS,
 )
 from fusion_vision_mcp.idle import IdleProxy, IdleReleased
@@ -197,10 +198,12 @@ async def app_lifespan(
 
         return EasyOCREngine(device, list(ocr_languages))
 
+    english_ocr = set(ocr_languages) == {"en"}
+
     def _make_ppocr() -> "PPOCREngine":
         from fusion_vision_mcp.ppocr_engine import PPOCREngine
 
-        return PPOCREngine()
+        return PPOCREngine(english_pipeline=english_ocr)
 
     def _make_image_quality() -> "ImageQuality":
         from fusion_vision_mcp.image_quality import ImageQuality
@@ -239,17 +242,16 @@ async def app_lifespan(
         InstanceDetector,
         _lazy(_make_grounding_dino, "Grounding DINO"),
     )
-    # Both OCR engines are lazy too. EasyOCR now loads only for structured_analysis's
-    # gibberish check -- or for everything, when non-English languages are requested. That
-    # routing predates a check of the recognizer: rapidocr 3.9's PP-OCRv6 recognizer is one
-    # multilingual model (52 languages, `multi_PP-OCRv6_rec_*`) that `LangRec.EN` routes to, so
-    # routing to EasyOCR is only needed for scripts it lacks (Korean, Arabic, Cyrillic, Greek,
-    # Devanagari, ...). Whether it can take the others is NEXT_GEN M-N6's screen.
+    # Both OCR engines are lazy too. EasyOCR loads for structured_analysis's gibberish check, and
+    # for `ocr` only when a requested language is one PP-OCRv6 lacks (Korean, Arabic, Cyrillic,
+    # Greek, Devanagari, ...). PP-OCRv6's recognizer is one multilingual model, and on the
+    # languages it covers it read 83.7% of lines to EasyOCR's 61.2% (NEXT_GEN M-N6). Off English,
+    # it runs without the English-only second passes (`PPOCREngine(english_pipeline=False)`).
     ocr_specialist = cast(
         SpecialistOCR,
         _lazy(_make_easyocr, "EasyOCR"),
     )
-    if tuple(ocr_languages) == ("en",):
+    if set(ocr_languages) <= PPOCR_V6_LANGUAGES:
         ocr_engine = cast(SpecialistOCR, _lazy(_make_ppocr, "PP-OCRv6"))
     else:
         ocr_engine = ocr_specialist

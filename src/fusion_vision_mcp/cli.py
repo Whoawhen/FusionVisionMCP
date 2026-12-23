@@ -122,10 +122,11 @@ def resolve_memory_mode(memory_mode: str) -> float:
     multiple=True,
     default=("en",),
     show_default=True,
-    help="OCR languages, repeatable (e.g. --ocr-languages en --ocr-languages de). The default, en, "
-    "uses PP-OCRv6, a multilingual recognizer that also reads most Latin-script languages, Chinese "
-    "and Japanese (measured only on English). Any other set switches `ocr` to EasyOCR, which loads "
-    "one recognition model per language.",
+    help="OCR languages, repeatable (e.g. --ocr-languages de --ocr-languages en), EasyOCR's codes. "
+    "Languages PP-OCRv6 covers (most Latin-script languages, ch_sim, ch_tra, ja) read with it: on "
+    "non-English pages it found 83.7% of lines to EasyOCR's 61.2%, though the sharpened and LFM "
+    "second readings and tables stay English-only. A set with any other language (ko, ru, el, ar, "
+    "hi, ...) switches `ocr` to EasyOCR, which loads one recognition model per language.",
 )
 @click.option(
     "--memory-mode",

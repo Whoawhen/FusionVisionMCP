@@ -102,8 +102,10 @@ def register(mcp: MCPServer) -> None:
         forms closely (prices, quantities and punctuation included) and handles
         scene text in photos -- on 200 TextVQA photos, the answer's text appeared
         in its output for 58.5% of images. Small, angled or distant text in a busy
-        photo is still the weak spot. A page sent sideways is read turned upright. Servers started with non-English
-        `--ocr-languages` use EasyOCR here instead.
+        photo is still the weak spot. A page sent sideways is read turned upright. Servers started with other
+        `--ocr-languages` PP-OCRv6 covers (most Latin-script languages, Chinese, Japanese) read with it, without
+        the second readings below (83.7% of lines vs EasyOCR's 61.2% on 44 non-English pages); any other language
+        (Korean, Cyrillic, Greek, ...) switches to EasyOCR.
 
         Every page is also read a second time sharpened, and lines only that reading finds are appended after the
         rest (top to bottom), which recovers some text from blurred photos: on 89 really blurred images key phrases
