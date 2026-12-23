@@ -1,6 +1,7 @@
 # CV-quality improvement plan (2026-12-22)
 
-Status: **proposed, nothing run.** A separate plan from [NEXT_GEN_IMPROVEMENT_PLAN.md](NEXT_GEN_IMPROVEMENT_PLAN.md)
+Status: **reviewed 2026-12-23 — Section 0 supersedes the sections below where they disagree.** Two zero-cost
+offline checks ran in that review (cached data, no model calls); nothing else has run. A separate plan from [NEXT_GEN_IMPROVEMENT_PLAN.md](NEXT_GEN_IMPROVEMENT_PLAN.md)
 (speed/memory, same date). That plan makes the server fast and light; this one makes what it *sees* better — under the
 same hard limits: **CPU-only, no model larger than what ships today, every proposal carrying its own latency and memory
 budget fixed before its run.** A quality win that doubles a tool's median time is a fail here, not a win.
@@ -11,6 +12,159 @@ probabilities is allowed); no fine-tunes or LoRAs until the suite is "good"; no 
 preference against, not a bar; no heavy tuning of Grounding DINO or PP-OCRv6 while they wait for replacement;
 `pytest tests -q` and replay fixtures after every change; a changed figure updates the tool description, `manifest.json`
 and the README tiers.
+
+## 0. Review (2026-12-23, Opus 5.5) — supersedes below
+
+Verdict: of the five proposals, **one survives as a run (Q1(b) mining), two are rules or notes (Q4, Q5), and three are
+already answered**: Q3 repeats a screen that failed, and Q1(a) and Q2 fail on data already cached.
+
+### 0.1 Offline checks run in this review (zero model calls, DuckDB over cached results)
+
+- **Q1(a) contested flag, on C4's 229 absent / 230 present items** (VisionBench `results/absent_c4_rows.jsonl`, which
+  holds the shipped `detect_objects` and `count_objects` replies per item; the count's Grounding DINO boxes are at 0.425,
+  after the envelope and nested filters, pre-C1). Photo path only:
+  - absent, SAM 3 boxed something: 44 items; top box has a Grounding DINO box at IoU >= 0.5 on **10** (34 contested, 77%).
+  - present, SAM 3 boxed something: 184 items; top box has a counterpart on **86** (98 contested, **53%**).
+  - So "contested" separates absent from present at only 77% vs 53% (likelihood ratio ~1.45). Dropping contested top
+    boxes would lose half the present objects (gate V already failed on far less); reordering them does not change
+    whether an absent object is boxed at all (see 0.2). A lower Grounding DINO threshold (0.35 raw) would raise
+    counterparts on both sides and was not cached. **Q1(a) as written is closed.**
+- **Q2 contact tolerance, on rounds 12 + 12b with Grounding DINO + SAM2** (`results/gd_sam2_held_compare.json`, 167
+  rows, the shipped mask source):
+  - labelled contact but measured separate: 22, median gap **54.9 px**; only 5 within 5 px.
+  - labelled separate and measured separate: 30; 7 within 5 px.
+  - A 5 px tolerance would gain 5 contacts and lose 7 separates (net -2). SAM2's contact misses are locating errors
+    (tens of pixels), not the few-pixel shortfall SAM 3's masks had. SAM2's larger error runs the other way: 23 of 53
+    separate pairs measured touching or overlapping (a box in front of another). **Close the tolerance item as
+    measured, not stale** (seen data is enough to close an idea, not to ship one), and update
+    [Open_Ideas_By_Tool.md](Open_Ideas_By_Tool.md)'s `spatial_relations` entry.
+
+### 0.2 Errors in the sections below
+
+- **Q1(a)'s bar cannot be met by its technique.** "Absent-boxed 21% -> <= 12%" counts items with any box; a reorder
+  leaves every box in place. A reorder can only move a *top-box* or *flag-aware* metric, which the plan never defined.
+- **Q1(a)'s budget is wrong.** "+0 s when detectors agree" is impossible: Grounding DINO must run on every photo
+  `detect_objects` call to know whether it agrees (~3.5 s a call). Its memory is 2.1 GB peak / 0.8 resident
+  (NEXT_GEN table), not "~0.3 GB headroom" — the 0.3 GB in NEXT_GEN 0.2 is what *SAM2* holds.
+- **Q1(a)'s fallback is wrong.** On photos SAM 3's fallback is Grounding DINO at 0.35 (`DETECT_BOX_THRESHOLD`), not
+  Florence-2 (that is flat images). With SAM 3 unavailable, the "second detector" is the first one.
+  `choose_count_backend` is in `routing.py`, not `analysis.py`.
+- **Q3 re-proposes a failed screen.** OCR-1b (gated PP-OCRv6 medium, `wave1_ocr1b_screen.py`, rules `f7f857e`,
+  2026-12-04) already ran medium models only on pages with text, which removes text-free strays by construction. It
+  failed: **+1 net** (not +8: `lfm_read` and the sharpened pass now cover most of October's gain), median 9.98 s
+  against an 8.0 s cap, 18.3% repeats. A stray filter cannot fix the latency or recover a gain that is already gone.
+  Q3 moves to the graveyard. If a stray filter is ever wanted, `analysis.clean_ocr_page`'s lone-character / short-CJK
+  rule already exists for the VQA context and is the baseline to beat.
+- **Q4 Fact 2 is settled.** NEXT_GEN M-N3 (b) was dropped by the user on 2026-12-22 (the memory watcher already
+  releases the deep copy under pressure). Nothing in this plan now blocks the Handoff plan's A4 or escalate
+  re-derivation.
+- **Q2's dates and sets.** The mask export shipped 2026-12-19 (`3f0a2f5`), not 12-22. Round 12b is 72 pairs labelled
+  contact / separate / ambiguous, with **no containment pairs and no pixel boundary truth**, and it has been used
+  (gate T, `gd_sam2_held_compare.py`). Its images are archived on D: (`MOVED_TO.txt`). The containment row (84%) has
+  no proposal at all; the table's "Q2 checks whether an open item exists" is the only text about it.
+- **Scoreboard, `verify_presence` row.** It shipped 2026-12-01, not 2026-11-05. "Inventions flagged 46.9%, present
+  objects lost 0.5%" and the flat-image skip (`VERIFY_OBJECTS_FLAT_NOTE`) are `caption(verify_objects=true)` (CAP-3,
+  2026-12-04), a different feature. NEXT_GEN 0.2 also notes the 92% / 84% spatial figures came "from no record found";
+  Tool_Assertions line 35 is the record, but it gives no set or n.
+- **Q5 "per-watt"** means per call (median seconds + resident GB); no watts are measured. Rename to "per-call cost".
+
+### 0.3 What survives, and the order
+
+| # | Step | Model | Cost | Stops for |
+| --- | --- | --- | --- | --- |
+| 1 | **Q1(b) mining**: DuckDB over `step3_c3_gate_rows.jsonl` / `_flips.jsonl` (r38, C3) and `wave1_p2_gate.json` / `_flips.jsonl` (r40, P2). List the look-alike absent items still counted 1+ after P2; tabulate by trigger (`disputed` / `agreeing_low_score` / `agreeing_sam3_zero` / not triggered), Grounding DINO top score, LFM2.5 count, LFM3 crop reply, CLIP vote, object category, and whether the look-alike is a near-synonym (llama/alpaca) or a part. Report the shares; propose nothing | Opus 5.5, this kind of session | hours, zero model calls | the user, with the table |
+| 2 | If step 1 finds a pattern covering >= 25% of the residual, write a trigger's rules (bar, budget, and which fresh round) *before* any run; r38/r40 become seen data for it | Opus 5.5 (rules); code Sonnet 5.5 + handoff | — | the user's go and a fresh round |
+| 3 | Record 0.1 in Open_Ideas_By_Tool.md (close the 5 px tolerance; add the Q1(a) contested ratio and Q3's OCR-1b pointer to the graveyard) | Sonnet 5.5 or this session | minutes, docs only (`SKIP=pytest`) | nothing |
+| — | Q4 (A4, escalate re-derivation) | runs in the Handoff plan, now unblocked | — | that plan |
+| — | Q5 per-call-cost rule | a rule for the next intake | — | the user reopening intake |
+
+### 0.4 Q1(b) result (2026-12-23, DuckDB, zero model calls)
+
+Source: `VisionBench/scratch/wave1_p2_gate/raw.jsonl` (310 rows: the shipped pipeline through C3 on round 40, plus
+P2's trigger inputs and crop replies), joined to `datasets/round40_sourcing.json` (asked name, look-alike shown) and
+P2's count recomputed as `wave1_p2_gate.p2_count` does. Reproduces the gate: absent counted 0 shipped 55.7%, P2 72.9%.
+Residual list: `VisionBench/benchmarks/results/q1b_residual_r40.csv` (52 rows, untracked).
+
+| Path the 52 still-counted absent items took | n | share |
+| --- | --- | --- |
+| Grounding DINO 1-2, LFM2.5 agrees, P2 checked, **did not fire** (top score >= 0.55, SAM 3 boxed it) | 43 | 82.7% |
+| Flat path (Florence-2, LFM3 boxes) | 4 | 7.7% |
+| P2 fired, crop check kept it | 3 | 5.8% |
+| Count 3+ (no check runs) | 2 | 3.8% |
+| C3 ran (disputed), kept | 0 | 0 |
+
+- **The residual is confident, agreeing, same-shape confusions**: alpaca/llama, wolf/husky, cow/bison ×3,
+  sunflower/dandelion ×2, sheep/goat ×2, goose/swan ×2, bagel/donut ×2, penguin/puffin ×2, airplane/helicopter ×2,
+  ambulance/fire truck ×2, birdhouse/mailbox ×2. Median Grounding DINO score 0.84.
+- **No trigger signal separates them from real objects** on the same path (43 absent vs 80 present, agreeing,
+  checked, not fired): Grounding DINO score quartiles 0.74 / 0.84 / 0.92 vs 0.74 / 0.82 / 0.91; SAM 3 boxing more
+  than the count 33% vs 28%. SAM 3 count = 1 looks like a gap pooled (65% vs 36%) but is the count mix: at a count of
+  1 it is 28 of 40 absent vs 29 of 42 present (70% vs 69%), and present has 38 counts of 2. So no new trigger is proposed (rule from 0.3 step 2: no pattern >= 25%
+  that a trigger can see).
+- **The discriminator is the crop check itself, which never sees these items.** Wherever it ran on round 40 it
+  lowered 85 of 88 absent counts (C3 52/52, P2 33/36) and sent 1 of 22 present objects to 0. It has never been
+  measured on high-score agreeing counts, where an LFM3 "YES" is likelier (fine-grained look-alikes fool VLMs too).
+- **Candidate arm for the user's decision, not a run: "crop-check every Grounding DINO count of 1-2"** (drop P2's
+  trigger). Upper bound +22.4 points (all 43 caught: 72.9 -> 95.3%). Its cost may be *lower* than shipped: the crop
+  check is ~4.4 s median (C3), while P2's trigger step adds a median 15.8 s per checked item (a second Grounding DINO
+  detect plus SAM 3) and would no longer be needed. The risk is present objects: 80 would newly be checked, and at
+  P2's observed 1-in-15 loss that is ~5 sent to 0, which would fail P2's own "present to 0 <= 1" rule.
+  - **Screen** (seen data, decides whether a fresh round is worth building): the crop check alone on round 40's 123
+    agreeing-checked-unfired items (43 absent, 80 present; images on C:), ~10 min CPU. Rules to fix before it runs:
+    absent zeroed >= 15 of 43; present sent to 0 <= 1 of 80; median added time <= P2's.
+  - **Then** a fresh look-alike round (round 40's design, owner blind-checked labels) to ship.
+  - Interacts with the C1 note in CLAUDE.md ("C3 zeroing a present object on a flat-looking photo"): more checking
+    means more chances at that open gap.
+- The other 9 are small and mixed (4 flat, 2 counts of 3+, 3 kept by the crop check); nothing to propose.
+
+**Screen result (2026-12-23): PASS on seen data — earns a fresh round, not a ship.** VisionBench
+`q1b_crop_all_screen.py` (rules `693b997`, harness fix `b433f8a`, result `48da649`):
+
+| Rule | Bar | Result |
+| --- | --- | --- |
+| Absent look-alikes counted 0 | >= 15 of 43 | **36 of 43** |
+| Present sent to 0 | <= 1 of 80 | **0 of 80** |
+| Median crop-check time per item | <= 15.77 s (P2's added time) | **2.19 s** (p90 3.59) |
+
+- Round-40 projection (every other item keeps its P2 result): absent counted 0 **72.9 -> 91.7%**; present exact
+  **92.4 -> 91.5%** (one more loss: barn 2 -> 1; LFM3 denied a box on 7 of 80 present items, CLIP vetoed the rest).
+- Kept absent items: alpaca/llama, sheep/goat, chair/side table, chisel/screwdriver (LFM3 said YES), and three LFM3
+  denied but CLIP overruled (surfboard/snowboard, wolf/husky "dog", rake/shovel "saw").
+- Drift: on P2's 51 fired items, 64 of 65 box decisions match the onnxruntime 1.30 cache (98.5%).
+- **Cautions before a fresh round.** (1) Round 40's present objects are look-alike-pair categories at counts of 1-2;
+  in real use the check would run on *every* agreeing photo count of 1-2, so present-object loss on generalist images
+  is unmeasured. A second seen-data screen on round 33's photo counts (present objects, C1's gate set) would measure
+  it cheaply. (2) More checking means more chances at the open "C3 zeroes a present object on a flat-looking photo"
+  gap. (3) The speed figure is the crop check alone; shipped P2 also spends a second detect and SAM 3 that this arm
+  would remove, so the arm should be faster than shipped, but that needs a timing check on the real path.
+**Round 33 screen (2026-12-23): FAIL — the arm is not safe on generalist photos as specified.** VisionBench
+`q1b_crop_all_r33_screen.py` (rules `6fea419`, result `22081c1`): the 79 round-33 photo counts the arm would newly
+check (61 present, 18 absent), re-run through the shipped pipeline for their boxes (none moved out of the condition).
+
+| Rule | Bar | Result |
+| --- | --- | --- |
+| Present sent to 0 | <= 1 | **3 — FAIL** (fedora -> "hat", bowl -> "plate", airplane -> "helicopter") |
+| Present exact lost | <= 2 | 2 (pass) |
+| Median crop-check time | <= 15.77 s | 1.86 s (pass) |
+
+- Reported: absent (truth 0) zeroed 14 of 18; round-33 projection exact 64.5 -> 69.7%, absent 63.2 -> 79.3%,
+  present 65.3 -> 63.9%. LFM3 denied 7 of 61 present items; CLIP vetoed 4 and agreed on 3.
+- Two of the three losses were CLIP near-ties against a broader or neighbouring name (0.49 vs 0.51, 0.47 vs 0.53); on
+  round 40 the look-alike names are narrow, which is why it passed there. A CLIP margin would be a **new arm**, read
+  off this seen set: it needs its own rules and data that has not been looked at, and is not proposed here.
+- **Q1(b) stops here unless the user reopens it.** The round-40 gain is real, but the arm as specified fails its
+  generalist safety rule, so no fresh look-alike round is built for it.
+
+- **Found while running it: a latent load race in `lfm3_onnx`.** (Fixed 2026-12-23 in FusionVisionMCP: `transformers`
+  is imported on the calling thread before the pool; `tests/test_lfm3_onnx_load.py` pins it.) R2's parallel load imports `transformers` from two
+  worker threads (`_load_tokenizer`, `_load_image_processor`); when LFM3 is a process's first `transformers` user this
+  raises `ImportError: ... partially initialized module 'transformers.utils'`. Unreachable through the server today
+  (Grounding DINO or Florence-2 always loads first in `count_objects`), but a standalone caller hits it. Fix: import
+  `transformers` on the calling thread before the pool. LFM2.5's parallel load has one importing thread and is not
+  affected.
+
+A detect absent-boxing idea that could still work would have to *remove or flag* the box set as a whole, and the
+0.1 numbers say cross-detector agreement is too weak a signal for that; it would need a new signal, not a new rule.
 
 ## 1. The CV-quality scoreboard, and who owns each row
 
@@ -44,21 +198,21 @@ A4). This plan takes a row away from neither.
 
 ## 2. Proposals (all CPU-light; every one names its budget before it runs)
 
-### Q1 — Cross-detector consensus: cut false boxes and false "yes" with models already loaded
+### Q1 — Cross-detector consensus on `detect_objects`, and error-mining the count residual
 
-- **Target.** Three failure modes share one cause: a single detector's over-confidence on look-alikes. `detect_objects` boxes 21% of absent objects; `verify_presence` says yes wrongly ~7% of the time; `count_objects` counts 69% of absent look-alikes. Three *different* models already in memory see the same image: SAM 3 (photos), Grounding DINO, and LFM3-VL-2B (boxes). Where two disagree, the answer today is whichever fired.
-- **Technique.** A disagreement check, not a new model and not tuning: when a photo-path box has no counterpart box (IoU >= 0.5) from the second available detector, mark it `contested: true` and — for `detect_objects` only — move it below the uncontested boxes instead of trusting the order. `verify_presence` already cross-checks a "yes" with `detect_objects`/`count_objects`; the addition is a *second* cross-check for the kinds it currently skips, on the same evidence, no new calls. The `count_objects` look-alike half (absent items with 1-2 counted) gets a one-question LFM2.5-VL crop check per contested box — the one place new inference is spent, and only on disagreement.
-- **Budget (fixed before any run).** +0 s when detectors agree (the common case); <= 2 s median on contested items; <= +4 s p90; zero new models, zero new memory above today's peaks (all three detectors are already resident in a detect-then-count session).
-- **Bars.** VisionBench, on fixtures first then a fresh round: absent-object boxing 21% -> <= 12%; wrong-yes ~7% -> <= 4%; no loss on first-box-right (the uncontested order is unchanged); `count_objects` photo exact rate not lower than r33 replay. A miss on any bar drops the arm that missed it — they are separable arms.
-- **Risk.** Grounding DINO fails literal-name controls ("ball", "rod" -> 0 boxes), so it cannot *veto* SAM 3 on its own; the consensus rule must require agreement for a downgrade, never a single detector's silence. The NEXT_GEN M-N4 screen (SAM 3 replacing Grounding DINO) interacts: if M-N4 ships, Q1's second detector changes — re-run Q1's bar after any M-N4 ship.
+- **Target.** `detect_objects` boxes 21% of checked-absent objects that fit the scene (its description, 2026-11-06 verification sets; 9.5% absent-boxed on run #5's phase-11 mix — different denominators, both records), and its top box is right 71-73% / 67.6%. The *count* half of the old consensus idea is mostly shipped already: C1 re-makes counts of 1+ from LFM3's own boxes (2026-11-27), C3 crop-checks disputed 1-2 photo counts with LFM3+CLIP (2026-11-29: absent-counted-0 43.5 -> 63.0%), P2 extends the crop check to agreeing low-score counts (2026-12-04: 55.7 -> 72.9%). Genuinely open: detect's absent boxing, and the ~27% of look-alikes that still survive C3/P2.
+- **Technique.** (a) For `detect_objects` on photos (SAM 3 primary, Florence-2 fallback — `constants.py` `DETECT_*`): when a returned box has no counterpart box (IoU >= 0.5) from Grounding DINO — the same tiny detector `count_objects` loads on the photo path (`analysis.py` `choose_count_backend`) — mark it `contested: true` and move it below the uncontested boxes. Reorder, not drop: gate V already tried *dropping* boxes a second model rejects (CLIP) and failed its recall bar (precision 25.4 -> 28.7%, recall -3.4 against a -3 limit, `detect_verify_gate.py`). (b) Zero-compute first: DuckDB over the cached r33/r40 replay results to list which absent look-alikes still pass C3/P2 and what they share; only a found pattern earns a new trigger, and no trigger is proposed here.
+- **Budget (fixed before any run).** (a) +0 s when detectors agree (the common case); <= 2 s median on contested items; one extra resident model in the detect session only (Grounding DINO, already loaded by any photo count) — against the ~0.3 GB headroom the NEXT_GEN audit measured, so (a) queues behind NEXT_GEN's memory decisions. (b) hours of DuckDB, zero model calls.
+- **Bars.** (a) absent-boxed on the fixture sets 21% -> <= 12%, with first-box-right and overall recall not lower (gate V's -3 recall limit is the guard); a fresh round confirms. (b) no bar until the mining finds a pattern; a found pattern gets its own bar in a follow-up.
+- **Risk.** Grounding DINO fails literal-name controls ("ball", "rod" -> 0 boxes), so its silence must never be the veto — a downgrade requires the *shipped* box disagreeing, and a missing second box leaves the first uncontested. The `contested` flag is a disagreement fact between two shipped detectors, not a calibrated probability — the count calibrator failed and the user closed confidence work (2026-12-19, no count probability field), and this does not reopen it. The top-box rule (Track C item 2) failed its gate on 2026-12-19; arm (a) shares its subject and must clear its own fresh bar rather than assume continuity.
 
-### Q2 — `spatial_relations`: finish the two open geometry items (zero new models)
+### Q2 — `spatial_relations`: check whether anything is still open (zero new models)
 
-- **Target.** Contact 92%, containment 84% — both measured on masks the tools already compute. Two open items: the 5 px contact tolerance for SAM 3 masks (Gate T's guard was written wrongly; waits on a fresh held-object set, round 12b), and containment, which has no open step despite being the weaker figure.
-- **Technique.** One fresh held-object round (the user's image budget, D3-style) scored for both: (a) contact with the 5 px tolerance re-armed correctly, bar fixed before scoring; (b) containment re-derived from mask *geometry* — area overlap ratio and the fraction of the inner object's mask inside the outer's, with a hole/enclosure check — rather than whatever proxy rule is shipped. Both are code-only over existing SAM2 masks; no model loads, no inference, milliseconds per relation.
-- **Budget.** Round build: the only cost, and it is the user's images. Runtime: <= 10 ms per relation over today.
-- **Bars.** Contact >= 93% (the tolerance must clear the 92% it replaces, not just tie); containment >= 86% with no contact regression; near-miss negatives (a documented pair from the round) not newly called contact.
-- **Risk.** A tolerance helps contact and can false-positive near-misses; that is what the bar decides. If the fresh round cannot be spent soon, this stays parked rather than scored on the seen set.
+- **Target, corrected by the record.** Contact 92%, containment 84% (Tool_Assertions; held-object pairs agree with the user 83%). Two premises in the original draft of this plan were wrong. Containment is *already* mask geometry: it shipped as how much of one object's mask lies within the other's outline (67.6% -> 83.8% when it shipped), and `tests/test_geometry.py` pins that an occlusion hole is filled before containment is measured — there is no proxy rule to re-derive. The "5 px contact tolerance" open idea names **SAM 3** masks stopping a few pixels short of a hand; `spatial_relations` has run SAM2 masks since the 2026-10-13 revert (SAM 3 mask-based scoring was worse: 54 of 106 pairs vs 88 for Grounding DINO + SAM2), and the 2026-12-19 mask-export gate chose SAM2 over SAM 3's own masks (98% vs 84% inside the box). No record measures whether SAM2 masks share the shortfall, so the idea is stale, not proven wrong.
+- **Technique.** One zero-model-cost step first: on the existing 12b held-object fixtures — and the mask export that shipped with Track N on 2026-12-22 — measure how far SAM2 mask boundaries sit from the contact ground truth. Do SAM2 masks also stop short at hands and other fine boundaries? If they do, re-arm the tolerance for SAM2 with a bar fixed before scoring; if they do not, close the tolerance item as stale, and the contact row with it.
+- **Budget.** Milliseconds per relation over existing masks; the only real cost is a fresh held-object round if the fixture evidence earns one (the user's image budget, D3-style).
+- **Bars.** Set only if the fixture step says a tolerance is worth scoring: contact >= 93% on a fresh set (it must clear the 92% it replaces, not tie), no contact regression from the shipped rule, near-miss negatives not newly called contact.
+- **Risk.** Scoring a tolerance on the seen 12b set alone would be tuning on tune data — a fresh round is the gate, and if it cannot be spent, this stays parked rather than scored on the seen set.
 
 ### Q3 — The stray-filter retry for PP-OCRv6's medium models: geometry over OCR boxes this time
 
@@ -68,26 +222,27 @@ A4). This plan takes a row away from neither.
 - **Bars.** Every text-free fixture (the sets the October tune scored on) returns empty; strays gone on a re-run of the cached medium-model arm; key phrases on real pages not lower than the small-model baseline (the +8 the medium tune bought must survive the filter). A fresh round 22-equivalent confirms, because r22's 154 confirm questions are used up.
 - **Risk.** A real lone character (a sign with one glyph, a page number) gets dropped — condition (c) is what keeps this rare, and the drop is *reported* (`low_confidence`/a note), not silent. If the fixtures say the radius rule breaks, close the row again; two failed filter ideas (confidence, this) would close it for good.
 
-### Q4 — `caption`: the two open ideas, re-derived before anything runs (zero model cost first)
+### Q4 — `caption`: owned by the Handoff plan; this plan adds one sequencing constraint
 
-- **Target.** Key facts 72-73% against a 77.1% label ceiling — a ~4-point row, most of which Track M owns via better models. Two open ideas are pre-model and cost nothing to re-check: A4 (a checked second pass on `deep`, keep each addition only if SAM 3 boxes it) and the escalate-to-`deep` premise (worth about +2 when the default was Florence-2; both slots are LFM2.5-VL now, so the premise must be re-derived from cached captions before it can run).
-- **Technique.** Step 1 is zero-compute: DuckDB over the cached captions and the run #5 replies JSONL (6.9 MB, never read into context) — which images does `deep` actually answer better, and is there a predictable signal (long images, small text, clutter) that would justify escalation at all. A4 runs only if step 1 says `deep` is reliably better on a class worth escalating to; A4's own bar is the registry's: key-facts gain CI > 0 over a length control, CHAIR no worse, within `deep`'s 35 s.
-- **Budget.** Step 1: hours of DuckDB, zero model calls. A4 if earned: `deep` path only, opt-in, no change to the default 14.9 s median.
-- **Bars.** A4: as the registry fixes them. Escalation (if step 1 justifies it at all): >= +2 key facts on the escalated class, no regression elsewhere, and the escalation budget <= +10 s median on the escalated class only.
-- **Risk.** Escalation loads the 7 GB HF deep copy more often — this interacts with NEXT_GEN M-N3 (the deep-copy release policy). Decide M-N3 first; an auto-escalate plus a never-released deep copy is the worst combination, and this plan does not propose escalation until M-N3 is settled.
+- **Correction.** The draft of this plan proposed A4 (a checked second pass on `deep`, keep each addition only if SAM 3 boxes it) and an offline re-derivation of "escalate to `deep`" from cached captions. Both are already owned, verbatim, by the approved [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md) (2026-12-16, nothing run yet): "Run A4, the second pass on `deep` checked by SAM 3" and "Re-derive 'escalate to `deep`' from cached captions, offline, before any run." This plan does not duplicate them; it records two facts that run should carry:
+- **Fact 1.** The escalation premise dates from when the default caption was Florence-2 (worth about +2 then). The default is LFM2.5-VL-3B now and `deep` is the same model in bf16 with 4 tiles (74.8% vs the default's 72.0-73.0% on run #5) — the offline re-derivation is what decides whether an escalation class exists at all.
+- **Fact 2.** Escalation loads the ~7 GB HF deep copy more often, which interacts with NEXT_GEN M-N3 (the deep-copy release policy, still the user's decision). An auto-escalate plus a never-released deep copy is the worst combination; no escalation runs until M-N3 is settled.
+- **Budget.** None here — this plan proposes no run for this row.
 
 ### Q5 — Watchlist item, not a proposal: bigger models must *beat the budget*, not just the scoreboard
 
-- **Target.** The largest gaps (flat 6+ at -55.6, charts at -47.0, VQA -13.0, heavy blur ~-35) are Track M model-intake
-  rows, and Track M already runs a Stage 0 that checks CPU speed, peak memory, answer format and the C0 controls.
-  This plan adds one condition to any candidate the watchlist brings: **the quality bar is per-watt.** A candidate
+- **Target.** The largest gaps (flat 6+ at -55.6, charts at -47.0, VQA -13.0, heavy blur ~-35) are model-intake rows. Track
+  M is closed for now (2026-12-22: Gemma 4 closed by the user as worse than shipped LFM2.5; Ferret-UI research-only;
+  Surya closed — it invents text). Its Stage 0 process (CPU speed, peak memory, answer format, the C0 controls) is
+  still the gate any future candidate must pass. This plan adds one condition to any candidate the watchlist brings:
+  **the quality bar is per-watt.** A candidate
   must beat the shipped model *at equal or lower cost per call* (median seconds + resident GB), or justify the overrun
   explicitly for the user's decision — the suite's fast/light constraint is a gate, not a tiebreaker.
 - **Why this line exists here:** the graveyard (section 3) is full of accurate-but-unusable entries — PaliGemma 2 3B
   (parked, "too big for the gain"), Restormer (+0.8 at ~41 s a page), Granite-Docling 258M (unfinished after 62 min
   on CPU). Track M's monthly intake is the right process; this is the budget discipline bolted onto it.
-- **Not a proposal to run now.** No screen is requested here; the condition applies when Track M brings its next
-  candidate.
+- **Not a proposal to run now.** No screen is requested here; the condition applies if and when the user reopens
+  model intake.
 
 ## 3. The graveyard: not re-proposed, so the next audit does not re-litigate
 
@@ -110,28 +265,40 @@ Tried and failed/closed, with the reason — every one of these looked like a CV
 - **OCR zoning by ink or by OCR-box grouping** — both failed the owner's look (16 b of 24 and 16 b of 36 cards);
   "it would need a layout model, which means a new model."
 - **Real-world table structure readers** — TableFormer (41 vs 40, bar +5), Granite-Docling (62 min, unfinished),
-  TableReadLab port (15 vs 15, CI -4 to +4, closed). The retry the registry names is a *geometry-from-OCR-words*
-  grid — Track T's `tables_grid.py` go/no-go, which is live and not duplicated here.
+  TableReadLab port (15 vs 15, CI -4 to +4, closed), and Track T's `tables_grid.py` retry, which went **NO-GO on
+  2026-12-22**: 20 of 32 real tables right vs the shipped `aggressive`'s 25 (paired -5, CI -9 to -1), partly ruled
+  16 vs 18. Real-world table structure stays an open gap with no untried direction.
+- **Confidence and status fields for count/detect (2026-12-19)** — the count calibrator reached no cut at 96% on fit
+  (test AUROC 0.762) and the user closed confidence work there ("no count probability field"); Track C items 2-3
+  (`unread_regions`, `degraded_text`, and the detect top-box rule) also failed their gates the same day. Not
+  re-proposed; Q1's `contested` flag is deliberately not one of these.
+- **Gate V: dropping detect boxes a second model rejects** (`detect_verify_gate.py`) — precision 25.4 -> 28.7% but
+  recall -3.4, past the -3 limit, so not shipped. Reordering contested boxes (Q1) is allowed; dropping on
+  disagreement is not.
+- **SAM 3 masks as `spatial_relations`' mask source** — tried and reverted 2026-10-13 (54 of 106 pairs vs 88 for
+  Grounding DINO + SAM2; masks stop short of a hand); the 2026-12-19 mask-export gate independently chose SAM2
+  (98% vs 84% inside the box). Any spatial mask work builds on SAM2.
 
 ## 4. Order, budgets, and how this fits the live plans
 
 | # | Step | Cost | Depends on |
 | --- | --- | --- | --- |
 | 1 | Q3 stray-filter rule on fixtures, then the cached medium arm | zero model cost | nothing — can start first |
-| 2 | Q4 step 1: DuckDB re-derivation of `deep`/escalation from cached captions | zero model calls | nothing |
-| 3 | Q1 consensus, fixtures then fresh round | <= 2 s median on contested only | decide M-N4's direction first (NEXT_GEN) |
-| 4 | Q2 contact/containment round build + score | the user's image budget | the user's go on a fresh round |
-| 5 | Q4 A4, only if step 2 earned it | `deep` path only | M-N3 settled (NEXT_GEN) |
-| 6 | Q5 per-watt bar applied to the next Track M candidate | zero — a rule, not a run | Track M's monthly intake |
+| 2 | Q1(b) count-residual mining over the cached r33/r40 replays (DuckDB) | zero model calls | nothing |
+| 3 | Q2 fixture check: do SAM2 masks stop short at contact boundaries? | zero model cost | nothing — can start first |
+| 4 | Q1(a) detect consensus, fixtures then fresh round | <= 2 s median on contested only | NEXT_GEN's memory decisions (the ~0.3 GB headroom) |
+| 5 | Q2 tolerance scoring, only if step 3 earns it | the user's image budget | the user's go on a fresh round |
+| 6 | Q5 per-watt bar, applied if model intake reopens | zero — a rule, not a run | the user reopening intake |
+| — | Q4 (A4 + the escalate re-derivation) | none — owned by the Handoff plan | run there, after M-N3 is settled |
 
 Every step stops for the user's go; bars are fixed before runs; fresh rounds before "shipped"; changed figures update
 the tool descriptions, `manifest.json` and the README tiers. Nothing in this plan adds a model, a dependency, a GPU
-path, or a Chinese-origin model; nothing tunes Grounding DINO or PP-OCRv6 beyond using them as they ship (Q3 filters
-their *output*, which is the allowed direction while they wait for replacement).
+path, or a Chinese-origin model (a preference, not a bar); nothing tunes Grounding DINO or PP-OCRv6 beyond using them
+as they ship (Q3 filters their *output*, which is the allowed direction while they wait for replacement).
 
-**Relation to the other live plans:** Improvement_Plan_2026-12-18 (Tracks C/S/T/N/M) keeps its order and its six
-decisions; the Lagging addendum keeps its two live sections (text-question split/extractor, and its closed flat
-Stage 0). This plan adds only rows no live track owns, and it names where it touches theirs (Q1 with Track C item 2,
-Q3 with the OCR row, Q4 with A4/escalation, Q5 with Track M). NEXT_GEN (speed/memory) is complementary: its M-N3
-decision gates Q4's escalation, its M-N4 outcome re-baselines Q1, and its memory savings are what make Q1's
-three-detector sessions cheap to keep resident.
+**Relation to the other plans:** Improvement_Plan_2026-12-18 is **done and archived (2026-12-22)** — its failures and
+closures are carried in section 3 here so no future audit re-proposes them. The Lagging addendum keeps its one live
+section (text-question split/extractor; its flat Stage 0 is closed). The Handoff plan owns caption A4 and the
+escalate re-derivation. NEXT_GEN (speed/memory) is complementary: M-N1 and M-N4 were dropped on the user's review,
+M-N3 (the deep-copy release policy, still the user's decision) gates any escalation, and its memory decisions gate
+Q1(a)'s one extra resident detector; its savings are what keep multi-detector sessions affordable.
