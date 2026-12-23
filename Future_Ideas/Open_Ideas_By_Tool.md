@@ -42,6 +42,14 @@ section 5, `caption`):
   geometry inside Heron's box, checked against Table Transformer) and a fresh, larger labelled set of real tables,
   partly ruled ones included (rounds 44-45 had only 6 and 29 returned tables). Detail: `docs/history.md` (tables
   sections) and [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md).
+  - **Unicode forms cost cells, not structure (2026-12-23, VisionBench `p3a_cell_loss_diagnosis.py`, `a24d6df`,
+    seen round 45).** On the 20 tables `aggressive` got the right shape but scored wrong, splitting spans across columns
+    would fix 7 of 166 lost cells (4.2%), so that idea is closed. But 106 of the 166 hold the right text in another
+    Unicode form: PP-OCRv6 reads "°C" as U+2103 (97 times on 10 pages; ª, º and ½ make up most of the rest), and the
+    tables scorers' [0-9a-z] filter cuts it to the digits. With NFKC on both sides, 12 of the 20 would be right (10
+    rendered, 2 real). Open, for the user: (a) re-score rounds 44-45 with NFKC for every arm (zero model calls; the
+    quoted 85.4% and 15 of 29 would move); (b) whether `ocr` should NFKC its own output, which changes every
+    caller's text and needs its own gate.
   - **Start from TableReadLab** (`C:\AI\Projects\TableReadLab`, `HANDOFF.md`, commit `d421399`, built 2026-12-18 by
     another agent; its figures are its own and not yet re-checked here). A hybrid around `tables="aggressive"` with
     the same models and no new dependencies: tiered detection rescue (Heron mid scores, img2table, Table Transformer
