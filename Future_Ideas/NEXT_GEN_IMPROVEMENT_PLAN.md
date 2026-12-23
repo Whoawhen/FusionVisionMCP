@@ -162,6 +162,44 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
     `MemoryError` / `OSError` unwrapped on both paths).
   - Still not measured for either model: load from cold files, which is where B0's 12.2 s reloads come from.
 
+- **Desk checks (2026-12-22, no compute).**
+  - **R3 (step 4): OPENS for LFM2.5.**
+    - onnxruntime-genai **v0.20.0** (2026-11-14; MIT; requires `onnxruntime>=1.32`, which we have; cp313
+      win_amd64 wheel on PyPI) has `builders/lfm2_vl.py` and a C++ `lfm2_vl_image_processor`. Its tutorial covers
+      LFM2.5-VL-3B by name.
+    - The builder works from the Hugging Face checkpoint (our pinned bf16 `deep` revision). It writes vision +
+      embeddings + decoder, with decoder precision `int4`/`int8`/`fp16`/`fp32`/`bf16`; the vision and embeddings stay
+      unquantized.
+    - No tiling, which matches our single 256-token image. Aspect ratios over 200:1 are rejected.
+    - Not exact to shipped, so the screen is accuracy-gated, not a parity check:
+      - Its sampler has no `min_p`, and ours uses temperature 0.1 / min_p 0.15 / repetition penalty 1.05.
+      - Its resize can differ from Hugging Face's by one 32-px step. The tutorial says this was in 0.18; fixed later
+        is unconfirmed.
+      - Its int8 is not the export's q8.
+    - The screen needs two arms: GenAI's own sampler, and GenAI's decoder step with our `pick_token` on its logits.
+      The second keeps our decoding and gives `answer_confidence` its token probabilities.
+    - LFM3-VL (`lfm3_vl.py`) is on `main` only, not in v0.20.0, so LFM3 waits for the next release.
+  - **M-N7 (step 7): CLOSE.** Memory held after many calls stays under `MODEL_RESIDENT_GB`:
+    - LFM2.5 ONNX 7.45 GB after M2's 40 varied calls (load 6.61; table 7.7), the same on the repeat arm.
+    - LFM3 3.96 GB after 20 calls (table 4.0).
+    - The server's release lines do not record a size, so longer-session drift cannot be read from existing logs. A
+      one-line "released N GB" in `memory.py` would make it readable later. Not needed now.
+  - **M-N6 (step 7): the premise was wrong, and the check is now worth a screen.**
+    - rapidocr 3.9.2's PP-OCRv6 recognisers are all `multi_PP-OCRv6_rec_*`: **one multilingual model (18,708-
+      character dictionary) for 52 languages**. That covers English, most Latin-script European languages (de, fr,
+      es, it, nl, pt, pl, cs, sv, tr, vi, ...), Chinese (simplified and traditional) and Japanese.
+    - `LangRec.EN` just routes to it. **So the shipped `ocr` is already reading with a multilingual model.** The
+      "English-only" wording in `cli.py`'s `--ocr-languages` help and the `__init__` comment is wrong for v6. (The
+      spaces rule in CLAUDE.md came from RapidOCR's older Chinese default.)
+    - Not covered by v6: Korean, Arabic, Cyrillic, Greek, Devanagari, Thai, Tamil, Telugu. Those would still need
+      EasyOCR, or v5's per-language models.
+    - Test set: VisionBench `datasets/sourced_languages.json` labels 121 non-English images. 37 of them have line
+      truth in `sourced_text_lines.json` (30 Latin, 3 Japanese, 1 each Cyrillic, Greek, Hangul).
+    - A screen of PP-OCRv6 against EasyOCR on the 30 Latin + 3 Japanese items would decide whether `--ocr-languages`
+      for v6-covered languages can stay on PP-OCRv6. That is small (33 images) but uses no new images.
+    - Separate question: re-calibrating `structured_analysis`' gibberish check (0.20, EasyOCR's scores) to PP-OCRv6,
+      which is EasyOCR's last default consumer.
+
 ### 0.5 Step 2 (R4) rules: APPROVED 2026-12-22 (with the user's override clause), committed as VisionBench `speed_r4_vision_encoder.py` `4e8e372`
 
 Script: VisionBench `speed_r4_vision_encoder.py`. These rules are copied into its docstring and committed before any
