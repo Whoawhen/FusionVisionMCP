@@ -71,6 +71,54 @@ def test_parallel_load_builds_both_sessions_with_their_own_options(monkeypatch: 
     assert all(o.entries == {"session.set_denormal_as_zero": "1"} and o.enable_mem_pattern is False for o in opts)
 
 
+_RACE_SCRIPT = r"""
+import json, sys, threading, types
+from pathlib import Path
+assert "transformers" not in sys.modules
+from fusion_vision_mcp import lfm3_onnx
+
+root = Path(sys.argv[1])
+(root / "config.json").write_text(json.dumps(
+    {"vision_config": {"spatial_merge_size": 2}, "text_config": {"hidden_size": 8}, "image_token_id": 5}))
+ort = types.ModuleType("onnxruntime")
+class SessionOptions:
+    def __init__(self):
+        self.intra_op_num_threads = 0
+        self.enable_mem_pattern = True
+    def add_session_config_entry(self, key, value):
+        pass
+ort.SessionOptions = SessionOptions
+inputs = [types.SimpleNamespace(name=n, type="tensor(float)") for n in ("pixel_values", "image_features", "video_features")]
+ort.InferenceSession = lambda *a, **k: types.SimpleNamespace(get_inputs=lambda: inputs)
+sys.modules["onnxruntime"] = ort
+seen = []
+def tok(_root):
+    seen.append(("tok", threading.current_thread().name, "transformers" in sys.modules))
+    return types.SimpleNamespace(eos_token_id=1, convert_tokens_to_ids=lambda _t: 2, encode=lambda _t, **_k: [3])
+def proc(_root):
+    seen.append(("proc", threading.current_thread().name, "transformers" in sys.modules))
+    return types.SimpleNamespace(size={"shortest_edge": 64}, patch_size=16)
+lfm3_onnx._download = lambda: root
+lfm3_onnx._load_tokenizer = tok
+lfm3_onnx._load_image_processor = proc
+lfm3_onnx.Lfm3OnnxBoxCounter(parallel_load=True)
+print(json.dumps(seen))
+"""
+
+
+def test_parallel_load_imports_transformers_before_the_worker_threads(tmp_path: Path) -> None:
+    """Regression (2026-12-23): with transformers not yet imported, the two loader threads raced on its first import.
+    In a fresh process, transformers must already be imported when either worker-thread loader starts."""
+    import subprocess
+
+    out = subprocess.run(
+        [sys.executable, "-c", _RACE_SCRIPT, str(tmp_path)], capture_output=True, text=True, timeout=120, check=True
+    )
+    seen = json.loads(out.stdout.strip().splitlines()[-1])
+    assert sorted(s[0] for s in seen) == ["proc", "tok"]
+    assert all(name.startswith("lfm3-onnx-load") and imported for _, name, imported in seen), seen
+
+
 @pytest.mark.parametrize("parallel", [True, False])
 @pytest.mark.parametrize("error", [MemoryError, OSError])
 def test_a_failed_build_raises_its_own_type(

@@ -264,6 +264,12 @@ class Lfm3OnnxBoxCounter:
             # warm files. `.result()` re-raises a failed build's own exception, as the serial build would.
             from concurrent.futures import ThreadPoolExecutor
 
+            # The tokenizer and image processor import transformers on two worker threads. When LFM3 is a process's
+            # first transformers user, those first imports race and one raises "cannot import name ... from partially
+            # initialized module 'transformers.utils'" (found 2026-12-23 by a VisionBench screen; the server always
+            # loads Grounding DINO or Florence-2 first). Importing it here, on this thread, first closes the race.
+            import transformers  # noqa: F401
+
             with ThreadPoolExecutor(max_workers=4, thread_name_prefix="lfm3-onnx-load") as pool:
                 decoder = pool.submit(session, "decoder")
                 vision = pool.submit(session, "vision")
