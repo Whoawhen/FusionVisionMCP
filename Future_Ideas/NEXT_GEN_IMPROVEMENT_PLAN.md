@@ -1,6 +1,6 @@
 # NEXT GEN improvement plan: the 2026-12-22 next-generation optimization audit
 
-Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; R4, M-N6, R3 Stage 0 and R5 Stage 0 queued for the 2026-12-22 overnight batch.** Section 0 is the review and
+Status: **in progress: step 1 (R2) done 2026-12-22 (LFM2.5 and LFM3 shipped); step 2 (R4) rules approved; overnight batch 2026-12-22 run: R4 q8 FAILED, R3 Stage 0 STOP, R5 DROPPED, M-N6 GO (routing is the user's decision).** Section 0 is the review and
 **supersedes everything below it** where they disagree. Sections 1-4 are the audit as written, kept for its reasoning;
 factual errors in them are corrected in place and marked *(review)*.
 
@@ -223,6 +223,28 @@ The ship bar is unchanged: 5% faster or 0.5 GB smaller, and anything under it go
      round-42 PDFs; DROP R5 if the B0 median repeat decode is under 0.1 s or under 2% of the fastest tool's B0 warm
      median (classify_image 0.29 s). A 2-image smoke run read 0.012 s, so a drop is likely.
   4. R4, `speed_r4_vision_encoder.py all` (rules `4e8e372`), about 9 h.
+
+- **Overnight results (2026-12-23; VisionBench `8f2e0dc`).** M-N6 and R3 first lost their runs to cp1252 log files
+  (EasyOCR's progress bar; a caption's "Ł"), with every call made; both re-ran unchanged at 05:31 with `PYTHONUTF8=1`
+  in the driver (first runs kept in `results/overnight_20261222_run1/`).
+  - **M-N6: GO.** On 44 covered images (1,573 truth lines), PP-OCRv6 reads 83.7% strict vs EasyOCR's 61.2%
+    (**+22.5, CI +16.4 to +29.4**), accent-folded 85.1 vs 63.3, at 2.1 s vs 4.0 s median. Latin +20.9 (41 images),
+    Japanese +43.8 (3 images, CI 0 to 66), sourced +27.5, rendered +12.6. Uncovered (Cyrillic, Greek, Hangul, report
+    only): EasyOCR ahead, 56.3 vs 37.3, so those stay on EasyOCR. Next is the user's decision: route `--ocr-languages`
+    sets PP-OCRv6 covers to it (EasyOCR kept for the rest and for `structured_analysis`' gibberish check).
+  - **R3 Stage 0: STOP on every arm** (bar: paired median <= x0.85 and peak not higher). Shipped 6.58 s median per
+    call, peak x1.1 8.74 GB. int8 with our sampler x1.061, 6.91 GB, 27/40 replies equal to shipped; int8 with GenAI's
+    sampler x1.117, 6.90 GB, 9/40; **int4 with ours x0.874 (just over the bar), 5.52 GB (-3.2 GB)**, 5/40. GenAI is not
+    faster here; its memory saving (int4 -3.2 GB peak) is real but was not this screen's question, and int4 changes
+    most replies, so a memory-framed screen would need accuracy rules first (the user's call).
+  - **R5 Stage 0: DROP R5.** Repeat decode + RGB convert, B0's 20 images: median 0.010 s (p90 0.021; 2.0 MP median),
+    against a 0.1 s bar. PDFs (31, 694 pages): 0.055 s a call, 0.006 s a page.
+  - **R4: q8 FAILED** (not CLOSE, so the override clause does not apply). Stage A: fp16 saved nothing (+0.04 GB held;
+    ORT widens it back on CPU), q8 1.12 GB, q4 1.31 GB; encode 1.09 s fp32, 1.71 q8, 1.72 q4. Stage B, q8 vs fp32:
+    key facts 71.4 vs 71.4 (matched -0.1), VQA 82.4 vs 82.8 (-0.3), confident answers 95.4% right (Wilson 91.5) all
+    passed; **CHAIR-i +1.1 (13.2 vs 12.1%) and CHAIR-s +2.0 (24.7 vs 22.7%)** missed the +0.5 bar and its +1.0 CLOSE
+    margin (91 vs 81 invented objects on 300 images; the rules set no CI there). q4 not run (needs q8 PASS or CLOSE).
+    q8 would also have cost ~0.6 s per caption. fp32 stays.
 
 ### 0.5 Step 2 (R4) rules: APPROVED 2026-12-22 (with the user's override clause), committed as VisionBench `speed_r4_vision_encoder.py` `4e8e372`
 
