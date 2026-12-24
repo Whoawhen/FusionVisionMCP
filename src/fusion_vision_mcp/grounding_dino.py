@@ -22,7 +22,7 @@ from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
 from fusion_vision_mcp import geometry
 
 from .adaptive_threshold import ThresholdResult, choose_threshold
-from .constants import DEFAULT_BOX_THRESHOLD, DEFAULT_GROUNDING_DINO_MODEL
+from .constants import DEFAULT_BOX_THRESHOLD, DEFAULT_GROUNDING_DINO_MODEL, model_revision
 from .device import resolve_device
 
 DEFAULT_TEXT_THRESHOLD: Final[float] = 0.25
@@ -94,10 +94,13 @@ class GroundingDino:
 
         # use_fast=False: transformers 5 defaults to the fast (torchvision) image processor, which resizes
         # differently; every threshold here was measured through the slow one (equivalence check, 2026-10-13).
-        self.processor = AutoProcessor.from_pretrained(model_id, use_fast=False)
-        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(model_id, dtype=self.torch_dtype).to(
-            self.device
+        revision = model_revision(model_id)
+        self.processor = AutoProcessor.from_pretrained(
+            model_id, revision=revision, trust_remote_code=False, use_fast=False
         )
+        self.model = AutoModelForZeroShotObjectDetection.from_pretrained(
+            model_id, revision=revision, trust_remote_code=False, dtype=self.torch_dtype
+        ).to(self.device)
         self.model.eval()
 
     #: One shared implementation in `geometry`; `inspection` used to carry a second copy.

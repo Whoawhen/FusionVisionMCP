@@ -33,7 +33,7 @@ from PIL.Image import Image
 from transformers import Sam3Model, Sam3Processor
 
 from . import geometry
-from .constants import DEFAULT_SAM3_MODEL, LOCATE_BOX_THRESHOLD
+from .constants import DEFAULT_SAM3_MODEL, LOCATE_BOX_THRESHOLD, model_revision
 from .device import resolve_device
 from .grounding_dino import GroundingDino
 
@@ -51,9 +51,11 @@ class Sam3Detector:
     def __init__(self, model_id: str = DEFAULT_SAM3_MODEL, device: str | None = None) -> None:
         self.device = resolve_device(device)
         logger.info(f"Loading SAM 3 ({model_id})")
-        self.processor = Sam3Processor.from_pretrained(model_id)
+        revision = model_revision(model_id)
+        self.processor = Sam3Processor.from_pretrained(model_id, revision=revision)
         self.dtype = torch.bfloat16 if self.device == "cpu" else torch.float32
-        self.model = Sam3Model.from_pretrained(model_id, torch_dtype=self.dtype).to(self.device).eval()  # type: ignore[arg-type]
+        model = Sam3Model.from_pretrained(model_id, revision=revision, torch_dtype=self.dtype)
+        self.model = model.to(self.device).eval()  # type: ignore[arg-type]
         self._cache_lock = threading.Lock()
         self._cached: tuple[bytes, Any] | None = None
 

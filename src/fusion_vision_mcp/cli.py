@@ -93,7 +93,10 @@ def resolve_memory_mode(memory_mode: str) -> float:
     "--moondream-model",
     default=DEFAULT_MOONDREAM_MODEL,
     show_default=True,
-    help="Specifies the Moondream2 model used for the query_image (VQA) tool.",
+    help=(
+        "Specifies the Moondream2 model used for the query_image (VQA) tool. Python code in this repository runs on "
+        "your computer, so name only one you trust."
+    ),
 )
 @click.option(
     "--moondream-revision",

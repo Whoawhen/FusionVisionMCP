@@ -17,6 +17,7 @@ import torch
 from PIL.Image import Image
 from transformers import AutoImageProcessor, AutoModel
 
+from .constants import model_revision
 from .device import resolve_device
 
 #: Crops per forward pass. A crowd image can carry dozens of faces.
@@ -34,9 +35,10 @@ class Dinov2:
         self.device = resolve_device(device)
         # use_fast=False: the probe was trained through the slow processor, and the fast one
         # resizes differently enough to move the features.
-        self.processor = AutoImageProcessor.from_pretrained(model_id, use_fast=False)
+        revision = model_revision(model_id)
+        self.processor = AutoImageProcessor.from_pretrained(model_id, revision=revision, use_fast=False)
         # float32 on every device: the probe's weights were fitted to float32 features.
-        self.model = AutoModel.from_pretrained(model_id, dtype=torch.float32).to(self.device)
+        self.model = AutoModel.from_pretrained(model_id, revision=revision, dtype=torch.float32).to(self.device)
         self.model.eval()
 
     def crop_features(self, images: list[Image]) -> list[list[float]]:

@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 from PIL.Image import Image
 from transformers import Sam2Model, Sam2Processor
 
-from .constants import DEFAULT_SAM2_MODEL
+from .constants import DEFAULT_SAM2_MODEL, model_revision
 from .device import resolve_device
 
 
@@ -30,8 +30,10 @@ class Sam2:
         self.device = resolve_device(device)
         self.torch_dtype = torch.float32 if self.device == "cpu" else torch.float16
 
-        self.processor = Sam2Processor.from_pretrained(model_id)
-        self.model = Sam2Model.from_pretrained(model_id, dtype=self.torch_dtype).to(self.device)  # type: ignore[arg-type]
+        revision = model_revision(model_id)
+        self.processor = Sam2Processor.from_pretrained(model_id, revision=revision)
+        model = Sam2Model.from_pretrained(model_id, revision=revision, dtype=self.torch_dtype)
+        self.model = model.to(self.device)  # type: ignore[arg-type]
         self.model.eval()
 
     def segment(self, image: Image, boxes: list[list[int]]) -> list[NDArray[np.bool_]]:

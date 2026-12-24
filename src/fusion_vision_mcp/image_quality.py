@@ -4,6 +4,8 @@ from typing import Any
 import numpy as np
 from PIL import Image
 
+from .constants import DEFAULT_IQA_MODEL, model_revision
+
 try:
     import onnxruntime as ort  # type: ignore
     from huggingface_hub import constants, hf_hub_download
@@ -16,7 +18,7 @@ except ImportError:
 class ImageQuality:
     """Technical Image Quality Assessment (IQA) using MUSIQ via ONNX."""
 
-    def __init__(self, model_id: str = "86Cao/IQA-ONNX-Models"):
+    def __init__(self, model_id: str = DEFAULT_IQA_MODEL):
         if not HAS_ONNX:
             raise ImportError(
                 "Technical IQA requires `onnxruntime` and `huggingface_hub`. "
@@ -35,9 +37,10 @@ class ImageQuality:
         # onnxruntime refuses external data that resolves outside the model's directory ("External
         # data path escapes model directory"), so both go into one plain directory instead.
         local_dir = Path(constants.HF_HOME) / "fusion-vision-mcp" / self.model_id.replace("/", "--")
+        rev = model_revision(self.model_id)
         try:
-            model_path = hf_hub_download(repo_id=self.model_id, filename="musiq_model.onnx", local_dir=local_dir)
-            hf_hub_download(repo_id=self.model_id, filename="musiq_model.onnx.data", local_dir=local_dir)
+            model_path = hf_hub_download(self.model_id, "musiq_model.onnx", revision=rev, local_dir=local_dir)
+            hf_hub_download(self.model_id, "musiq_model.onnx.data", revision=rev, local_dir=local_dir)
         except Exception as exc:
             raise RuntimeError(
                 f"Could not obtain the MUSIQ ONNX weights from {self.model_id!r}. "

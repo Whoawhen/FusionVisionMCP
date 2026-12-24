@@ -35,12 +35,12 @@ def _stub_loaders(monkeypatch: MonkeyPatch) -> dict[str, Any]:
     captured: dict[str, Any] = {}
     model = _StubModel()
 
-    def fake_model(model_id: str, dtype: Any = None) -> _StubModel:
+    def fake_model(model_id: str, revision: str, dtype: Any = None) -> _StubModel:
         captured["model_id"] = model_id
         captured["dtype"] = dtype
         return model
 
-    def fake_processor(model_id: str) -> object:
+    def fake_processor(model_id: str, revision: str) -> object:
         captured["processor_id"] = model_id
         return object()
 

@@ -653,6 +653,10 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   refuses a UNC path before any filesystem call (merely stat-ing one signs in to the host), and checks a URL's resolved
   addresses, every redirect hop and the connected peer. Any new way to load an image goes through `get_images`, or it
   bypasses this. `tests/test_access.py` holds the attacks.
+- **Model pins** (2026-12-24): every `from_pretrained` / `hf_hub_download` / `snapshot_download` names a revision. Default
+  models take theirs from `constants.MODEL_REVISIONS` through `model_revision(model_id)` (`main` for a repository the user
+  chose). Only `moondream.py` may pass `trust_remote_code`; Florence-2 is built into transformers and must not. Changing a
+  pin is a model change: check outputs first. `tests/test_model_pins.py` reads the source for all of it.
 - `params.py` -- the `Annotated` parameter types. Their `Field(description=...)` text is what a calling agent
   reads at tool-selection time, so it is public contract, not decoration.
 

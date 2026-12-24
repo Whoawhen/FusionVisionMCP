@@ -880,3 +880,25 @@ VERIFY_OBJECTS_FLAT_NOTE: Final[str] = (
     "measured."
 )
 VERIFY_OBJECTS_UNAVAILABLE_NOTE: Final[str] = "Not checked: SAM 3 could not load (it is gated on Hugging Face)."
+
+#: MUSIQ, the technical quality model (`image_quality.py`).
+DEFAULT_IQA_MODEL: Final[str] = "86Cao/IQA-ONNX-Models"
+
+#: The commit each default model is loaded at, so a change pushed to the model's repository cannot reach a user before
+#: it has been checked here. These are the commits every measurement was made on. The remaining models are pinned beside
+#: their own names (`*_REVISION`).
+MODEL_REVISIONS: Final[dict[str, str]] = {
+    DEFAULT_FLORENCE2_MODEL: "4271c66b88cdbc05735372ec13b2360108de5317",
+    DEFAULT_GROUNDING_DINO_MODEL: "a2bb814dd30d776dcf7e30523b00659f4f141c71",
+    DEFAULT_SAM3_MODEL: "3c879f39826c281e95690f02c7821c4de09afae7",
+    DEFAULT_SAM2_MODEL: "ee5bba1d82bb8749febdf90f45e84b687142ba03",
+    DEFAULT_AESTHETIC_MODEL: "32bd64288804d66eefd0ccbe215aa642df71cc41",
+    #: Named by `data/defect_probe.json`'s `backbone_model`.
+    "facebook/dinov2-large": "47b73eefe95e8d44ec3623f8890bd894b6ea2d6c",
+    DEFAULT_IQA_MODEL: "2e32ab1ad40c592da9d199f4c7fb8a2383bbae94",
+}
+
+
+def model_revision(model_id: str) -> str:
+    """The pinned commit of a default model; `main` for a model the user chose with a command-line option."""
+    return MODEL_REVISIONS.get(model_id, "main")

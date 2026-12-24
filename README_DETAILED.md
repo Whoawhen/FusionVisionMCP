@@ -49,6 +49,11 @@ downloads from the Hugging Face Hub on first use and is cached locally by `trans
 Hugging Face model; the small aesthetic head downloads separately from a pinned commit of its original GitHub
 repository and is cached locally after the first request, with its checksum verified on every download.
 
+Every default model is loaded at a fixed commit, so a later change to its repository does not reach you until a new
+release of this server has checked it. A model you choose yourself with an option such as `--model` follows that
+repository's latest version. Only Moondream2 runs Python code from its repository, at a fixed commit. That also applies to
+whatever `--moondream-model` and `--moondream-revision` name, so point them only at a repository you trust.
+
 > **`ocr` handles every kind of text, and there is no longer a second path.** This used to be a routing
 > decision: Florence-2's OCR head was built for dense printed text and would confidently misread stylized,
 > cursive or low-contrast text (watermarks, logos, signage) rather than fail visibly, so that kind of text

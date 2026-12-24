@@ -9,7 +9,7 @@ import torch
 from PIL.Image import Image
 from transformers import CLIPModel, CLIPProcessor
 
-from .constants import DEFAULT_AESTHETIC_MODEL
+from .constants import DEFAULT_AESTHETIC_MODEL, model_revision
 from .device import resolve_device
 
 #: LAION's "improved aesthetic predictor" checkpoint, pinned at a specific commit so the
@@ -124,8 +124,10 @@ class Aesthetic:
 
         # use_fast=False: transformers 5 defaults to the fast (torchvision) image processor, which resizes
         # differently; the aesthetic head, style prompts and defect probe were all measured through the slow one (equivalence check, 2026-10-13).
-        self.processor = CLIPProcessor.from_pretrained(model_id, use_fast=False)
-        self.model = CLIPModel.from_pretrained(model_id, dtype=self.torch_dtype).to(self.device)  # type: ignore[arg-type]
+        revision = model_revision(model_id)
+        self.processor = CLIPProcessor.from_pretrained(model_id, revision=revision, use_fast=False)
+        model = CLIPModel.from_pretrained(model_id, revision=revision, dtype=self.torch_dtype)
+        self.model = model.to(self.device)  # type: ignore[arg-type]
         self.model.eval()
 
         # CLIP's learned temperature. Standard zero-shot classification scales the cosine

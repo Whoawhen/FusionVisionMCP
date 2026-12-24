@@ -13,7 +13,7 @@ from PIL.Image import Image
 from torch import dtype
 from transformers import AutoProcessor, Florence2ForConditionalGeneration
 
-from .constants import CaptionLevel
+from .constants import CaptionLevel, model_revision
 from .device import resolve_device
 
 
@@ -31,14 +31,18 @@ class Florence2:
         # each within its rule of fp32) cleared it for every consumer.
         self.torch_dtype = torch.bfloat16 if self.device == "cpu" else torch.float16
 
+        # Never trust remote code: transformers has Florence-2 built in, and trusting it would let any repository named by
+        # `--model` run its own Python here. False, not unset: unset, transformers may ask on stdin, the MCP channel.
+        revision = model_revision(model_id)
         self.model = Florence2ForConditionalGeneration.from_pretrained(
-            model_id, dtype=self.torch_dtype, trust_remote_code=True, attn_implementation="sdpa"
+            model_id, revision=revision, dtype=self.torch_dtype, attn_implementation="sdpa"
         ).to(self.device)  # type: ignore[arg-type]
         # use_fast=False: transformers 5 defaults to the fast (torchvision) image processor, which resizes
         # differently; its tuning was measured through the slow one (equivalence check, 2026-10-13).
         self.processor = AutoProcessor.from_pretrained(
             model_id,
-            trust_remote_code=True,
+            revision=revision,
+            trust_remote_code=False,
             clean_up_tokenization_spaces=True,
             # Transformers 5 ignores the clean-up above for BPE tokenizers unless forced, and region text then
             # reads "spa ., Nov" where it read "spa., Nov". Forced, it decodes as it did when measured.
