@@ -39,7 +39,9 @@ repos:
           - "pytest>=8.3.4"
           - "numpy>=2.1"
           - "scipy>=1.14"
-          - "scipy-stubs"
+          # 1.18.1.2 crashes mypy 2.3 (INTERNAL ERROR in sparse/_construct.pyi, 2026-12-23).
+
+          - "scipy-stubs==1.18.1.1"
   - repo: local
     hooks:
       - id: pytest

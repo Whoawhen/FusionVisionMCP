@@ -60,7 +60,7 @@ uv tool install --editable ".[cpu,ocr-specialist,iqa]" --force --overrides scrip
 # Lint / format / type-check
 uvx ruff@0.16.1 check src tests
 uvx ruff@0.16.1 format src tests
-uv run --with mypy --with types-requests --with scipy-stubs mypy src
+uv run --with mypy --with types-requests --with scipy-stubs==1.18.1.1 mypy src
 
 # Tests. `testpaths` is set, so bare `pytest` collects only tests/.
 # Integration tests spawn the real server and download Florence-2-base on first run.
