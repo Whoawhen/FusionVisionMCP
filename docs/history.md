@@ -1715,6 +1715,24 @@ for `query_image`: it fixed a measured *self-consistency* failure, where asked t
 `tests/sample.jpg` the old pin answered 12 then listed 6 colors for them, and the new pin answers 10 and lists
 exactly 10.
 
+## `spatial_relations` takes the caller's boxes (P6, 2026-12-23)
+
+Ergo's CV plan, step 1 (`Future_Ideas/Ergo_CV_Quality_improvment.md`, R.4 and R.5). `locate_related` keeps the
+best-scoring box per name, so a second instance of the same thing can be measured instead of the one meant: on round
+12, all 23 separate pairs wrongly called touching had located a wrong instance. The P5 screen had already failed to pick
+better automatically (distractor contacts 51 -> 53 of 67, false touch 23 -> 27 of 53).
+
+VisionBench `p6_oracle_boxes.py` (rules `51df035` before the run, result `8431035`) gave SAM2 the labelled boxes:
+
+| Arm | Contacts (106) | with a distractor (67) | one of each (39) | Separate called touching (53) |
+| --- | --- | --- | --- | --- |
+| Shipped | 88 | 51 | 37 | 23 |
+| Correct boxes | 99 (+10.4, CI 4.7 to 17.0) | 62 | 37 | 5 |
+| Edges moved up to 10% (reported only) | 91 | 60 | 31 | 4 |
+
+All four rules passed, the last exactly at its limit of 5. It is an upper bound on seen photos. Shipped as the opt-in
+`boxes` argument on the user's decision; ship parity `p6_ship_parity.py` 159 of 159 (rules `3bc3962`).
+
 ## `spatial_relations` measures; it does not judge
 
 `spatial_relations` (Grounding DINO boxes → SAM2 masks → `geometry.py`) reports numbers and deliberately stops

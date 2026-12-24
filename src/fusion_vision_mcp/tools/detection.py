@@ -60,6 +60,19 @@ def _detect_names(object_name: str, object_names: list[str] | None) -> list[str]
     return names
 
 
+def _check_caller_boxes(objects: list[str], boxes: list[list[float] | None], width: int, height: int) -> None:
+    """Refuse a `spatial_relations(boxes=...)` list that cannot be meant: misaligned, malformed or off the image."""
+    if len(boxes) != len(objects):
+        raise ValueError(f"boxes must align with objects: got {len(boxes)} boxes for {len(objects)} names")
+    for name, box in zip(objects, boxes, strict=True):
+        if box is None:
+            continue
+        if len(box) != 4 or not all(map(math.isfinite, box)) or box[2] <= box[0] or box[3] <= box[1]:
+            raise ValueError(f"the box for {name!r} must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
+        if box[2] <= 0 or box[3] <= 0 or box[0] >= width or box[1] >= height:
+            raise ValueError(f"the box for {name!r} lies outside the image ({width} x {height})")
+
+
 #: `detect_objects`' index-aligned per-box fields, cut together by `max_boxes`.
 _PER_BOX_FIELDS: Final = ("bboxes", "bboxes_norm", "points", "labels", "scores", "trust", "masks")
 
@@ -812,6 +825,17 @@ def register(mcp: MCPServer) -> None:
                 )
             ),
         ] = False,
+        boxes: Annotated[
+            list[list[float] | None] | None,
+            Field(
+                description=(
+                    "Which instance you mean, when the image shows several of a named object: one [x1, y1, x2, y2] in "
+                    "pixels per entry of `objects`, in order (null = locate that name). E.g. a box from "
+                    "`detect_objects`. Leave it out when there is one of each: boxes 10% off then lost contacts the "
+                    "automatic boxes got right."
+                )
+            ),
+        ] = None,
         pages: Pages = None,
     ) -> dict[str, Any]:
         """Measure how named objects in an image sit relative to one another.
@@ -851,8 +875,12 @@ def register(mcp: MCPServer) -> None:
         scene with one of each, the detector returned the same three boxes for every
         query — color alone doesn't reliably discriminate same-shaped objects — but the
         correctly-matching box scored highest every time, which is what this relies on.
-        For several instances of one kind of thing, give them distinguishing names, or
-        use `count_objects` for a tally instead.
+        For several instances of one kind of thing, give them distinguishing names or say
+        which you mean with `boxes`, or use `count_objects` for a tally instead. On 159 photo
+        pairs, supplying the correct boxes took contacts found from 88 to 99 of 106 and separate
+        pairs wrongly called touching from 23 to 5 of 53. That is a best case: the wrong box
+        measures the wrong thing. An object located this way has `box_source: "caller"` and a
+        null `score`; the server does not check that the box shows the named object.
 
         A maximally vague name in `objects` ("object", "thing", "item", ...) is guarded
         the same way `detect_objects`/`count_objects` are: a near-full-frame box from a
@@ -869,7 +897,9 @@ def register(mcp: MCPServer) -> None:
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
             image = images[0]
-            found = locate_related(app, image, objects)
+            if boxes is not None:
+                _check_caller_boxes(objects, boxes, image.width, image.height)
+            found = locate_related(app, image, objects, boxes)
             located: list[dict[str, Any]] = found["located"]
             # Names it did not report (Output_And_Ingestion_Plan step 10): silently missing before 2026-12-07.
             missing: dict[str, Any] = {}

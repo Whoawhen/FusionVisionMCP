@@ -234,6 +234,7 @@ Two tools do something no model in the stack does on its own:
 
 - **`spatial_relations`** combines boxes, SAM2 masks and a geometry module to measure whether two objects actually
   touch, contain or overlap. Bounding boxes can't answer that: they overlap whenever one object is in front of another.
+  When a photo shows several of the same object, pass `boxes` to say which ones you mean.
 - **`measure_framing`** finds the main subject and measures where it sits and how much of the frame it fills, plus a
   rule-of-thirds check and the aesthetic score. It measures framing; it doesn't judge it.
 

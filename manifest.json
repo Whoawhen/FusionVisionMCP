@@ -78,7 +78,7 @@
     },
     {
       "name": "spatial_relations",
-      "description": "Measure contact, gap, containment and shape between named objects from SAM2 masks: contact was right 92% of the time and containment 84%. It takes the best match per name, so give two objects of one kind distinct names. masks=true returns each object's SAM2 mask as COCO RLE (0.80 IoU against COCO's outlines)."
+      "description": "Measure contact, gap, containment and shape between named objects from SAM2 masks: contact was right 92% of the time and containment 84%. It takes the best match per name, so give two objects of one kind distinct names, or say which you mean with boxes (one pixel box or null per name; with the correct boxes, separate pairs wrongly called touching fell from 23 to 5 of 53). masks=true returns each object's SAM2 mask as COCO RLE (0.80 IoU against COCO's outlines)."
     },
     {
       "name": "segment",

@@ -1168,6 +1168,26 @@ async def test_spatial_relations_measures_containment(mcp_client_session: Client
 
 
 @pytest.mark.anyio
+async def test_spatial_relations_takes_caller_boxes(mcp_client_session: ClientSession) -> None:
+    """`boxes` over the wire, a null entry included: the boxed name is measured where the caller said."""
+    src = str(Path(__file__).parent / "spatial_containment.png")
+    res = await mcp_client_session.call_tool(
+        "spatial_relations", {"src": src, "objects": ["first thing", "second thing"], "boxes": [[2, 2, 40, 40], None]}
+    )
+    assert not res.is_error, res.content
+    data = json.loads(res.content[0].text)  # type: ignore[union-attr]
+    boxed = data["objects"][0]
+    assert boxed["id"] == "first thing#0" and boxed["box"] == [2, 2, 40, 40]
+    assert boxed["box_source"] == "caller" and boxed["score"] is None
+    assert all("box_source" not in o for o in data["objects"][1:])
+
+    bad = await mcp_client_session.call_tool(
+        "spatial_relations", {"src": src, "objects": ["a", "b"], "boxes": [[2, 2, 40, 40]]}
+    )
+    assert bad.is_error
+
+
+@pytest.mark.anyio
 async def test_spatial_relations_masks_are_the_measured_masks(mcp_client_session: ClientSession) -> None:
     """Track N 1a: `masks=true` adds each object's SAM2 mask as COCO RLE; the inner circle's mask lies inside the
     outer's, as the measurement says."""

@@ -432,13 +432,28 @@ def _size_measurement(app: AppContext, image: Image, object_name: str, question_
     }
 
 
-def locate_related(app: AppContext, image: Image, names: Sequence[str]) -> dict[str, Any]:
+def _clip_pixel_box(box: Sequence[float], width: int, height: int) -> list[int]:
+    """A caller's pixel box as int pixels, clipped to the image and grown to whole pixels (`segment`, `spatial_relations`)."""
+    return [
+        max(0, math.floor(box[0])),
+        max(0, math.floor(box[1])),
+        min(width, math.ceil(box[2])),
+        min(height, math.ceil(box[3])),
+    ]
+
+
+def locate_related(
+    app: AppContext, image: Image, names: Sequence[str], boxes: Sequence[Sequence[float] | None] | None = None
+) -> dict[str, Any]:
     """`spatial_relations`' locating step, shared with `query_image`'s spatial cross-check (`_spatial_measurement`).
 
     Each name, in order, up to `_MAX_RELATED_OBJECTS` located: Grounding DINO through `execute_detection` (its
     generic-name guard included), the best-scoring box kept. Returns `located` (`{id, label, box, box_norm, score}`),
     `not_found` (names with no box) and `truncated` (names never asked because the ceiling was reached). The cross-check
     used to call the detector directly, without the guard or the adaptive threshold (Output_And_Ingestion_Plan step 10).
+
+    `boxes`, index-aligned with `names` and already checked by the tool, says which instance is meant: a name with a box
+    is not located, and carries `box_source: "caller"` and a null score. None entries are located as usual.
     """
     located: list[dict[str, Any]] = []
     not_found: list[str] = []
@@ -447,6 +462,20 @@ def locate_related(app: AppContext, image: Image, names: Sequence[str]) -> dict[
         if len(located) >= _MAX_RELATED_OBJECTS:
             truncated = list(names[call_index:])
             break
+        supplied = boxes[call_index] if boxes is not None else None
+        if supplied is not None:
+            box = _clip_pixel_box(supplied, image.width, image.height)
+            located.append(
+                {
+                    "id": f"{object_name}#{call_index}",
+                    "label": object_name,
+                    "box": box,
+                    "box_norm": _norm_boxes([box], image.width, image.height)[0],
+                    "score": None,
+                    "box_source": "caller",
+                }
+            )
+            continue
         detected = execute_detection(app, [image], object_name, backend_preference="grounding_dino")[0]
         if not detected["bboxes"]:
             not_found.append(object_name)
@@ -2422,14 +2451,7 @@ def segment_prompted(
     mask's box and area share, `image_size`, and with `cutout` an RGBA cutout as `detect_objects(cutouts=true)` makes.
     `Sam2.segment_prompt` is the code VisionBench `prompted_segment_gate.py` measured."""
     w, h = image.width, image.height
-    ibox = None
-    if box is not None:
-        ibox = [
-            max(0, math.floor(box[0])),
-            max(0, math.floor(box[1])),
-            min(w, math.ceil(box[2])),
-            min(h, math.ceil(box[3])),
-        ]
+    ibox = _clip_pixel_box(box, w, h) if box is not None else None
     kind = "box_and_points" if ibox and points else ("box" if ibox else "points")
     with image.convert("RGB") as rgb:
         mask, predicted = app.segmenter.segment_prompt(rgb, points=points or None, box=ibox)

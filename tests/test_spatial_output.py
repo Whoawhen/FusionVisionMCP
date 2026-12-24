@@ -2,6 +2,7 @@
 step (`analysis.locate_related`), the names it did not report, each object's score and normalised box, the gap as a
 share of the diagonal, and the page a multi-page PDF was measured on."""
 
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -131,6 +132,60 @@ def test_nothing_found_still_names_the_misses(tmp_path: Any) -> None:
     app: Any = SimpleNamespace(counter=_Counter({}), segmenter=_Segmenter())
     out = _spatial_tool(app)(str(path), ["cup"])
     assert out["objects"] == [] and out["not_found"] == ["cup"]
+
+
+def _two_cups(tmp_path: Any) -> tuple[str, Any]:
+    path = tmp_path / "cups.png"
+    Image.new("RGB", (100, 60), "white").save(path)
+    counter = _Counter({"cup": [([5, 5, 20, 20], 0.9)], "plate": [([40, 5, 60, 20], 0.7)]})
+    return str(path), SimpleNamespace(counter=counter, segmenter=_Segmenter())
+
+
+def test_caller_boxes_replace_locating(tmp_path: Any) -> None:
+    src, app = _two_cups(tmp_path)
+    out = _spatial_tool(app)(src, ["cup", "cup"], boxes=[[60.4, 5, 80.2, 20], [80, 5, 140, 20]])
+    assert app.counter.asked == []
+    assert [o["id"] for o in out["objects"]] == ["cup#0", "cup#1"]
+    # Grown to whole pixels, clipped at the image's edge.
+    assert [o["box"] for o in out["objects"]] == [[60, 5, 81, 20], [80, 5, 100, 20]]
+    assert all(o["score"] is None and o["box_source"] == "caller" for o in out["objects"])
+    assert out["relations"][0]["state"] == "overlapping"
+
+
+def test_a_null_box_is_located_as_usual(tmp_path: Any) -> None:
+    src, app = _two_cups(tmp_path)
+    out = _spatial_tool(app)(src, ["cup", "plate", "fork"], boxes=[[60, 5, 80, 20], None, None])
+    cup, plate = out["objects"]
+    assert app.counter.asked == ["plate", "fork"] and out["not_found"] == ["fork"]
+    assert cup["box_source"] == "caller" and cup["box"] == [60, 5, 80, 20]
+    assert "box_source" not in plate and plate["score"] == 0.7
+
+
+def test_all_null_boxes_change_nothing(tmp_path: Any) -> None:
+    src, app = _two_cups(tmp_path)
+    tool = _spatial_tool(app)
+    # Serialised, because an unmeasurable field is NaN, which never equals itself.
+    given, omitted = tool(src, ["cup", "plate"], boxes=[None, None]), tool(src, ["cup", "plate"])
+    assert json.dumps(given) == json.dumps(omitted)
+
+
+@pytest.mark.parametrize(
+    ("boxes", "message"),
+    [
+        ([[0, 0, 5, 5]], "align"),
+        ([[0, 0, 5], None], "x2 > x1"),
+        ([[9, 0, 5, 5], None], "x2 > x1"),
+        ([[0, 5, 5, 5], None], "x2 > x1"),
+        ([[0, 0, float("inf"), 5], None], "x2 > x1"),
+        ([None, [100, 0, 120, 5]], "outside"),
+        ([None, [-9, 0, 0, 5]], "outside"),
+    ],
+)
+def test_bad_caller_boxes_are_refused(tmp_path: Any, boxes: Any, message: str) -> None:
+    src, app = _two_cups(tmp_path)
+    with pytest.raises(ValueError, match=message):
+        _spatial_tool(app)(src, ["cup", "plate"], boxes=boxes)
+    assert app.counter.asked == []
 
 
 def test_the_cross_check_locates_as_the_tool_does(monkeypatch: pytest.MonkeyPatch) -> None:

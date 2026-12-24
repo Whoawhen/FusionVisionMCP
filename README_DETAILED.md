@@ -762,6 +762,11 @@ verdicts — the caller decides what the numbers mean for the scene at hand.
 - **objects**: Names of the objects to locate and compare, e.g. `["hand", "sword", "shield"]`.
 - **masks** (since 2026-12-19): add each object's `mask`, the SAM2 mask its measurements were made from, as COCO RLE,
   and `mask_format`. 0.80 IoU against COCO's outlines on 281 photos (the box filled in: 0.60). No extra model call.
+- **boxes** (since 2026-12-23): which instance you mean when the image shows several of a named object: one
+  `[x1, y1, x2, y2]` in pixels per entry of `objects`, in order, or `null` to locate that name as usual. An object
+  located this way has `box_source: "caller"` and a null `score`. With the correct boxes supplied, contacts found went
+  from 88 to 99 of 106 and separate pairs wrongly called touching from 23 to 5 of 53. Leave it out when there is one of
+  each object: boxes 10% off then did worse than the automatic ones (31 of 39 against 37).
 
 > **v0.8.0-dev: a maximally vague name is guarded the same way `detect_objects`/`count_objects` are.**
 > A name like `"object"` or `"thing"` with nothing distinctive to point to can come back as one box

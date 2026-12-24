@@ -3,7 +3,8 @@
 Status: **reviewed 2026-12-23 (Opus 5.5). Review Section R supersedes everything below where they disagree.** Written
 by another model (Ergo). The review read only cached data: no model calls, nothing run, no source changed.
 Second pass the same day (Opus 5.6): P6's, P1's and P7's inputs were re-checked against the raw rows, three points were corrected in place
-(marked "corrected"), and step 1's harness was written and checked. **Step 1 ran 2026-12-23 and PASSED (R.4); R.5, the `boxes` argument, waits for the user.**
+(marked "corrected"), and step 1's harness was written and checked. **Step 1 ran 2026-12-23 and PASSED (R.4); R.5, the `boxes` argument, SHIPPED the same day
+(parity 159 / 159). Next would be P1 or P7, both optional.**
 
 ## R. Review (2026-12-23, Opus 5.5): supersedes below
 
@@ -173,7 +174,7 @@ git add benchmarks/p6_oracle_boxes.py    # commit the rules before the run
 C:\AI\MCP\FusionVisionMCP\.venv\Scripts\python.exe benchmarks\p6_oracle_boxes.py
 ```
 
-### R.5 Step 1b: the `boxes` argument (only if step 1 passes and the user wants it)
+### R.5 Step 1b: the `boxes` argument: SHIPPED 2026-12-23 on the user's decision
 
 - **Signature:** `spatial_relations(..., boxes: list[list[float] | None] | None = None)`, pixels `[x1, y1, x2, y2]`,
   aligned with `objects`; `null` means locate that name as today.

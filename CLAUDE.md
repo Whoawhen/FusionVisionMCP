@@ -495,6 +495,14 @@ here and reverted the same day (it matched the wrong instance and its masks stop
 statistics over a mask (overlap fractions, distance transforms, band centroids) to skeleton-based ones, which
 inverted on real photos, and validate every new metric against a negative control as well as a positive one.
 
+**`boxes`** (opt-in, P6, shipped 2026-12-23 on the user's decision; `locate_related(boxes=...)`): one pixel box or null
+per name says which instance is meant; a boxed name skips Grounding DINO and carries `box_source: "caller"` and a null
+score. Oracle run VisionBench `p6_oracle_boxes.py` (rules `51df035`, result `8431035`; round 12, seen, labelled boxes):
+contacts 88 -> 99 of 106 (CI 4.7 to 17.0 points), separate pairs called touching 23 -> 5 of 53 (exactly its limit).
+Quote it only as "with the correct boxes supplied": whether callers pick the right box is not measured. Boxes 10% off
+lost 6 of 37 contacts on one-of-each pairs, so it is for several instances only. `query_image`'s cross-check does not
+pass it. Clipping is `segment`'s (`_clip_pixel_box`). Parity `p6_ship_parity.py` 159/159.
+
 ### Mask export (`masks=true` on `detect_objects` and `spatial_relations`)
 
 Track N 1a, shipped 2026-12-19 on the user's decision (`masks.py`, `analysis.add_masks`). Both return **SAM2** masks as

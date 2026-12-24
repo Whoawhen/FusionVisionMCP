@@ -43,6 +43,9 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   that may move a count by one step on photos, or veto a flat-image count).
 - `critique_composition`: `background: {busy, reliability}` (`check_background`) and a named
   `subject`.
+- `spatial_relations`: `boxes` (one pixel box or null per name) says which instance is meant when an
+  image shows several. With the correct boxes supplied, contacts found went 88 -> 99 of 106 and separate
+  pairs wrongly called touching 23 -> 5 of 53. Opt-in; output without it is unchanged.
 - `detect_objects` and `spatial_relations`: `masks=true` returns each box's or object's SAM2 mask as COCO RLE
   (0.81 / 0.80 IoU against COCO's outlines on 281 photos, where the box itself scores 0.61 / 0.60).
 - `--transport streamable-http`: one server several MCP clients share by URL.
