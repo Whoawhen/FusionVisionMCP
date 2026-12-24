@@ -16,8 +16,8 @@ Everything runs on your own machine, on CPU by default. No image leaves it.
   <img alt="FusionVisionMCP" src="FusionVisionMCP-Light.jpg">
 </picture>
 
-🚧 **Work in progress.** Every tool reports how far its output can be trusted (see below);
-[README_DETAILED.md](README_DETAILED.md) has the measured results and known limits.
+Every tool reports how far its output can be trusted (see [below](#what-to-trust)). [README_DETAILED.md](README_DETAILED.md)
+describes each tool, with its measured results and known limits.
 
 > [Why](#why-fusionvisionmcp) | [Quick start](#quick-start) | [Pick the right tool](#pick-the-right-tool) | [What to trust](#what-to-trust) |
 > [Memory](#memory-and-speed) | [Troubleshooting](docs/troubleshooting.md) | [How it works](#how-it-works)
@@ -274,9 +274,8 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md).
 
 ### Claude Desktop bundle
 
-A one-click `.mcpb` bundle is on the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page, but the
-latest release, v0.8.2 (2026-09-17), predates most of what this page describes (LFM2.5-VL, SAM 3, PP-OCRv6). Use the
-[Quick start](#quick-start) for the current server.
+A one-click `.mcpb` bundle is on the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page. Take
+v0.9.0 or later: older bundles predate most of what this page describes.
 
 ---
 

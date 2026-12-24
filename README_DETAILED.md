@@ -365,7 +365,7 @@ other.
 | Windows device path (`\\.\...`) | no | no | no |
 
 You can also set the environment variables `FUSION_VISION_ALLOW_URLS` or `FUSION_VISION_ALLOW_LOCAL_NETWORK` to `true`, or,
-in `.mcpb` bundles built after v0.8.2, use the **Allow internet URLs** and **Allow local network** switches.
+in `.mcpb` bundles from v0.9.0 on, use the **Allow internet URLs** and **Allow local network** switches.
 
 A URL is judged by the address it resolves to, not by its name. Every redirect is checked again, and so is the address
 actually connected to. If your system uses an HTTP proxy, the proxy makes the connection, so that last check does not apply.
