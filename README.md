@@ -35,10 +35,10 @@ What was sitting idle was CPU and system RAM. This MCP server was created to lev
 resource.
 
 It isn't a replacement for Claude's own vision. Building it meant finding where small local models fall short and
-improving what I could, but frontier models are still ahead: on the same 240 questions the best one tested was right 94%
-of the time and `query_image` 81%, and they count better and read badly blurred text better. What you get here is routine
-CV work that uses far less of your allowance, images that stay on your machine, a measured reliability with each result,
-and some outputs a chat model doesn't return, such as object outlines and measured contact, gaps and containment.
+improving what I could, resulting in a capable CPU-based solution built to provide computer vision data to your calling
+model. The result is a provider for routine CV work that uses far less of your allowance, with images that stay on your
+machine, a measured reliability with each result, and some outputs a chat model doesn't return, such as object outlines
+and measured contact, gaps and containment.
 
 ---
 
