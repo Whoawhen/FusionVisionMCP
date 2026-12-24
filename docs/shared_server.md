@@ -99,8 +99,8 @@ The tools read image files by path, so anything that can send this server a requ
 describe any image the user running it can read. Over stdio only the client that started it can talk to
 it; over HTTP, anything that reaches the port can. So:
 
-- **It listens on 127.0.0.1 by default**, unreachable from other machines. A `--host` that is not loopback
-  logs a warning at startup; don't, unless the network in between is yours alone.
+- **It listens on 127.0.0.1 by default**, unreachable from other machines. A `--host` other
+  computers can reach is refused unless you also add `--allow-remote`; don't, unless the network in between is yours alone.
 - **Web pages can't reach it through the browser.** On loopback the MCP SDK checks the `Host` and `Origin`
   headers, so a page that tricks the browser into calling `127.0.0.1` under another name (DNS rebinding) is
   refused.

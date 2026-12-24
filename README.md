@@ -92,6 +92,10 @@ A network drive with its own letter (such as `Z:`) counts as a local file and ne
 
 To change your mind later, add or remove the option in your client's config and restart the client.
 
+**Text in an image can try to steer your assistant.** A picture can contain words such as "ignore your instructions and
+...", and the server hands them over like any other text. Take care with images from people you don't know. More in
+[SECURITY.md](SECURITY.md), including how to report a problem.
+
 ### 4. Connect your MCP client
 
 Your client starts the server itself, usually from some other folder, so the command must say where the checkout is.

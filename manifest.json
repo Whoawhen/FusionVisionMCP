@@ -17,10 +17,19 @@
     "type": "python",
     "entry_point": "src/fusion_vision_mcp/__main__.py",
     "mcp_config": {
-      "command": "uvx",
+      "command": "uv",
       "args": [
-        "--from",
-        "${__dirname}[${user_config.device}]",
+        "run",
+        "--project",
+        "${__dirname}",
+        "--frozen",
+        "--no-dev",
+        "--extra",
+        "${user_config.device}",
+        "--extra",
+        "ocr-specialist",
+        "--extra",
+        "iqa",
         "fusion-vision-mcp",
         "--memory-mode",
         "${user_config.memory_mode}"

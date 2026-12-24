@@ -1,0 +1,8 @@
+{
+  "name": "bundle-tools",
+  "private": true,
+  "description": "Pins the tool that packs the .mcpb bundle, with its whole dependency tree (release.yml).",
+  "dependencies": {
+    "@anthropic-ai/mcpb": "2.1.2"
+  }
+}

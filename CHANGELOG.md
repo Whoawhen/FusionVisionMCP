@@ -22,6 +22,11 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   TGA and others) are now refused**; convert them first.
 - A PDF whose requested pages come to more than 500 million pixels is refused before anything is rendered, and a
   question may have at most 2,000 characters.
+- **A shared server on an address other computers can reach now needs `--allow-remote`** as well as `--host`. There is still
+  no password.
+- The `.mcpb` bundle installs the exact tested package versions and includes the OCR engine, which it lacked.
+- The server's instructions tell assistants not to follow directions found in images. That lowers the risk; it does not
+  remove it. See [SECURITY.md](SECURITY.md), which also says how to report a vulnerability.
 - Pillow 13, urllib3 2.8 and mcp 2.4 fix known vulnerabilities, some reachable from a crafted image or download.
 
 ### Models

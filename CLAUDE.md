@@ -657,6 +657,10 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   rendering; a single image keeps Pillow's own 178-million refusal (its 89-million warning stays a warning, so 108 MP
   phone photos open). `question._short_gaps` shortens whitespace runs because `_SPATIAL_PATTERN` is cubic on them; the
   pattern itself is gate-frozen. `tests/test_images.py` and `tests/test_question.py` hold the attacks.
+- **Release pipeline** (2026-12-24): actions are pinned to commits and `mcp-publisher` to a version and hash; `mcpb` comes
+  from `.github/mcpb/package-lock.json`, in a job with no write access. Check edits with `uvx zizmor .github`. The bundle
+  runs `uv run --frozen` with every extra, so it uses `uv.lock` and the OpenCV override (`uvx` ignored both);
+  `tests/test_bundle.py` pins that. A non-loopback `--host` needs `--allow-remote`.
 - `access.py` -- where images may come from (2026-12-24, the user's decision): local files only, unless the installer adds
   `--allow-urls` or `--allow-local-network` (independent; also `FUSION_VISION_ALLOW_*` for the `.mcpb` switches). It
   refuses a UNC path before any filesystem call (merely stat-ing one signs in to the host), and checks a URL's resolved

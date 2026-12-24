@@ -95,6 +95,15 @@ def test_a_foreign_host_header_is_refused(http_server: str) -> None:
     assert 400 <= excinfo.value.code < 500
 
 
+def test_a_non_loopback_host_needs_allow_remote() -> None:
+    """Refused before anything listens, so even 0.0.0.0 is safe to ask for here."""
+    for host in ("0.0.0.0", "192.0.2.1", "::", ""):
+        args = [sys.executable, "-m", "fusion_vision_mcp", "--transport", "streamable-http", "--host", host]
+        done = subprocess.run(args, capture_output=True, timeout=60, check=False)
+        assert done.returncode == 2, host
+        assert b"--allow-remote" in done.stderr, host
+
+
 def test_a_non_loopback_host_is_warned_about() -> None:
     """Only the warning is checked. 192.0.2.1 is a documentation address no machine has, so the bind
     fails and the server exits without ever listening (0.0.0.0 would raise a firewall prompt)."""
@@ -108,6 +117,7 @@ def test_a_non_loopback_host_is_warned_about() -> None:
             "streamable-http",
             "--host",
             "192.0.2.1",
+            "--allow-remote",
             "--port",
             str(port),
         ],

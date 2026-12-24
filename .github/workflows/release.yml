@@ -1,21 +1,53 @@
 name: Release
 # Builds the .mcpb bundle and attaches it to a GitHub release. Deliberately does NOT publish to the MCP Registry -- see docs/Registry_Publish.md.
 
+# Two jobs, so the third-party packing tool never runs with permission to change the repository or its releases.
 on:
   push:
     tags:
       - "v*.*.*"
-permissions:
-  contents: write
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  release:
+  build:
+    name: Build the bundle
     runs-on: ubuntu-24.04 # pinned 2026-10-16: ubuntu-latest moves to 26 on 2026-10-19; move deliberately
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
-      - name: Create package artifact (named explicitly -- pack's default uses the working dir's basename, not the package name)
-        run: npx @anthropic-ai/mcpb pack . fusion-vision-mcp.mcpb
-      - name: Release (prerelease auto-set for a suffixed tag, e.g. v0.8.2-rc.1)
-        uses: softprops/action-gh-release@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          files: "*.mcpb"
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          persist-credentials: false
+      - name: Install the packing tool (exact versions and hashes from .github/mcpb/package-lock.json)
+        run: npm ci --ignore-scripts --no-fund --no-audit --prefix .github/mcpb
+      - name: Create package artifact (named explicitly -- pack's default uses the working dir's basename, not the package name)
+        run: |
+          .github/mcpb/node_modules/.bin/mcpb pack . fusion-vision-mcp.mcpb
+          sha256sum fusion-vision-mcp.mcpb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle
+          path: fusion-vision-mcp.mcpb
+          if-no-files-found: error
+  release:
+    name: Create the GitHub release
+    needs: build
+    runs-on: ubuntu-24.04 # pinned 2026-10-16: ubuntu-latest moves to 26 on 2026-10-19; move deliberately
+    permissions:
+      contents: write # create the release and attach the bundle
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+      - name: Release (marked prerelease for a suffixed tag, e.g. v0.8.2-rc.1)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          flags=()
+          case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" fusion-vision-mcp.mcpb --verify-tag --title "$TAG" \
+            --notes "See [CHANGELOG.md](https://github.com/$GH_REPO/blob/$TAG/CHANGELOG.md)." "${flags[@]}"

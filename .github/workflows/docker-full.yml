@@ -3,6 +3,8 @@ name: Docker Full Build
 
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build-and-smoke:
     # Builds the complete image, including the ~1.5GB Florence-2-large weights the
@@ -28,7 +30,9 @@ jobs:
     runs-on: ubuntu-24.04 # pinned 2026-10-16: ubuntu-latest moves to 26 on 2026-10-19; move deliberately
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build the full image (downloads Florence-2-large, ~1.5GB)
         run: docker build -t fusion-vision-mcp:smoke .
       - name: Smoke-check that CMD's arguments still parse

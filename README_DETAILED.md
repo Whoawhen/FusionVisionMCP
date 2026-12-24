@@ -1064,8 +1064,9 @@ task tokens this server does not expose as their own tool.
   devices on the local network, including web services on this computer. Off by default.
 - **--transport**: `stdio` (default; each client starts its own server) or `streamable-http` (one long-lived server
   that several clients share by URL, `http://HOST:PORT/mcp`). See [docs/shared_server.md](docs/shared_server.md).
-- **--host** / **--port**: Where the `streamable-http` server listens; `127.0.0.1` and `8765` by default. Keep the
-  host on loopback: there is no authentication.
+- **--host** / **--port**: Where the `streamable-http` server listens; `127.0.0.1` and `8765` by default. Any
+  host other computers can reach also needs **--allow-remote**: there is no authentication, so anyone who reaches the port
+  can read any image or PDF you can.
 - **--device**: Torch device all models load onto, e.g. `cpu`, `cuda`, `cuda:1`, `mps`. Auto-detected (MPS,
   then CUDA, then CPU) when unset. Set this to pin the server to a specific accelerator, force CPU on a shared
   GPU box, or target a non-default GPU index — including a GPU-equipped cloud VM, since this is a plain local

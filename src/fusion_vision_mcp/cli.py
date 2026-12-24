@@ -230,8 +230,16 @@ def resolve_memory_mode(memory_mode: str) -> float:
     default=LOOPBACK_HOSTS[0],
     show_default=True,
     help=(
-        "Address the streamable-http server listens on. Keep it on loopback: there is no authentication, "
-        "and anyone who can reach the port can make the server read any image file this user can read."
+        "Address the streamable-http server listens on. Any but this computer's own (127.0.0.1) also needs "
+        "--allow-remote."
+    ),
+)
+@click.option(
+    "--allow-remote",
+    is_flag=True,
+    help=(
+        "Accept a --host other computers can reach. There is no password: anyone who can reach the port can make the "
+        "server read any image or PDF this user can read. Only for a network that is yours alone."
     ),
 )
 @click.option(
@@ -261,6 +269,7 @@ def main(
     allow_local_network: bool,
     transport: Literal["stdio", "streamable-http"],
     host: str,
+    allow_remote: bool,
     port: int,
 ) -> None:
     """
@@ -269,6 +278,13 @@ def main(
     Moondream2, PP-OCRv6, EasyOCR and CLIP.
     """
     logger = logging.getLogger(__name__)
+
+    if transport != "stdio" and host not in LOOPBACK_HOSTS and not allow_remote:
+        raise click.BadParameter(
+            f"{host} can be reached from other computers, and the server has no authentication: anyone who reaches it "
+            "can read any image or PDF you can. Use 127.0.0.1, or add --allow-remote if the network is yours alone.",
+            param_hint="--host",
+        )
 
     idle_minutes = float(idle_timeout) if idle_timeout is not None else resolve_memory_mode(memory_mode)
 

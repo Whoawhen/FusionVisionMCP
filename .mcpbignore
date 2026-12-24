@@ -1,4 +1,16 @@
 .*
+!.python-version
+node_modules/
+*.mcpb
+*.log
+CLAUDE.md
+BRIEFING.md
+CLINE_INTEGRATION.md
+Future_Ideas/
+scripts/
+docs/history.md
+docs/Registry_Publish.md
+FusionVisionMCP-*.jpg
 tests/
 __pycache__/
 server.json
