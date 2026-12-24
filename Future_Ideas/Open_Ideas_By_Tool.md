@@ -254,6 +254,9 @@ barred; needs a non-Chinese model).
 
 ## Parked
 
+- **Blank-image re-ask as a `query_image` confidence signal** (Ergo P3) and **Kosmos-2.5 as a table reader** (Ergo P4):
+  too large for the release. P3 needs a calibrator refit and a fresh VQA round; P4 needs a new 1.3B model and restated
+  bars. Source: [archive/Ergo_CV_Quality_improvment.md](archive/Ergo_CV_Quality_improvment.md) R.2.
 - **Gemini as an optional backend** for `caption` and `query_image`. Built on branch `feat/gemini-optional-backend`
   (`9757a88`), never merged. It was written to replace Moondream2 and Florence-2, which LFM2.5-VL has since
   replaced in both tools, so it needs re-justifying before it is revived. Source:

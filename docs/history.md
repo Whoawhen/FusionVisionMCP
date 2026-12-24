@@ -1719,7 +1719,7 @@ exactly 10.
 
 ## `spatial_relations` takes the caller's boxes (P6, 2026-12-23)
 
-Ergo's CV plan, step 1 (`Future_Ideas/Ergo_CV_Quality_improvment.md`, R.4 and R.5). `locate_related` keeps the
+Ergo's CV plan, step 1 (`Future_Ideas/archive/Ergo_CV_Quality_improvment.md`, R.4 and R.5). `locate_related` keeps the
 best-scoring box per name, so a second instance of the same thing can be measured instead of the one meant: on round
 12, all 23 separate pairs wrongly called touching had located a wrong instance. The P5 screen had already failed to pick
 better automatically (distractor contacts 51 -> 53 of 67, false touch 23 -> 27 of 53).

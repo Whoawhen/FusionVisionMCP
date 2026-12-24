@@ -1,6 +1,7 @@
 # CV_QUALITY_IMPROVEMENT_PLAN.md
 
-Status: **reviewed 2026-12-23 (Opus 5.5). Review Section R supersedes everything below where they disagree.** Written
+Status: **CLOSED by the user 2026-12-24.** P6 shipped; P1 and P7 failed (R.6); P2 closed; P5 never run; P3 and P4 are
+parked in `Open_Ideas_By_Tool.md`. Before that: **reviewed 2026-12-23 (Opus 5.5). Review Section R supersedes everything below where they disagree.** Written
 by another model (Ergo). The review read only cached data: no model calls, nothing run, no source changed.
 Second pass the same day (Opus 5.6): P6's, P1's and P7's inputs were re-checked against the raw rows, three points were corrected in place
 (marked "corrected"), and step 1's harness was written and checked. **Step 1 ran 2026-12-23 and PASSED (R.4); R.5, the `boxes` argument, SHIPPED the same day
