@@ -6,6 +6,16 @@ Everything since v0.8.2 (2026-09-16). Each change was measured on VisionBench
 (`C:\AI\Projects\VisionBench`, where benchmarking moved on 2026-09-18) before it shipped; the
 figures below are its held-out results, and CLAUDE.md has the detail.
 
+### Security
+
+- **The server opens only local files by default.** URLs and network shares now need an option at install:
+  `--allow-urls` (public http(s) URLs) and `--allow-local-network` (Windows shares, and URLs of devices on the local
+  network or this computer). **If you pass URLs today, add `--allow-urls` to your client's config.** See the README's
+  "Choose what it may open".
+- Every redirect and the address actually connected to are checked, and a download stops after 120 seconds.
+- Windows device paths are never opened.
+- Pillow 13, urllib3 2.8 and mcp 2.4 fix known vulnerabilities, some reachable from a crafted image or download.
+
 ### Models
 
 - **LFM2.5-VL-3B (Liquid AI) now backs `caption` and `query_image`**, on ONNX Runtime on CPU.

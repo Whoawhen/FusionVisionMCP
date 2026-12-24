@@ -24,7 +24,11 @@
         "fusion-vision-mcp",
         "--memory-mode",
         "${user_config.memory_mode}"
-      ]
+      ],
+      "env": {
+        "FUSION_VISION_ALLOW_URLS": "${user_config.allow_urls}",
+        "FUSION_VISION_ALLOW_LOCAL_NETWORK": "${user_config.allow_local_network}"
+      }
     }
   },
   "user_config": {
@@ -40,6 +44,20 @@
       "title": "Compute device",
       "description": "Which torch build to install. \"cpu\" runs everything on the processor and is the default -- it works everywhere and downloads about 2 GB less. \"cu130\" installs the CUDA 13 build for an NVIDIA GPU (Linux or Windows; requires a driver supporting CUDA 13, and pulls roughly 2 GB of CUDA runtime). Verified on an RTX 5060 (Blackwell, sm_120). macOS uses its own CPU/MPS build regardless, so leave this at \"cpu\" there.",
       "default": "cpu",
+      "required": false
+    },
+    "allow_urls": {
+      "type": "boolean",
+      "title": "Allow internet URLs",
+      "description": "Off: the server opens only image and PDF files on this computer. On: it can also open public web addresses (http and https). The assistant picks the addresses, so a page or document it reads could steer it to one. Leave this off unless you work with images on websites.",
+      "default": false,
+      "required": false
+    },
+    "allow_local_network": {
+      "type": "boolean",
+      "title": "Allow local network",
+      "description": "Off: the server does not open network shares or contact devices on your network. On: it can open Windows shares (\\\\server\\share) and web addresses of devices on your network or programs on this computer. Windows signs in to a share with your account, so turn this on only on a network you trust. Drives mapped to a letter work without it.",
+      "default": false,
       "required": false
     }
   },

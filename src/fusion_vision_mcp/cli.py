@@ -13,8 +13,10 @@ from . import (
     DEFAULT_SAM2_MODEL,
     SERVER_NAME,
     VQA_MODELS,
+    access,
     server,
 )
+from .access import ALLOW_LOCAL_NETWORK_ENV, ALLOW_URLS_ENV
 from .constants import MEMORY_RESERVE_GB
 
 #: Named presets for `--memory-mode`, in minutes of inactivity before a model is
@@ -186,6 +188,29 @@ def resolve_memory_mode(memory_mode: str) -> float:
     ),
 )
 @click.option(
+    "--allow-urls",
+    is_flag=True,
+    default=False,
+    envvar=ALLOW_URLS_ENV,
+    show_envvar=True,
+    help=(
+        "Let tools open images and PDFs from public http(s) URLs. Off by default: the server opens only files on "
+        "this computer. The assistant picks the URLs, so a page or document it reads could steer it to one."
+    ),
+)
+@click.option(
+    "--allow-local-network",
+    is_flag=True,
+    default=False,
+    envvar=ALLOW_LOCAL_NETWORK_ENV,
+    show_envvar=True,
+    help=(
+        "Let tools open images and PDFs from your local network: Windows shares (\\\\server\\share) and http(s) URLs of "
+        "devices on it, including web services on this computer. Off by default. Only for networks you trust: "
+        "Windows signs in to a share with your account. Drives mapped to a letter work without it."
+    ),
+)
+@click.option(
     "--transport",
     type=click.Choice(["stdio", "streamable-http"]),
     default="stdio",
@@ -229,6 +254,8 @@ def main(
     memory_budget: float | None,
     memory_reserve: float,
     device: str | None,
+    allow_urls: bool,
+    allow_local_network: bool,
     transport: Literal["stdio", "streamable-http"],
     host: str,
     port: int,
@@ -257,6 +284,8 @@ def main(
         vqa_model=vqa_model,
         memory_budget_gb=memory_budget,
         memory_reserve_gb=memory_reserve,
+        allow_urls=allow_urls,
+        allow_local_network=allow_local_network,
     )
 
     logger.info(f"Starting server with {model} + {moondream_model}@{moondream_revision} (Press CTRL+D to quit)")
@@ -266,6 +295,7 @@ def main(
         logger.info("Models will stay loaded for the lifetime of the server, unless memory runs short")
     if memory_budget is not None:
         logger.info(f"Loaded models are kept under a {memory_budget:g} GB budget")
+    logger.info(access.current().describe())
     if transport == "stdio":
         s.run()
     else:

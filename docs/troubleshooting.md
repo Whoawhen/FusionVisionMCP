@@ -6,6 +6,7 @@ much memory is free, and every recent load, release and refusal with its reason.
 - [Install](#install)
 - [Connecting](#connecting)
 - [Slow or refused calls](#slow-or-refused-calls)
+- [URLs and network shares are refused](#urls-and-network-shares-are-refused)
 - [SAM 3 access](#sam-3-access)
 - [Results that look wrong](#results-that-look-wrong)
 - [For contributors](#for-contributors)
@@ -59,6 +60,24 @@ spare it.
 
 **Several clients each load their own models.** Each client starts its own server by default. Run one shared server
 instead: [shared_server.md](shared_server.md).
+
+## URLs and network shares are refused
+
+The server opens only files on this computer unless it was started to allow more. Either save the image and use its
+local path, or add the option the error names to the server's arguments in your client's config, then restart the client:
+
+| The error mentions | It was asked to open | Add |
+|---|---|---|
+| `--allow-urls` | a website address | `--allow-urls` |
+| `--allow-local-network` | a network share, a device on your network, or a program on this computer | `--allow-local-network` |
+
+Read [what each one allows](../README.md#3-choose-what-it-may-open) first. To check what is on, ask your assistant to
+call `server_status` and look at `image_sources`.
+
+- **Both options are off after an update.** Versions up to v0.8.2 opened any URL. Now it has to be turned on.
+- **`--allow-urls` is on, but an address on your own network is refused.** That needs `--allow-local-network`; the two
+  are separate. A website that redirects to a local address is refused for the same reason.
+- **A shared server (`--transport streamable-http`).** Add the option where that server is started, not in each client.
 
 ## SAM 3 access
 

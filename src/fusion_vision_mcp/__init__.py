@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Final, cast
 
 from mcp.server.mcpserver import MCPServer
 
-from fusion_vision_mcp import defect_probe
+from fusion_vision_mcp import access, defect_probe
 from fusion_vision_mcp.constants import (
     CAPTION_MODELS,
     DEFAULT_AESTHETIC_MODEL,
@@ -334,12 +334,19 @@ def server(
     vqa_model: str = VQA_MODELS[0],
     memory_budget_gb: float | None = None,
     memory_reserve_gb: float = MEMORY_RESERVE_GB,
+    allow_urls: bool = False,
+    allow_local_network: bool = False,
 ) -> MCPServer:
-    """Creates a new FastMCP server instance with the specified name and model ID."""
+    """Creates a new FastMCP server instance with the specified name and model ID.
+
+    `allow_urls` and `allow_local_network` widen where images may come from, for the whole process (see `access`).
+    """
+    sources = access.Access(urls=allow_urls, local_network=allow_local_network)
+    access.configure(sources)
     mcp = MCPServer(
         name,
         version=version("fusion-vision-mcp"),
-        instructions=SERVER_INSTRUCTIONS,
+        instructions=f"{SERVER_INSTRUCTIONS}\n{sources.describe()}\n",
         lifespan=partial(
             app_lifespan,
             model_id=model_id,

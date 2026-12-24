@@ -31,11 +31,11 @@ repos:
         args: []
         files: ^src/
         additional_dependencies:
-          - "mcp>=2"
+          - "mcp>=2.2"
           - "rich-click>=1.8.8"
           - "types-requests>=2.32.0.20250328"
           - "torch>=2.6"
-          - "pillow>=11.1"
+          - "pillow>=13"
           - "pytest>=8.3.4"
           - "numpy>=2.1"
           - "scipy>=1.14"

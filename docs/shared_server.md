@@ -16,6 +16,9 @@ fusion-vision-mcp --transport streamable-http            # http://127.0.0.1:8765
 fusion-vision-mcp --transport streamable-http --port 9000 --memory-mode aggressive
 ```
 
+The server opens only files on this computer unless you add `--allow-urls` or `--allow-local-network`. The choice
+applies to every client that connects; see [what each one allows](../README.md#3-choose-what-it-may-open).
+
 Every other option (`--memory-mode`, `--memory-budget`, `--device`, the model choices) works as it does
 over stdio. Clients no longer start the server, so something has to keep it running: see below.
 
@@ -46,6 +49,8 @@ $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBa
 Register-ScheduledTask -TaskName "FusionVisionMCP shared server" -Action $action -Trigger $trigger -Settings $settings
 Start-ScheduledTask -TaskName "FusionVisionMCP shared server"
 ```
+
+To add server options, put them at the end of `-Argument`, inside the quotes: `... -File `"$script`" --allow-urls"`.
 
 Remove it with `Unregister-ScheduledTask -TaskName "FusionVisionMCP shared server"`. `Stop-ScheduledTask` does not
 stop the supervisor or the server it started; stop those too (`Get-NetTCPConnection -LocalPort 8765 -State Listen`
@@ -99,6 +104,7 @@ it; over HTTP, anything that reaches the port can. So:
 - **Web pages can't reach it through the browser.** On loopback the MCP SDK checks the `Host` and `Origin`
   headers, so a page that tricks the browser into calling `127.0.0.1` under another name (DNS rebinding) is
   refused.
+- **Clients can make it open what you allowed.** Local files always; URLs and the local network only with their options.
 - **There is no authentication.** Other programs, and on a shared machine other users' programs, can reach
   a loopback port. If the machine has accounts you don't trust, keep stdio.
 

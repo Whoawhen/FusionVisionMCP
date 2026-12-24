@@ -1,14 +1,13 @@
-"""`images.get_images`: PDF detection, `pages`, and the download cap (Output_And_Ingestion_Plan step 1).
+"""`images.get_images`: PDF detection and `pages` (Output_And_Ingestion_Plan step 1).
 
-No model is loaded and no network is used: HTTP is faked, PDFs are built with Pillow.
+No model is loaded and no network is used: downloads are faked, PDFs are built with Pillow.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
-from typing import Any, Self
+from typing import Any
 
 import pytest
 from PIL import Image
@@ -41,74 +40,43 @@ def _near(a: tuple[int, ...], b: tuple[int, ...]) -> bool:
     return all(abs(x - y) <= 3 for x, y in zip(a, b, strict=True))
 
 
-class _FakeResponse:
-    def __init__(self, body: bytes, headers: dict[str, str]) -> None:
-        self._body = body
-        self.headers = headers
-
-    def __enter__(self) -> Self:
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        return None
-
-    def raise_for_status(self) -> None:
-        return None
-
-    def iter_content(self, chunk_size: int = 1) -> Iterator[bytes]:
-        for i in range(0, len(self._body), chunk_size):
-            yield self._body[i : i + chunk_size]
-
-
 @pytest.fixture
 def fake_http(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """`access.download` faked: what may be downloaded, and how, is `test_access.py`'s."""
     served: dict[str, Any] = {}
 
-    def fake_get(url: str, **kwargs: Any) -> _FakeResponse:
-        served["kwargs"] = kwargs
-        return _FakeResponse(served["body"], served["headers"])
+    def fake_download(url: str, user_agent: str, max_bytes: int) -> tuple[bytes, str]:
+        served["args"] = (url, user_agent, max_bytes)
+        return served["body"], served["media_type"]
 
-    monkeypatch.setattr(images_mod.requests, "get", fake_get)
+    monkeypatch.setattr(images_mod.access, "download", fake_download)
     return served
 
 
 @pytest.mark.parametrize(
-    "headers",
-    [
-        {"Content-Type": "application/pdf"},
-        {"Content-Type": "application/pdf; charset=binary"},
-        {"Content-Type": "application/octet-stream"},
-        {},
-    ],
-    ids=["pdf", "pdf-with-parameter", "octet-stream", "no-content-type"],
+    "media_type",
+    ["application/pdf", "application/octet-stream", ""],
 )
-def test_url_pdf_is_detected_whatever_the_content_type(fake_http: dict[str, Any], headers: dict[str, str]) -> None:
-    fake_http.update(body=_pdf_bytes(), headers=headers)
+def test_url_pdf_is_detected_whatever_the_content_type(fake_http: dict[str, Any], media_type: str) -> None:
+    fake_http.update(body=_pdf_bytes(), media_type=media_type)
     with get_images("https://example.org/doc") as pages:
         assert len(pages) == 3
         assert [_near(_centre(p), c) for p, c in zip(pages, COLOURS, strict=True)] == [True] * 3
-    assert fake_http["kwargs"]["stream"] is True
-    assert "User-Agent" in fake_http["kwargs"]["headers"]
+    assert fake_http["args"][1].startswith("FusionVisionMCP/")
+    assert fake_http["args"][2] == images_mod.MAX_DOWNLOAD_BYTES
 
 
 def test_url_image_without_content_type(fake_http: dict[str, Any]) -> None:
-    fake_http.update(body=_png_bytes(), headers={})
+    fake_http.update(body=_png_bytes(), media_type="")
     with get_images("https://example.org/pic") as pages:
         assert len(pages) == 1
         assert pages[0].size == (40, 30)
 
 
 def test_url_pages_selects_and_orders(fake_http: dict[str, Any]) -> None:
-    fake_http.update(body=_pdf_bytes(), headers={"Content-Type": "application/pdf"})
+    fake_http.update(body=_pdf_bytes(), media_type="application/pdf")
     with get_images("https://example.org/doc.pdf", pages=[3, 1]) as pages:
         assert [_near(_centre(p), c) for p, c in zip(pages, [COLOURS[2], COLOURS[0]], strict=True)] == [True, True]
-
-
-def test_download_over_the_cap_stops(fake_http: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(images_mod, "MAX_DOWNLOAD_BYTES", 1000)
-    fake_http.update(body=b"x" * 5000, headers={"Content-Type": "image/png"})
-    with pytest.raises(ValueError, match="larger than"), get_images("https://example.org/big.png"):
-        pass
 
 
 def test_local_pdf_pages(tmp_path: Path) -> None:

@@ -648,6 +648,11 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   the page count in `Image.info` (`PAGE_NUMBER_KEY`, `PAGE_COUNT_KEY`); `images.page_scope` turns them into the
   `assessed_page*` / `reference_page*` fields, emitted only for PDFs of more than one page. No page limit, by the user's choice
   (2026-12-07). `tests/test_images.py` pins all of it without network or models.
+- `access.py` -- where images may come from (2026-12-24, the user's decision): local files only, unless the installer adds
+  `--allow-urls` or `--allow-local-network` (independent; also `FUSION_VISION_ALLOW_*` for the `.mcpb` switches). It
+  refuses a UNC path before any filesystem call (merely stat-ing one signs in to the host), and checks a URL's resolved
+  addresses, every redirect hop and the connected peer. Any new way to load an image goes through `get_images`, or it
+  bypasses this. `tests/test_access.py` holds the attacks.
 - `params.py` -- the `Annotated` parameter types. Their `Field(description=...)` text is what a calling agent
   reads at tool-selection time, so it is public contract, not decoration.
 

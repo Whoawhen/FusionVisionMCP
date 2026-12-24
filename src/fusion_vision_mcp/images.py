@@ -1,7 +1,8 @@
 """Loading images from a path or URL, including multi-page PDFs.
 
 Every tool takes its input through `get_images`, so this is the one place that knows a
-PDF becomes one image per page and that a URL needs a descriptive User-Agent.
+PDF becomes one image per page and that a URL needs a descriptive User-Agent. Which sources
+may be opened at all (URLs and network shares are off by default) is `access`.
 """
 
 import importlib.metadata
@@ -12,18 +13,14 @@ from io import BytesIO
 from pathlib import Path
 from typing import Final
 
-import requests
 from PIL.Image import Image
 from PIL.Image import open as open_image
 from pypdfium2 import PdfDocument
 
+from fusion_vision_mcp import access
 from fusion_vision_mcp.constants import REGION_MIN_SIDE, REGION_PAD
 
 SERVER_NAME: Final[str] = "FusionVisionMCP"
-
-#: (connect, read) seconds for outbound image/PDF fetches. Without a timeout a hung
-#: host blocks the serving thread indefinitely and the MCP client sees a dead server.
-_HTTP_TIMEOUT: Final[tuple[float, float]] = (5.0, 30.0)
 
 #: `requests`' default User-Agent identifies the library, not a specific client, and
 #: some hosts reject it outright as an anti-scraping measure -- confirmed live against
@@ -83,19 +80,6 @@ def page_scope(image: Image, prefix: str = "") -> dict[str, int]:
     return {f"{prefix}page": int(image.info[PAGE_NUMBER_KEY]), f"{prefix}page_count": count}
 
 
-def _download(src: str) -> tuple[bytes, str]:
-    """GET `src` with the server's User-Agent and timeouts; return (body, media type), stopping at the size cap."""
-    with requests.get(src, headers={"User-Agent": _USER_AGENT}, timeout=_HTTP_TIMEOUT, stream=True) as res:
-        res.raise_for_status()
-        media_type = (res.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-        body = bytearray()
-        for chunk in res.iter_content(chunk_size=1 << 16):
-            body += chunk
-            if len(body) > MAX_DOWNLOAD_BYTES:
-                raise ValueError(f"{src} is larger than {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB; download stopped.")
-    return bytes(body), media_type
-
-
 def _is_pdf_file(path: Path) -> bool:
     if path.suffix.lower() == ".pdf":
         return True
@@ -138,9 +122,11 @@ def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) 
 
     A PDF (by extension, Content-Type or its `%PDF-` signature) becomes one image per page; `pages` (1-based) renders
     only those pages, in the order given. Any other image is one page, so `pages` may only be `[1]` there.
+
+    Raises `access.AccessDenied` for a URL or network share the server was not started to allow.
     """
-    if isinstance(src, str) and src.startswith(("http://", "https://")):
-        body, media_type = _download(src)
+    if isinstance(src, str) and access.is_url(src):
+        body, media_type = access.download(src, _USER_AGENT, MAX_DOWNLOAD_BYTES)
         if media_type == "application/pdf" or body.startswith(_PDF_MAGIC):
             with _pdf_pages(body, pages, src) as images:
                 yield images
@@ -150,6 +136,7 @@ def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) 
                 yield [image]
 
     else:
+        access.check_path(src)
         path = Path(src)
         if _is_pdf_file(path):
             with _pdf_pages(path, pages, src) as images:

@@ -307,7 +307,7 @@ def register(mcp: MCPServer) -> None:
         ctx: Context[AppContext],
         srcs: Annotated[
             list[os.PathLike[str] | str],
-            Field(description=("Local file paths or http(s) URLs of the images to process.")),
+            Field(description=("Paths of the local images to process (URLs only if the server allows them).")),
         ],
         operation: Operation,
         question: Annotated[str, Field(description=("The question, required when operation is 'query'."))] = "",

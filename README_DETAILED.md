@@ -91,9 +91,10 @@ For more details, see [Using Extensions | goose](https://block.github.io/goose/d
 
 Every tool that takes `src` (and `batch_analyze_images`, for each of its `srcs`) also takes `pages`: PDF pages
 to process, numbered from 1, in the order given (e.g. `[3, 1]`). Omit it for every page. A plain image has one page,
-so only `[1]` is accepted there, and a page out of range is an error that states the PDF's page count. A URL is read as
+so only `[1]` is accepted there, and a page out of range is an error that states the PDF's page count. URLs and network
+shares work only when the server was started to [allow them](#where-images-may-come-from). A URL is read as
 a PDF when its Content-Type says so (parameters such as `; charset=` ignored) or its body starts with `%PDF-`; a URL
-body stops at 100 MB. `measure_framing` assesses the first page it gets; `compare_with` always uses the reference's
+body stops at 100 MB or 120 seconds. `measure_framing` assesses the first page it gets; `compare_with` always uses the reference's
 page 1. When that input is a PDF of more than one page, the result says which page was used: `assessed_page` and
 `assessed_page_count` on `measure_framing` (on both sides of its comparison), `reference_page` and
 `reference_page_count` on each `score_aesthetics(compare_with=...)` entry. Single images and one-page PDFs are
@@ -1047,6 +1048,10 @@ task tokens this server does not expose as their own tool.
   [Memory modes](#memory-modes) below.
 - **--memory-reserve**: Free memory, in GB, every model load and heavy call must leave for everything else on the
   machine (default 2). Raise it if other programs need room.
+- **--allow-urls**: Let tools open images and PDFs from public http(s) URLs. Off by default. See
+  [Where images may come from](#where-images-may-come-from).
+- **--allow-local-network**: Let tools open images and PDFs from Windows network shares and from http(s) URLs of
+  devices on the local network, including web services on this computer. Off by default.
 - **--transport**: `stdio` (default; each client starts its own server) or `streamable-http` (one long-lived server
   that several clients share by URL, `http://HOST:PORT/mcp`). See [docs/shared_server.md](docs/shared_server.md).
 - **--host** / **--port**: Where the `streamable-http` server listens; `127.0.0.1` and `8765` by default. Keep the
@@ -1055,6 +1060,33 @@ task tokens this server does not expose as their own tool.
   then CUDA, then CPU) when unset. Set this to pin the server to a specific accelerator, force CPU on a shared
   GPU box, or target a non-default GPU index — including a GPU-equipped cloud VM, since this is a plain local
   process with no separate cloud deployment path of its own.
+
+## Where images may come from
+
+By default every tool opens only files on the computer the server runs on. Two options widen that, and they are
+independent:
+
+| Source | Default | `--allow-urls` | `--allow-local-network` |
+| --- | --- | --- | --- |
+| Local file, or a drive mapped to a letter | yes | yes | yes |
+| Public http(s) URL | no | yes | no |
+| http(s) URL of a device on the local network, or of this computer | no | no | yes |
+| Windows network share (`\\server\share`) | no | no | yes |
+| Windows device path (`\\.\...`) | no | no | no |
+
+Three ways to set them:
+
+- **Command line:** add the option to the server's arguments in your client's config.
+- **Environment:** set `FUSION_VISION_ALLOW_URLS` or `FUSION_VISION_ALLOW_LOCAL_NETWORK` to `true` in the server's
+  `env` block.
+- **`.mcpb` bundle:** the **Allow internet URLs** and **Allow local network** switches (in bundles built after v0.8.2).
+
+`server_status` reports the current setting as `image_sources`, and the server tells the assistant at connect time.
+A refused source returns an error that says which option would allow it.
+
+A URL is judged by the address it resolves to, not by its name. Every redirect is checked again, and so is the address
+actually connected to. If your system uses an HTTP proxy, the proxy makes the connection, so that last check does not
+apply. These options cover images the assistant asks for; model weights still download from their hosts on first use.
 
 ## Memory modes
 

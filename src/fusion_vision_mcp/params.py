@@ -21,7 +21,8 @@ ImagePath = Annotated[
     os.PathLike[str] | str,
     Field(
         description=(
-            "Local file path or http(s) URL of an image or PDF. A PDF is read as one image per page; tools that "
+            "Path of a local image or PDF. An http(s) URL or network share works only if the server was started to "
+            "allow it. A PDF is read as one image per page; tools that "
             "return a list give one entry per page."
         )
     ),

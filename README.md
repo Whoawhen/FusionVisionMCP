@@ -72,7 +72,27 @@ Check it starts (this loads no models, so it is quick):
 uv run fusion-vision-mcp --help
 ```
 
-### 3. Connect your MCP client
+### 3. Choose what it may open
+
+**By default the server opens only image and PDF files on this computer.** If that is all you need, go to step 4.
+
+Two options widen that. Each is off until you add it, and neither turns on the other:
+
+| You want to use | Add this option | What it allows |
+|---|---|---|
+| Images from websites | `--allow-urls` | Public `http://` and `https://` addresses |
+| Images from other devices on your home or office network | `--allow-local-network` | Windows network shares (`\\server\share\photo.jpg`), and web addresses of devices on your network, such as a camera, or of programs on this computer |
+
+Why they are off: your assistant chooses what to open, and a web page or document it reads could contain text that
+steers it. With `--allow-urls`, a web address can carry information out to a website. With `--allow-local-network`,
+the server can contact devices on your network, and Windows signs in to a network share with your account. Turn on only
+what you need, and `--allow-local-network` only on a network you trust.
+
+A network drive with its own letter (such as `Z:`) counts as a local file and needs no option.
+
+To change your mind later, add or remove the option in your client's config and restart the client.
+
+### 4. Connect your MCP client
 
 Your client starts the server itself, usually from some other folder, so the command must say where the checkout is.
 Replace `/path/to/FusionVisionMCP` with yours. On Windows, use forward slashes (`C:/AI/FusionVisionMCP`) or doubled
@@ -99,12 +119,20 @@ claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run fusio
 
 Restart the client (or reload its MCP servers) after editing the file.
 
-### 4. Smoke test
+To turn on an option from step 3, add it to the end of the command. For example, to allow websites:
+
+```bash
+claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run fusion-vision-mcp --memory-mode standard --allow-urls
+```
+
+In JSON, it is one more item at the end of `args`: `"--memory-mode", "standard", "--allow-urls"]`.
+
+### 5. Smoke test
 
 Ask your assistant, in its chat:
 
 1. *"Call the fusionvision server_status tool."* This loads no models and answers in about a second. If it
-   works, the client is connected.
+   works, the client is connected. `image_sources` in its reply shows which options from step 3 are on.
 2. *"Use fusionvision's caption tool on /path/to/FusionVisionMCP/tests/sample.jpg."*
 
 **The first call to each tool is slow.** It downloads that tool's weights (several GB for `caption`), then loads
@@ -150,7 +178,7 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Run one tool over many images | "Caption every image in this folder" | `batch_analyze_images` |
 | See what's loaded and why a call was slow | "Why was that so slow?" | `server_status` |
 
-Every tool that takes an image also takes a PDF (local path or URL), one page at a time; `pages=[2, 5]` picks pages.
+Every tool that takes an image also takes a PDF, one page at a time; `pages=[2, 5]` picks pages.
 `process` exposes raw Florence-2 task prompts for anything the tools above don't cover.
 
 Full arguments, return fields and measured accuracy for each tool: [README_DETAILED.md](README_DETAILED.md).

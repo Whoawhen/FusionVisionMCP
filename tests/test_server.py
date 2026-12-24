@@ -38,6 +38,8 @@ SERVER_PARAMS = StdioServerParameters(
         "persistent",
         "--model",
         "florence-community/Florence-2-base",
+        # The URL tests fetch from a server on this computer, which is off by default.
+        "--allow-local-network",
         *(["--memory-budget", _BUDGET] if _BUDGET else []),
     ],
 )
