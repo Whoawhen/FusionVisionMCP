@@ -52,8 +52,10 @@ section 5, `caption`):
     and no verdict changed. On today's classifier-off reading, N0 -> NFKC: `aggressive` (round 45 H1) rendered 83 -> 93
     of 96 right (86.5 -> 96.9%), real 15 -> 16 of 29 (55.2%); `tables=true` (round 45 C0) rendered 59 -> 62 of 62, real
     5 -> 6 of 6; round 44 C rendered 59 of 59 (was 89.8%), real 5 of 6. Seen data: a restatement, not a ship figure; the
-    quoted figures in `constants.py` are unchanged until the user decides. Real tables stay a shape problem. (b) Still
-    open: whether `ocr` should normalise its own output, which changes every caller's text and needs its own gate.
+    quoted figures in `constants.py` are unchanged until the user decides. Real tables stay a shape problem. (b) Not
+    full NFKC (it flattens CO₂, footnote ¹, ½, ™): a targeted map (℃/℉, full-width ASCII, ligatures) **passed**
+    VisionBench `ocr_ascii_map_gate.py` (`5036e88`) and **shipped 2026-12-23** in the `ocr` tool. Still open: real
+    tables, which are a rows-and-columns problem.
   - **Start from TableReadLab** (`C:\AI\Projects\TableReadLab`, `HANDOFF.md`, commit `d421399`, built 2026-12-18 by
     another agent; its figures are its own and not yet re-checked here). A hybrid around `tables="aggressive"` with
     the same models and no new dependencies: tiered detection rescue (Heron mid scores, img2table, Table Transformer

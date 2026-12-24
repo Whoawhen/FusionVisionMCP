@@ -66,6 +66,7 @@ from fusion_vision_mcp.constants import (
     DETECT_TOP_BOX_PCT,
     LOCATE_BOX_THRESHOLD,
     MAIN_SUBJECT_QUESTION,
+    OCR_ASCII_MAP,
     OCR_LFM_MAX_NEW_TOKENS,
     OCR_LFM_MIN_CHARS,
     OCR_LFM_NO_TEXT,
@@ -384,7 +385,7 @@ def _vqa_cross_check(app: AppContext, image: Image, question_text: str) -> dict[
             "separable": _separability(result),
         }
     if category == question.OCR:
-        return {"tool": "ocr", "text": ocr_pages(app, [image])[0]["text"]}
+        return {"tool": "ocr", "text": ocr_pages(app, [image], ascii_map=True)[0]["text"]}
     if category == question.SIZE:
         return _size_measurement(app, image, names[0], question_text)
     return None
@@ -1417,8 +1418,59 @@ def _read_upright_turn(app: AppContext, image: Image) -> tuple[list[dict[str, An
     return best, degrees
 
 
+def ascii_map_text(text: str) -> str:
+    """`OCR_ASCII_MAP` applied to `text` (℃ -> °C, full-width ASCII -> ASCII, ligatures -> letters)."""
+    return text.translate(OCR_ASCII_MAP)
+
+
+def ascii_mapped_spans(spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{**sp, "text": ascii_map_text(sp["text"])} for sp in spans]
+
+
+class _AsciiMappedEngine:
+    """The OCR engine with every span's text passed through `ascii_map_text`; everything else is the engine's."""
+
+    def __init__(self, engine: Any) -> None:
+        self._engine = engine
+
+    def readtext(self, image: Image) -> list[dict[str, Any]]:
+        return ascii_mapped_spans(self._engine.readtext(image))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._engine, name)
+
+
+class _AsciiMappedAnswerer:
+    def __init__(self, answerer: Any) -> None:
+        self._answerer = answerer
+
+    def answer(self, *args: Any, **kwargs: Any) -> list[str]:
+        return [ascii_map_text(r) for r in self._answerer.answer(*args, **kwargs)]
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._answerer, name)
+
+
+class _AsciiMappedApp:
+    """`app` with its OCR engine and answerer mapped, exactly as VisionBench `ocr_ascii_map_gate.py` wrapped them."""
+
+    def __init__(self, app: Any) -> None:
+        self._app = app
+        self.ocr_engine = _AsciiMappedEngine(app.ocr_engine)
+        answerer = getattr(app, "answerer", None)
+        self.answerer = None if answerer is None else _AsciiMappedAnswerer(answerer)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._app, name)
+
+
 def ocr_pages(
-    app: AppContext, images: Sequence[Image], *, sharpened: bool = True, lfm_read: bool = True
+    app: AppContext,
+    images: Sequence[Image],
+    *,
+    sharpened: bool = True,
+    lfm_read: bool = True,
+    ascii_map: bool = False,
 ) -> list[dict[str, Any]]:
     """Transcribe each page with `app.ocr_engine`, splitting side-by-side columns first.
 
@@ -1442,7 +1494,12 @@ def ocr_pages(
     Each span says which reading found it (`source`: "ocr", "ocr_sharpened" or "lfm"), and each page carries
     `image_size` and, when the page was read turned, `rotated_degrees` (90 or 270, counter-clockwise; boxes are still
     on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged.
+
+    `ascii_map=True` (the `ocr` tool, batch "ocr" and `query_image`'s cross-check) maps both readings and LFM's reply
+    through `OCR_ASCII_MAP` before they are merged, on an engine that sets `sharpened_pass` (PP-OCRv6 English) only.
     """
+    if ascii_map and getattr(app.ocr_engine, "sharpened_pass", False):
+        app = cast(AppContext, _AsciiMappedApp(app))
     pages: list[dict[str, Any]] = []
     for image in images:
         first, degrees = _read_upright_turn(app, image)
@@ -1992,7 +2049,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         return [caption_with_text(*parts) for parts in zip(*caption_parts(app, images), strict=True)]
     if operation == "ocr":
         # Must match the `ocr` tool exactly -- see `ocr_pages`.
-        return [page["text"] for page in ocr_pages(app, images)]
+        return [page["text"] for page in ocr_pages(app, images, ascii_map=True)]
     if operation == "detect":
         if not object_name:
             raise ValueError("object_name is required for the 'detect' operation")

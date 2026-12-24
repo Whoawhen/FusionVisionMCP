@@ -260,6 +260,24 @@ OCR_LFM_MAX_NEW_TOKENS: Final[int] = 512
 OCR_LFM_MIN_CHARS: Final[int] = 2
 OCR_LFM_NO_TEXT: Final[str] = r"^(none|no text|there is no text|the image does not contain)"
 
+#: The `ocr` tool's ASCII-artifact map (`str.translate`): forms PP-OCRv6's Chinese-trained English reader returns where a
+#: Latin page shows the plain characters. ℃ / ℉ -> °C / °F, full-width ASCII forms and the ideographic space -> ASCII,
+#: Latin ligatures -> letters; superscripts, subscripts, fractions, ordinals, ™ and "…" are left alone (full NFKC would
+#: flatten CO₂ and a footnote "$40¹" to "$401"). Only the `ocr` tool and the operations that must match it (batch "ocr",
+#: `query_image`'s cross-check) apply it, on the PP-OCRv6 English engine: both readings span by span, LFM's reply before
+#: its merge, and table-cell spans. `caption`'s text line and `query_image`'s OCR context do not (its CJK-noise filter
+#: treats full-width forms as noise). VisionBench `ocr_ascii_map_gate.py` (rules `9d192bb`, amended `a721642` before any
+#: run, result `5036e88`, 2026-12-23): fresh tables round 49, `aggressive` right 82 -> 91 of 93 (+115 cells, CI 49 to
+#: 192), `tables=true` 52 -> 59 of 59, no cell or table lost; key phrases 874 = 874 of 1,150 on 249 pages. Real tables
+#: (seen round 45) unchanged. Changing a code point needs the gate again.
+OCR_ASCII_MAP: Final[dict[int, str]] = {
+    0x2103: "°C",
+    0x2109: "°F",
+    0x3000: " ",
+    **{c: chr(c - 0xFEE0) for c in range(0xFF01, 0xFF5F)},
+    **dict(zip(range(0xFB00, 0xFB07), ("ff", "fi", "fl", "ffi", "ffl", "st", "st"), strict=True)),
+}
+
 #: `caption(read_text=true)` appends at most this many words of the `ocr` engine's text.
 #: Fixed before measuring (VisionBench `caption_text_grounding.py`, 2026-10-10); on 280
 #: held-out images it lifted the default caption's keyword recall 53.3% -> 60.9%.
@@ -499,7 +517,9 @@ PPOCR_V6_LANGUAGES: Final[frozenset[str]] = frozenset(
 #: ruled tables kept only where Table Transformer finds one of the same rows x columns at box IoU >= `TABLE_AGREE_IOU`.
 #: The checkpoints, sizes, normalisation and 0.5 floor are VisionBench `tatr_stage0.py`'s (MIT, Microsoft). Round 44
 #: (`tables_round44_gate.py` rules `685eca1`): returned tables right 89.8% on 96 rendered screens and PDFs, 5 of 6 on
-#: real images, none on 110 no-table pages; found 12% of real tables, no partly ruled one. A change is a fresh round.
+#: real images, none on 110 no-table pages; found 12% of real tables, no partly ruled one. With `OCR_ASCII_MAP` on the
+#: cell spans (2026-12-23, fresh tables round 49, VisionBench `ocr_ascii_map_gate.py`): rendered 52 -> 59 of 59 right.
+#: A change is a fresh round.
 TABLE_AGREE_IOU: Final[float] = 0.5
 TATR_DET_MODEL: Final[str] = "microsoft/table-transformer-detection"
 TATR_DET_REVISION: Final[str] = "2357cbe2b5a5d1c03e54f32764f06058933b65ab"
@@ -513,8 +533,8 @@ TATR_MEAN: Final[tuple[float, float, float]] = (0.485, 0.456, 0.406)
 TATR_STD: Final[tuple[float, float, float]] = (0.229, 0.224, 0.225)
 TABLES_NOTE: Final[str] = (
     "Tables are returned only where two independent readers (img2table, Table Transformer) agree on the same rows x "
-    "columns. On tables round 44 a returned table was right (shape and 90% of cells exact) 89.8% of the time on rendered "
-    "screens and PDFs and 5 of 6 times on real images, with none returned on 110 pages without a table. But it found only "
+    "columns. A returned table was right (shape and 90% of cells exact) 59 of 59 times on a fresh round of rendered "
+    "screens and PDFs, and 5 of 6 times on real images, with none returned on 110 pages without a table. But it found only "
     "12% of real tables, mostly fully ruled ones, and never a partly ruled one: an empty list does not mean there is no "
     "table. Merged cells repeat their text in each position they span."
 )
@@ -523,7 +543,8 @@ TABLES_NOTE: Final[str] = (
 #: `HERON_TABLE_THRESHOLD` is structured by Table Transformer's structure model as `tables=true` does. Tables round 45's
 #: arm H1 (VisionBench `tables_round45_gate.py` rules `a6aef58`, fresh): found 63.0% of 46 real tables, 14 of 29 returned
 #: right (48.3%; 15 of 29, 51.7%, with the line classifier off, Track T go/no-go 2026-12-22); rendered 85.4% right,
-#: all found; a table on 1 of 108 no-table pages. It failed the round's bars (80% right) and is shipped as a separate,
+#: all found (with `OCR_ASCII_MAP` on the cell spans, fresh tables round 49: rendered 82 -> 91 of 93 right, 97.8%); a
+#: table on 1 of 108 no-table pages. It failed the round's bars (80% right) and is shipped as a separate,
 #: labelled mode. Post-processing floor and revision are the gate's verbatim.
 HERON_MODEL: Final[str] = "docling-project/docling-layout-heron"
 HERON_REVISION: Final[str] = "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
@@ -532,7 +553,8 @@ HERON_TABLE_THRESHOLD: Final[float] = 0.65
 TABLES_AGGRESSIVE_NOTE: Final[str] = (
     "Aggressive mode: IBM's Heron layout model finds the tables and Table Transformer reads their rows and columns. On "
     "tables round 45 it found 63% of real tables but only 15 of the 29 it returned (52%) had the right shape and 90% of "
-    "cells exact; on rendered screens and PDFs 85% were right, and it returned a table on 1 of 108 pages without one. "
+    "cells exact; on a fresh round of rendered screens and PDFs 91 of 93 (98%) were right, and it returned a table on 1 "
+    "of 108 pages without one. "
     "Treat each table as a guess at the layout: check its cells against the page's OCR text before relying on it. "
     "Merged cells repeat their text in each position they span."
 )

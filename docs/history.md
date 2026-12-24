@@ -278,6 +278,33 @@ pages given one; H2 tied within noise and is more complex; Table Transformer alo
 shipped H1 as `tables="aggressive"`, its figures in the note it returns. Parity on all 250 round 45 pages (126 tables)
 identical; 0.29 s a page; Heron 0.9 GB peak.
 
+## `ocr`'s ASCII-artifact map: ℃ is °C (2026-12-23)
+
+CV quality plan 2's step 4 (VisionBench `p3a_cell_loss_diagnosis.py`) looked for why 20 of round 45's shape-right
+`aggressive` tables scored wrong. A column splitter would have fixed 7 of their 166 lost cells. But PP-OCRv6's
+Chinese-trained English reader returns "°C" as the single character U+2103 (℃), and the scorer's [0-9a-z] filter cut
+"24℃" to "24". Re-scoring rounds 44 and 45 with NFKC on both sides (`tables_nfkc_rescore.py`, `19e04a0`; parity with
+both published results first) lost no cell in any arm and flipped no verdict, and `aggressive` rendered went 86.5 ->
+96.9% on today's reading.
+
+Full NFKC on `ocr`'s own output was not the arm: on ~1,100 cached readings it would also have flattened real
+subscripts and superscripts (CO₂ -> CO2, a footnote "$40¹" -> "$401"), fractions, ordinals and ™. The gate
+(`ocr_ascii_map_gate.py`, rules `9d192bb`) tried a fixed map instead: ℃ / ℉, full-width ASCII forms, the ideographic
+space and Latin ligatures, and nothing else. Its scope was the `ocr` tool only, since `query_image`'s CJK-noise filter
+counts full-width forms as noise. The sets were a fresh tables round 49 (round 44's generator, seed 49) and the
+key-phrase confirm pages. The build dropped two PDFs before any run (amendment `a721642`): every truth box on them
+missed the PDF's text layer.
+
+| Fresh round 49, rendered (94 pages) | Right before | Right with the map | Cells | Lost |
+| --- | --- | --- | --- | --- |
+| `tables="aggressive"` | 82 of 93 (88.2%) | 91 of 93 (97.8%) | +115 (CI 49 to 192) | 0 |
+| `tables=true` | 52 of 59 (88.1%) | 59 of 59 | +85 (CI 26 to 151) | 0 |
+
+Key phrases (249 pages, 1,150 phrases, full `ocr` path with LFM) stayed at 874 either way; 5 pages' text changed. Real
+tables (seen round 45) were unchanged: the NFKC gain there came from characters the map leaves alone. The user shipped
+it. Parity (`ocr_ascii_map_ship_parity.py`, `f89017e`): the map is identical on every code point, and the shipped path
+matched the gate on 40 of 40 pages and on all 5 the map changes.
+
 ## `detect_objects(cutouts=true)`: SAM2 masks refined by ViTMatte (2026-12-20)
 
 Track N 1b. The user's 2026-12-15 idea was RGBA cutouts from the masks the server already makes, edges softened by

@@ -16,14 +16,16 @@ Ported from VisionBench at `c000d65`, each piece verbatim from the script the ga
 Round 44 (`tables_round44_gate.py` rules `685eca1`, result `c499487`, 2026-12-17): returned tables right (shape and
 90% of cells read exactly) 89.8% on 96 rendered screens and PDFs, 5 of 6 on 50 real Commons tables, and no table on
 any of 110 no-table pages (the user's review of 13 disputed labels, `35e6099`). But it found only 12% of the real
-tables and no partly ruled one: an empty list is not "no table here". Changing any step means a fresh round.
+tables and no partly ruled one: an empty list is not "no table here". With `OCR_ASCII_MAP` on the cell spans (the
+`ocr` tool's, 2026-12-23), fresh tables round 49: 59 of 59 rendered right (52 before). Changing any step means a
+fresh round.
 
 `tables="aggressive"` (shipped 2026-12-18 on the user's decision, tables round 45's arm H1, rules `a6aef58`): IBM's
 Heron layout model at a pinned revision, detections from 0.25 (`post_process_object_detection`), every `table` scoring
 >= 0.65 structured by the same Table Transformer structure step, in Heron's order (VisionBench `tables_heron.py`
 `Heron.detect` and `arm_h1`, verbatim). Round 45: found 63.0% of real tables, 48.3% of those returned right (51.7%
 with the line classifier off); rendered
-85.4% right; a table on 1 of 108 no-table pages. It failed the round's 80% bar and ships as a separate, labelled mode.
+85.4% right (91 of 93, 97.8%, on fresh round 49 with `OCR_ASCII_MAP`); a table on 1 of 108 no-table pages. It failed the round's 80% bar and ships as a separate, labelled mode.
 
 Torch-free at import: torch, transformers, cv2 and img2table are imported inside the functions that use them.
 """
@@ -44,6 +46,7 @@ from .constants import (
     HERON_MODEL,
     HERON_REVISION,
     HERON_TABLE_THRESHOLD,
+    OCR_ASCII_MAP,
     TABLE_AGREE_IOU,
     TABLES_AGGRESSIVE_NOTE,
     TABLES_ENGINE_NOTE,
@@ -304,14 +307,20 @@ def aggressive_tables(app: Any, image: Image) -> list[dict[str, Any]]:
     return out
 
 
-def read_tables(app: Any, image: Image, mode: str = "agree") -> dict[str, Any]:
+def _page_spans(app: Any, image: Image, ascii_map: bool) -> list[dict[str, Any]]:
+    spans = app.ocr_engine.readtext(image.convert("RGB"))
+    return [{**sp, "text": sp["text"].translate(OCR_ASCII_MAP)} for sp in spans] if ascii_map else spans
+
+
+def read_tables(app: Any, image: Image, mode: str = "agree", ascii_map: bool = False) -> dict[str, Any]:
     """`ocr(tables=...)`'s per-page block: `tables` (each `table_report`) and `tables_note`.
 
     `mode` "agree" (`tables=true`) is arm C below; "aggressive" is `aggressive_tables`.
 
     img2table runs first, and Table Transformer only when it found a table (arm C keeps nothing else), so a page
     without a ruled table never loads the model. The cell text comes from one whole-page `ocr_engine.readtext`, the
-    call the gate scored, made only when a table is returned.
+    call the gate scored, made only when a table is returned. `ascii_map=True` (the `ocr` tool) passes those spans
+    through `OCR_ASCII_MAP` first (VisionBench `ocr_ascii_map_gate.py`).
     """
     aggressive = mode == "aggressive"
     if app.table_finder is None or (aggressive and getattr(app, "layout_finder", None) is None):
@@ -323,12 +332,12 @@ def read_tables(app: Any, image: Image, mode: str = "agree") -> dict[str, Any]:
             kept = aggressive_tables(app, image)
         except (ImportError, OSError):
             return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
-        spans = app.ocr_engine.readtext(image.convert("RGB")) if kept else []
+        spans = _page_spans(app, image, ascii_map) if kept else []
         return {"tables": [table_report(t, spans) for t in kept], "tables_note": TABLES_AGGRESSIVE_NOTE}
     try:
         i2t = img2table_tables(image)
         kept = agreed(i2t, app.table_finder.tables(image)) if i2t else []
     except (ImportError, OSError):
         return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
-    spans = app.ocr_engine.readtext(image.convert("RGB")) if kept else []
+    spans = _page_spans(app, image, ascii_map) if kept else []
     return {"tables": [table_report(t, spans) for t in kept], "tables_note": TABLES_NOTE}

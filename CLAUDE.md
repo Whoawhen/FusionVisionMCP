@@ -169,12 +169,26 @@ passed (same prompts, same decisions on cached replies).
   with 2 lines is never split (`_count_line_bands`). `tests/test_layout.py` holds the fixtures, negative controls
   included. Small text still reads approximately.
 - Cropping before OCR (`region`) made it worse (it cuts words at the edge); it was not shipped on `ocr`.
+- **The `ocr` tool maps reading artifacts to plain characters** (`OCR_ASCII_MAP`, `ocr_pages(ascii_map=True)`, shipped
+  2026-12-23 on the user's decision): ℃ / ℉ -> °C / °F, full-width ASCII forms and the ideographic space -> ASCII,
+  Latin ligatures -> letters; nothing else (full NFKC was rejected: it flattens CO₂, a footnote "$40¹" to "$401", ½,
+  ™). It is applied the way the gate wrapped it (`analysis._AsciiMappedApp`): both PP-OCRv6 readings span by span and
+  LFM's reply before their merges, plus `read_tables(ascii_map=True)`'s cell spans; only on an engine with
+  `sharpened_pass` (PP-OCRv6 English). The `ocr` tool, batch "ocr" and `query_image`'s cross-check set it; **`caption`'s
+  text line and `query_image`'s OCR context do not** (the CJK-noise filter counts full-width forms as noise). Gate
+  VisionBench `ocr_ascii_map_gate.py` (rules `9d192bb`, amended `a721642` before any run, result `5036e88`; found by
+  `p3a_cell_loss_diagnosis.py` and `tables_nfkc_rescore.py`): fresh tables round 49, `aggressive` right 82 -> 91 of 93
+  (+115 cells, CI 49 to 192), `tables=true` 52 -> 59 of 59, no cell or table lost; key phrases 874 = 874 of 1,150 (249
+  pages). Real tables (seen round 45) unchanged. Parity `ocr_ascii_map_ship_parity.py` (`f89017e`): every code point,
+  40/40 pages identical (and the 5 pages it changes). `tests/test_ocr_ascii_map.py` pins it, text-free pages included.
+  Changing a code point or the scope needs the gate again.
 - **`tables=true`** (opt-in, shipped 2026-12-17 on the user's decision; `tables.py`): img2table 2.0.0's ruled tables
   (in-process, `detect_rotation`, boxes mapped back) kept only where Table Transformer (detection + structure at
   pinned revisions, 0.5 floor) finds one of the same rows x columns at IoU >= 0.5 -- tables round 44's arm C. Cell text
   is one whole-page `ocr_engine.readtext` (not `ocr`'s column-split reading), made only when a table is kept;
   Table Transformer loads only when img2table found a table. Round 44 (VisionBench `tables_round44_gate.py`): right
-  89.8% on rendered pages, 5 of 6 real, 0 of 110 table-free pages, but it finds 12% of real tables and no partly
+  89.8% on rendered pages (59 of 59 on fresh round 49 with the ASCII map), 5 of 6 real, 0 of 110 table-free pages,
+  but it finds 12% of real tables and no partly
   ruled one; the other arms (img2table alone, Table Transformer alone, the word check, confidence marks) failed.
   Parity: `tables_ship_parity.py`, 258/258 pages, 2,681 cells (`tests/tables_replay.json` keeps the 86 agreement
   decisions). img2table needs `cv2.ximgproc`, so `opencv-contrib-python==5.0.0.93` is the one `cv2` (the headless
@@ -184,7 +198,8 @@ passed (same prompts, same decisions on cached replies).
   Heron layout model (`HeronLayout`, docling-layout-heron at a pinned revision, Apache-2.0) finds tables, and each
   `table` detection scoring >= 0.65 (`HERON_TABLE_THRESHOLD`) is structured by Table Transformer's structure model
   alone (`TableTransformer.structure`); no img2table. Tables round 45's arm H1 (VisionBench `tables_round45_gate.py`
-  rules `a6aef58`, fresh): found 63.0% of real tables, 14 of 29 returned right (48.3%), rendered 85.4% right, 1 of 108
+  rules `a6aef58`, fresh): found 63.0% of real tables, 14 of 29 returned right (48.3%; 15 of 29 with the classifier
+  off), rendered 85.4% right (91 of 93 on fresh round 49 with the ASCII map), 1 of 108
   no-table pages given one. It **failed** that round's 80% bar and the user's ship-if-better rule; it ships as a
   separate mode the caller asks for when the text looks tabular, its figures stated in `TABLES_AGGRESSIVE_NOTE`. Round
   45 read cells with the line classifier on; cells read without it are at least as good. Parity

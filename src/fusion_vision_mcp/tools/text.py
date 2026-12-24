@@ -77,14 +77,14 @@ def register(mcp: MCPServer) -> None:
                     "Opt-in. true: also return the page's tables, but only where two independent readers (img2table, "
                     "Table Transformer) agree on the same rows x columns. Each page becomes a dict with `text`, "
                     "`image_size`, `tables` ({bbox, rows, cols, cells: [[text]], cell_boxes, markdown}[], pixels) "
-                    "and `tables_note` (plus detail=true's fields). On a fresh round a returned table was right "
-                    "(shape and 90% of cells exact) 89.8% of the time on rendered screens and PDFs, 5 of 6 times on "
+                    "and `tables_note` (plus detail=true's fields). A returned table was right (shape and 90% of "
+                    "cells exact) 59 of 59 times on a fresh round of rendered screens and PDFs, 5 of 6 times on "
                     "real images, and none came back on 110 pages without a table. But it found only 12% of real "
                     "tables, mostly fully ruled ones, never a partly ruled one: an empty `tables` does not mean no "
                     "table. About 0.3 s a page, plus one more OCR read on a page where a table is returned. "
                     '"aggressive": for when the text reads like a table and true found none. IBM\'s Heron layout '
                     "model finds the tables and Table Transformer reads their rows and columns: it found 63% of real "
-                    "tables on a fresh round, but only 48% of the ones it returned were right (85% on rendered "
+                    "tables on a fresh round, but only 52% of the ones it returned were right (98% on rendered "
                     "pages), and it returned a table on 1 of 108 pages without one. Check its cells against the "
                     "text before relying on them. About 0.3 s a page plus the OCR read."
                 )
@@ -141,17 +141,22 @@ def register(mcp: MCPServer) -> None:
         so a line the model cannot read comes back missing, not garbled: on a
         small-text test paragraph the last line is omitted while the two above it
         are verbatim. Set `detail=true` for per-span boxes and confidence scores.
+
+        Characters the reader returns where the page shows plain ones are written as the plain ones: "℃" as "°C",
+        full-width letters, digits and punctuation as ASCII, ligatures ("ﬁ") as letters. Superscripts, subscripts,
+        fractions, ordinals and "™" are kept as read. On a fresh round of rendered tables this made 9 more of 93 right
+        and lost none; key phrases on 249 pages were unchanged.
         """
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
-            read = ocr_pages(app, images, lfm_read=lfm_read)
+            read = ocr_pages(app, images, lfm_read=lfm_read, ascii_map=True)
             if not tables:
                 return read if detail else [page["text"] for page in read]
             out = []
             for image, page in zip(images, read, strict=True):
                 base = page if detail else {"text": page["text"], "image_size": page["image_size"]}
                 mode = "aggressive" if tables == "aggressive" else "agree"
-                out.append({**base, **read_tables(app, image, mode)})
+                out.append({**base, **read_tables(app, image, mode, ascii_map=True)})
             return out
 
     @mcp.tool()
