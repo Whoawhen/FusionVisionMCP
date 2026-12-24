@@ -105,6 +105,11 @@ page 1. When that input is a PDF of more than one page, the result says which pa
 `reference_page_count` on each `score_aesthetics(compare_with=...)` entry. Single images and one-page PDFs are
 unchanged.
 
+Images can be PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF or ICO, recognised by their content. Other formats (JPEG 2000, PSD,
+EPS, TGA and so on) are refused: convert them first. One image may have at most 178 million pixels, and the pages asked
+for from one PDF at most 500 million together (about 1,000 Letter pages); ask for a larger PDF in parts with `pages`. A
+question may have at most 2,000 characters.
+
 ### ocr 🔼
 
 Process an image file or URL using OCR to extract text. The tool name is inherited from `mcp-florence2`, but

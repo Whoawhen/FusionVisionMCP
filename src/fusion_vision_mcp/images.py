@@ -6,6 +6,7 @@ may be opened at all (URLs and network shares are off by default) is `access`.
 """
 
 import importlib.metadata
+import math
 import os
 from collections.abc import Iterator, Sequence
 from contextlib import ExitStack, closing, contextmanager
@@ -13,9 +14,11 @@ from io import BytesIO
 from pathlib import Path
 from typing import Final
 
+from PIL import Image as image_module
+from PIL import UnidentifiedImageError
 from PIL.Image import Image
 from PIL.Image import open as open_image
-from pypdfium2 import PdfDocument
+from pypdfium2 import PdfDocument, PdfiumError
 
 from fusion_vision_mcp import access
 from fusion_vision_mcp.constants import REGION_MIN_SIDE, REGION_PAD
@@ -66,6 +69,16 @@ MAX_DOWNLOAD_BYTES: Final[int] = 100 * 1024 * 1024
 
 _PDF_MAGIC: Final[bytes] = b"%PDF-"
 
+#: The only decoders a file may reach. Pillow can open over 40 formats, chosen by content and not by extension, and its
+#: rarer ones are where most of its memory bugs have been. JPEG's decoder also reads MPO, the multi-picture JPEG many
+#: phones write; do not add "MPO", which has no decoder of its own and makes Pillow raise KeyError.
+IMAGE_FORMATS: Final[tuple[str, ...]] = ("PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF", "AVIF", "ICO")
+
+#: Most pixels one PDF may render to in a call, over the pages asked for (the owner's choice, 2026-12-24: about 1,000
+#: Letter pages, ~1.5 GB). Page *count* is not limited. A 300-byte PDF can declare a page of any size, so this is
+#: checked before anything is rendered.
+MAX_PDF_PIXELS: Final[int] = 500_000_000
+
 #: `Image.info` keys a rendered PDF page carries: its 1-based page number and the PDF's page count.
 PAGE_NUMBER_KEY: Final[str] = "fusion_vision_page_number"
 PAGE_COUNT_KEY: Final[str] = "fusion_vision_page_count"
@@ -103,13 +116,48 @@ def _page_indices(pages: Sequence[int] | None, page_count: int, src: object) -> 
     return [p - 1 for p in pages]
 
 
+def _check_pdf_pixels(doc: PdfDocument, indices: Sequence[int], src: object) -> None:
+    """Refuse a PDF whose pages would render to more than `MAX_PDF_PIXELS`, from their declared sizes."""
+    total = 0
+    for i in indices:
+        width, height = doc.get_page_size(i)
+        if not (math.isfinite(width) and math.isfinite(height)):
+            raise ValueError(f"Page {i + 1} of {src} has no usable size.")
+        total += math.ceil(width) * math.ceil(height)
+        if total > MAX_PDF_PIXELS:
+            raise ValueError(
+                f"{src} is too large to open at once: the pages asked for come to more than "
+                f"{MAX_PDF_PIXELS // 1_000_000} million pixels (reached at page {i + 1}). Use `pages` to ask for fewer."
+            )
+
+
+def _open_image(source: BytesIO | Path, src: object) -> Image:
+    """Open an image in one of `IMAGE_FORMATS`; Pillow itself refuses one of over twice its `MAX_IMAGE_PIXELS`."""
+    try:
+        return open_image(source, formats=IMAGE_FORMATS)
+    except UnidentifiedImageError as exc:
+        raise ValueError(
+            f"{src} is not a file this server can read. It opens PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF and ICO images, "
+            "and PDFs. Convert other formats first; a file of one of these types may be damaged."
+        ) from exc
+    except image_module.DecompressionBombError as exc:
+        limit = 2 * (image_module.MAX_IMAGE_PIXELS or 0) // 1_000_000
+        raise ValueError(f"{src} is too large: one image may have at most {limit} million pixels.") from exc
+
+
 @contextmanager
 def _pdf_pages(source: bytes | Path, pages: Sequence[int] | None, src: object) -> Iterator[list[Image]]:
     with ExitStack() as stack:
         images = []
-        with closing(PdfDocument(source)) as doc:
+        try:
+            document = PdfDocument(source)
+        except PdfiumError as exc:
+            raise ValueError(f"{src} could not be opened as a PDF; it may be damaged or need a password.") from exc
+        with closing(document) as doc:
             count = len(doc)
-            for i in _page_indices(pages, count, src):
+            indices = _page_indices(pages, count, src)
+            _check_pdf_pixels(doc, indices, src)
+            for i in indices:
                 image = stack.enter_context(doc[i].render().to_pil())
                 image.info[PAGE_NUMBER_KEY], image.info[PAGE_COUNT_KEY] = i + 1, count
                 images.append(image)
@@ -123,7 +171,8 @@ def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) 
     A PDF (by extension, Content-Type or its `%PDF-` signature) becomes one image per page; `pages` (1-based) renders
     only those pages, in the order given. Any other image is one page, so `pages` may only be `[1]` there.
 
-    Raises `access.AccessDenied` for a URL or network share the server was not started to allow.
+    Raises `access.AccessDenied` for a URL or network share the server was not started to allow, and `ValueError` for a
+    format outside `IMAGE_FORMATS` or an input over the pixel limits.
     """
     if isinstance(src, str) and access.is_url(src):
         body, media_type = access.download(src, _USER_AGENT, MAX_DOWNLOAD_BYTES)
@@ -132,7 +181,7 @@ def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) 
                 yield images
         else:
             _page_indices(pages, 1, src)
-            with open_image(BytesIO(body)) as image:
+            with _open_image(BytesIO(body), src) as image:
                 yield [image]
 
     else:
@@ -143,5 +192,5 @@ def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) 
                 yield images
         else:
             _page_indices(pages, 1, src)
-            with open_image(path) as image:
+            with _open_image(path, src) as image:
                 yield [image]

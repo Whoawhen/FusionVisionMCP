@@ -25,7 +25,7 @@ from fusion_vision_mcp.analysis import (
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
-from fusion_vision_mcp.params import READ_ONLY, ImagePath, Operation, Pages
+from fusion_vision_mcp.params import MAX_QUESTION_CHARS, READ_ONLY, ImagePath, Operation, Pages
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.vqa_confidence import answer_confidences
 
@@ -37,7 +37,12 @@ def register(mcp: MCPServer) -> None:
     def query_image(
         ctx: Context[AppContext],
         src: ImagePath,
-        question: Annotated[str, Field(description=("The question, in plain English. Ask one thing at a time."))],
+        question: Annotated[
+            str,
+            Field(
+                max_length=MAX_QUESTION_CHARS, description=("The question, in plain English. Ask one thing at a time.")
+            ),
+        ],
         check_consistency: Annotated[
             bool,
             Field(
@@ -310,7 +315,10 @@ def register(mcp: MCPServer) -> None:
             Field(description=("Paths of the local images to process (URLs only if the server allows them).")),
         ],
         operation: Operation,
-        question: Annotated[str, Field(description=("The question, required when operation is 'query'."))] = "",
+        question: Annotated[
+            str,
+            Field(max_length=MAX_QUESTION_CHARS, description=("The question, required when operation is 'query'.")),
+        ] = "",
         object_name: Annotated[
             str, Field(description=("The object's name, required when operation is 'detect' or 'count'."))
         ] = "",

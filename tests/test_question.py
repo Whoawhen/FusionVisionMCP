@@ -5,9 +5,12 @@ question wordings the cross-check routes to a measurement, plus the negative
 controls (no category, or a category whose names can't be parsed -> None).
 """
 
+import time
+
 import pytest
 
-from fusion_vision_mcp.question import COUNT, OCR, SPATIAL, classify, names_for
+from fusion_vision_mcp.params import MAX_QUESTION_CHARS
+from fusion_vision_mcp.question import COUNT, OCR, SIZE, SPATIAL, classify, names_for, presence_target, question_kind
 
 
 class TestClassify:
@@ -91,3 +94,23 @@ class TestCountNouns:
         assert names_for(COUNT, "How many are in this image?") is None
         assert names_for(COUNT, "How many images are there?") is not None
         assert names_for(COUNT, "How many image are shown?") is None
+
+
+@pytest.mark.parametrize("start", ["is the ", "how many ", "what is the ", "is there a ", ""])
+@pytest.mark.parametrize("filler", [" ", "\n", " \t", "a ", "in ", "touching ", "how many "])
+@pytest.mark.parametrize("end", ["", "!", "\n!"])
+def test_the_longest_question_is_parsed_quickly(start: str, filler: str, end: str) -> None:
+    """A run of spaces made the spatial pattern take 90 s at this length."""
+    text = (start + filler * MAX_QUESTION_CHARS)[: MAX_QUESTION_CHARS - len(end)] + end
+    begun = time.perf_counter()
+    classify(text)
+    question_kind(text)
+    presence_target(text)
+    for category in (SPATIAL, COUNT, SIZE):
+        names_for(category, text)
+    assert time.perf_counter() - begun < 2
+
+
+def test_extra_spaces_do_not_change_the_names() -> None:
+    assert names_for(SPATIAL, "Does the  hand   touch the    shield?") == ["hand", "shield"]
+    assert presence_target("Is there  a   dog  on the sofa?") == "dog"

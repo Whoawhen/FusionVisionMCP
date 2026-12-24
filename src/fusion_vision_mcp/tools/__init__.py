@@ -7,15 +7,25 @@ client sees them listed.
 """
 
 import functools
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.utilities.func_metadata import func_metadata
 from mcp.types import CallToolResult, ContentBlock, TextContent
 
+from fusion_vision_mcp.memory import ModelMemoryError
 from fusion_vision_mcp.present import compact_text, presentable
 from fusion_vision_mcp.tools import aesthetics, detection, status, text, vqa
+
+logger = logging.getLogger(__name__)
+
+#: Failures a caller can act on: a bad argument or refused source, a file or download that can't be read, no memory for a
+#: model. Since mcp 2.4 the client gets the text of a `ToolError` only, so these are passed on as one. Anything else is a
+#: crash: the client learns only that the tool failed, and the log has the rest.
+_EXPLAINED = (ValueError, OSError, ModelMemoryError)
 
 
 class _PresentableResults:
@@ -38,7 +48,11 @@ class _PresentableResults:
 
             @functools.wraps(fn)
             def present(*a: Any, **kw: Any) -> Any:
-                value = presentable(fn(*a, **kw))
+                try:
+                    value = presentable(fn(*a, **kw))
+                except _EXPLAINED as exc:
+                    logger.info("%s failed", fn.__name__, exc_info=True)
+                    raise ToolError(str(exc)) from exc
                 converted = metadata.convert_result(value)
                 if not isinstance(converted, CallToolResult):
                     return converted

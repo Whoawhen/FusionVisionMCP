@@ -598,6 +598,10 @@ round 47, two ties going to the non-Chinese model.
 - **`batch_analyze_images` shares the tools' code** (Wave 0A, 2026-12-02): "caption" calls `analysis.caption_parts` /
   `caption_with_text` (the `caption` tool's default), "count" calls `analysis.count_report` (`count_objects` up to the
   silhouette), "detect" adds `add_box_trust`. Change the tool through those helpers, or the batch drifts again.
+- **A tool's error text reaches the client only through `register_all`'s wrapper** (2026-12-24): mcp 2.4 replaces every
+  exception but `ToolError` with "Error executing tool X", which hid the `--allow-urls` advice and memory refusals.
+  `tools._EXPLAINED` (`ValueError`, `OSError`, `ModelMemoryError`) is passed on with its message; anything else stays
+  hidden. Test an error as a client sees it (`tests/test_tool_errors.py`), not only the exception.
 - **Tool results pass through `jsonsafe.finite_json`** (Output_And_Ingestion_Plan step 8, 2026-12-07): `tools.register_all`
   wraps every tool so a non-finite float leaves as `null`, never a bare `NaN` (which `pydantic_core.to_json` writes and
   strict JSON clients reject). Keep registering tools through `register_all`; `nan` stays valid inside the server.
@@ -648,6 +652,11 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   the page count in `Image.info` (`PAGE_NUMBER_KEY`, `PAGE_COUNT_KEY`); `images.page_scope` turns them into the
   `assessed_page*` / `reference_page*` fields, emitted only for PDFs of more than one page. No page limit, by the user's choice
   (2026-12-07). `tests/test_images.py` pins all of it without network or models.
+- **Input limits** (2026-12-24, the owner's decision; all in `images.py`): `IMAGE_FORMATS` is the only list of decoders a
+  file may reach, and adding one needs a reason; `MAX_PDF_PIXELS` (500 million) is checked from page sizes before
+  rendering; a single image keeps Pillow's own 178-million refusal (its 89-million warning stays a warning, so 108 MP
+  phone photos open). `question._short_gaps` shortens whitespace runs because `_SPATIAL_PATTERN` is cubic on them; the
+  pattern itself is gate-frozen. `tests/test_images.py` and `tests/test_question.py` hold the attacks.
 - `access.py` -- where images may come from (2026-12-24, the user's decision): local files only, unless the installer adds
   `--allow-urls` or `--allow-local-network` (independent; also `FUSION_VISION_ALLOW_*` for the `.mcpb` switches). It
   refuses a UNC path before any filesystem call (merely stat-ing one signs in to the host), and checks a URL's resolved

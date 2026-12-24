@@ -78,7 +78,7 @@ def register(mcp: MCPServer) -> None:
             # comparison, so route callers there instead of a single bias-affected
             # absolute number. Score both, report the delta and which is preferred;
             # with style_context, warn when the two media differ.
-            with get_images(compare_with) as ref_images:
+            with get_images(compare_with, pages=[1]) as ref_images:
                 out = _aesthetic_comparison(app, images, ref_images, style_context)
                 # Every page is compared with the reference's first page: say so when the reference has more than one.
                 ref_scope = page_scope(ref_images[0], "reference_")
@@ -170,7 +170,7 @@ def register(mcp: MCPServer) -> None:
             # the same like-with-like framing as score_aesthetics' compare_with. The
             # reference's images must stay open while they are critiqued, so the
             # comparison runs inside the reference's context manager.
-            with get_images(compare_with) as ref_images:
+            with get_images(compare_with, pages=[1]) as ref_images:
                 ref = ref_images[0]
                 img_result = _framing_one(
                     app, image, target_subject, low_score_threshold, style_context, check_background

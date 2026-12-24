@@ -79,6 +79,13 @@ call `server_status` and look at `image_sources`.
   are separate. A website that redirects to a local address is refused for the same reason.
 - **A shared server (`--transport streamable-http`).** Add the option where that server is started, not in each client.
 
+## A file is refused as unreadable or too large
+
+- **"not a file this server can read".** Images must be PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF or ICO. The content counts,
+  not the file name. Convert HEIC, JPEG 2000, PSD, EPS and others first.
+- **"more than 500 million pixels".** The PDF is too large to open at once. Ask for part of it, for example pages 1 to 50.
+- **"at most 178 million pixels".** The image is too large. Save a smaller copy.
+
 ## SAM 3 access
 
 `detect_objects` (and some checks in `count_objects` and `query_image`) use SAM 3, which Meta gates on Hugging Face.

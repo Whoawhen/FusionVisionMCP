@@ -27,6 +27,9 @@ ImagePath = Annotated[
         )
     ),
 ]
+#: Longest question a tool accepts: far above any real one, and it bounds the time the question patterns can take.
+MAX_QUESTION_CHARS: Final[int] = 2000
+
 CustomPrompt = Annotated[
     str,
     Field(

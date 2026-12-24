@@ -133,6 +133,18 @@ _SIZE_PATTERN_2: re.Pattern[str] = re.compile(
 )
 
 
+_WHITESPACE_RUN: re.Pattern[str] = re.compile(r"\s{2,}")
+
+
+def _short_gaps(question: str) -> str:
+    """Each run of whitespace as one character, keeping a line break as one (`.` does not cross it).
+
+    `_SPATIAL_PATTERN` takes time cubic in the length of a run of spaces: 90 s at 2,000 characters. The patterns are
+    what the gates measured, so the text they are given is shortened instead. The model still gets the question as asked.
+    """
+    return _WHITESPACE_RUN.sub(lambda m: "\n" if "\n" in m.group() else " ", question)
+
+
 def classify(question: str) -> str | None:
     """Return the measurable category for a question, or None if none applies.
 
@@ -284,6 +296,7 @@ def names_for(category: str, question: str) -> list[str] | None:
     if category == OCR:
         return []
 
+    question = _short_gaps(question)
     if category == SPATIAL:
         match = _SPATIAL_PATTERN.search(question)
         if match:
@@ -396,7 +409,7 @@ def presence_target(question: str) -> str | None:
     Only visual questions: one `VQA_TEXT_QUESTION` routes to OCR is left alone, as the Q2 screens left it. The
     phrase is cut at the first location or pose word ("Is there a dog on the sofa?" -> "dog"), lowercased.
     """
-    q = question.strip()
+    q = _short_gaps(question.strip())
     if _TEXT_RE.search(q):
         return None
     m = _IS_THERE_RE.match(q)

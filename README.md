@@ -178,7 +178,8 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Run one tool over many images | "Caption every image in this folder" | `batch_analyze_images` |
 | See what's loaded and why a call was slow | "Why was that so slow?" | `server_status` |
 
-Every tool that takes an image also takes a PDF, one page at a time; `pages=[2, 5]` picks pages.
+Every tool that takes an image also takes a PDF, one page at a time; `pages=[2, 5]` picks pages. Images can be PNG, JPEG,
+WebP, GIF, BMP, TIFF, AVIF or ICO.
 `process` exposes raw Florence-2 task prompts for anything the tools above don't cover.
 
 Full arguments, return fields and measured accuracy for each tool: [README_DETAILED.md](README_DETAILED.md).

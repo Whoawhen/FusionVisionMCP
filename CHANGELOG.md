@@ -18,6 +18,10 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   model you choose with an option such as `--model` still follows that repository's latest version.
 - Florence-2 no longer loads with `trust_remote_code`, so a repository named with `--model` cannot run its own Python.
   Only Moondream2 needs that, at a fixed commit; `--moondream-model` therefore still runs the code of whatever it names.
+- Only PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF and ICO images are opened, and PDFs. **Rarer formats (JPEG 2000, PSD, EPS,
+  TGA and others) are now refused**; convert them first.
+- A PDF whose requested pages come to more than 500 million pixels is refused before anything is rendered, and a
+  question may have at most 2,000 characters.
 - Pillow 13, urllib3 2.8 and mcp 2.4 fix known vulnerabilities, some reachable from a crafted image or download.
 
 ### Models

@@ -249,7 +249,8 @@ def test_release_trims_the_heap_where_malloc_trim_exists(monkeypatch: pytest.Mon
     from fusion_vision_mcp import idle
 
     calls: list[int] = []
-    monkeypatch.setattr(idle, "_MALLOC_TRIM", calls.append)
+    here = threading.get_ident()  # an earlier test's idle timer may release its own object, on its thread, meanwhile
+    monkeypatch.setattr(idle, "_MALLOC_TRIM", lambda pad: calls.append(pad) if threading.get_ident() == here else None)
     cache = IdleReleased(Counter, timeout=0, name="Counter")
     cache.get()
     cache.release()
