@@ -91,7 +91,7 @@ def _count_objects_tool(app) -> Any:
 
 
 class TestVqaCrossCheckCount:
-    def test_count_route_returns_count_and_separable(self, monkeypatch) -> None:
+    def test_count_route_returns_count(self, monkeypatch) -> None:
         from fusion_vision_mcp import analysis
 
         raw = _raw(3, [[1, 1, 5, 5], [10, 10, 15, 15], [20, 20, 25, 25]], [0.9, 0.8, 0.7], "grounding_dino", [])
@@ -101,7 +101,7 @@ class TestVqaCrossCheckCount:
         assert cross["tool"] == "count_objects"
         assert cross["object"] == "dogs"
         assert cross["count"] == 3
-        assert cross["separable"] == "yes"  # count > 1 -> yes
+        assert "separable" not in cross
 
     @pytest.mark.parametrize(
         "raw",
@@ -131,7 +131,6 @@ class TestVqaCrossCheckCount:
         expected = _count_objects_tool(app)(str(path), "dog")
         cross = _vqa_cross_check(app, _image(), "How many dogs are in this image?")
         assert cross is not None and cross["count"] == expected[0]["count"]
-        assert cross["separable"] == analysis._separability(expected[0])
 
 
 class TestVqaCrossCheckOcr:

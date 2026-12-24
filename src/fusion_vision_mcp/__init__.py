@@ -16,6 +16,7 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import partial
+from importlib.metadata import version
 from typing import TYPE_CHECKING, Final, cast
 
 from mcp.server.mcpserver import MCPServer
@@ -35,6 +36,7 @@ from fusion_vision_mcp.constants import (
 )
 from fusion_vision_mcp.idle import IdleProxy, IdleReleased
 from fusion_vision_mcp.images import SERVER_NAME, get_images
+from fusion_vision_mcp.instructions import SERVER_INSTRUCTIONS
 from fusion_vision_mcp.memory import MemoryManager
 from fusion_vision_mcp.ocr_fusion import SpecialistOCR
 from fusion_vision_mcp.tools import register_all
@@ -336,6 +338,8 @@ def server(
     """Creates a new FastMCP server instance with the specified name and model ID."""
     mcp = MCPServer(
         name,
+        version=version("fusion-vision-mcp"),
+        instructions=SERVER_INSTRUCTIONS,
         lifespan=partial(
             app_lifespan,
             model_id=model_id,

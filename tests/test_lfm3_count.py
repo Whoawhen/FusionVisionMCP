@@ -173,11 +173,11 @@ def test_count_reliability_follows_the_path_that_made_the_count() -> None:
     from fusion_vision_mcp.analysis import count_reliability
 
     photo = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "lfm3_boxes"})
-    assert photo is not None and photo["exact_pct"] == 78.9 and "round 33" in photo["basis"]
+    assert photo is not None and photo["exact_pct"] == 78.9 and "LFM3" in photo["basis"]
     flat = count_reliability({"count": 5, "detector": "florence2", "count_basis": "lfm3_boxes"})
-    assert flat is not None and flat["reported"] == "4+" and "round 35" in flat["basis"]
+    assert flat is not None and flat["reported"] == "4+" and "flat-image" in flat["basis"]
     today = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "detector"})
-    assert today is not None and "round 26" in today["basis"]
+    assert today is not None and "LFM3" not in today["basis"]
     assert count_reliability({"count": 2, "detector": "florence2", "count_basis": "detector"}) is None
 
 
@@ -213,7 +213,7 @@ def test_flat_agreement_compares_lfm25_with_the_fused_count() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), lfm25)
     agreement = out["count_agreement"]
     assert out["count"] == 3 and agreement["agree"] is True and agreement["reported_count"] == 3
-    assert agreement["exact"] == [{"set": "round 35", "pct": 87.8, "n": 131}]
+    assert agreement["exact"] == [{"pct": 87.8, "n": 131}]
     assert sum(p.startswith("How many") for p in lfm25.asked) == 1
 
 
@@ -232,14 +232,14 @@ def test_photo_agreement_uses_round_33_against_the_fused_count() -> None:
     result = {**_gd(2), "candidates_below": []}
     out = _finish(result, _Counter(_THREE), _Lfm25(count="three"))
     assert out["count"] == 3 and out["count_agreement"]["agree"] is True
-    assert out["count_agreement"]["exact"] == [{"set": "round 33", "pct": 85.6, "n": 97}]
+    assert out["count_agreement"]["exact"] == [{"pct": 85.6, "n": 97}]
 
 
 def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> None:
     result = {**_gd(2), "candidates_below": []}
     out = _finish(result, _Counter(fail=ImportError("no ort")), _Lfm25(count="2"))
     assert out["count"] == 2 and out["count_agreement"]["detector_count"] == 2
-    assert [e["set"] for e in out["count_agreement"]["exact"]] == ["round 26", "round 27"]
+    assert len(out["count_agreement"]["exact"]) == 2  # one figure per set it was measured on
     # The counts agree on low scores, so P2 asks the crop check; LFM3 is unavailable there too and the count stands.
     assert "skipped" in out["crop_check"]
 

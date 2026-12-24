@@ -6,26 +6,23 @@ locals inside `server()` until the tools were split into their own modules.
 """
 
 import os
-from typing import Annotated
+from typing import Annotated, Final, Literal
 
+from mcp.types import ToolAnnotations
 from pydantic import Field
+
+#: Tool hints for clients that ask before running a tool. `src` may be a URL, hence the open world.
+READ_ONLY: Final = ToolAnnotations(read_only_hint=True, open_world_hint=True)
+#: Tools that can write new PNG/JPEG files to the server's temp folder; they never change or delete the caller's files.
+WRITES_TEMP_FILES: Final = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True)
+LOCAL_STATUS: Final = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
 ImagePath = Annotated[
     os.PathLike[str] | str,
     Field(
         description=(
-            "Local file path or http(s) URL of the image to process. PDFs are also accepted "
-            "and are rendered one image per page, so tools that return a list return one entry "
-            "per page."
-        )
-    ),
-]
-ObjectName = Annotated[
-    str,
-    Field(
-        description=(
-            "Name of the object to locate, e.g. 'person', 'car', 'face'. A short noun phrase "
-            "works too ('the red mug'). More specific names ground more reliably than broad ones."
+            "Local file path or http(s) URL of an image or PDF. A PDF is read as one image per page; tools that "
+            "return a list give one entry per page."
         )
     ),
 ]
@@ -33,28 +30,20 @@ CustomPrompt = Annotated[
     str,
     Field(
         description=(
-            "A Florence-2 task token, e.g. '<OD>', '<CAPTION>', '<REGION_PROPOSAL>'. Not a "
-            "natural-language instruction -- plain English here produces garbage, not an answer."
+            "A Florence-2 task token, e.g. '<OD>', '<CAPTION>', '<REGION_PROPOSAL>'. Plain English returns nonsense."
         )
     ),
 ]
 Operation = Annotated[
-    str,
+    Literal["caption", "ocr", "detect", "count", "dense_caption", "query"],
     Field(
         description=(
-            "One of: 'caption', 'ocr', 'detect', 'count', 'dense_caption', 'query'. Use 'ocr' "
-            "for any text in the image, including logos, signage and stylized text -- 'query' "
-            "paraphrases rather than transcribing. Use 'count' (with `object_name`) rather than "
-            "'detect' for 'how many' -- 'detect' returns regions, which are not a tally."
+            "Which tool to run: 'caption', 'ocr' (any text), 'detect' (where; needs `object_name`), 'count' (how many; "
+            "needs `object_name`), 'dense_caption', or 'query' (needs `question`)."
         )
     ),
 ]
 Pages = Annotated[
     list[int] | None,
-    Field(
-        description=(
-            "PDF pages to process, numbered from 1 (e.g. [1, 3]); results come back in this order. Omit (default) "
-            "for every page. A plain image has one page, so only [1] is accepted there."
-        )
-    ),
+    Field(description="PDF pages to process, numbered from 1, e.g. [1, 3]. Default: every page."),
 ]

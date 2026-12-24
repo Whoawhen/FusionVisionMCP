@@ -192,7 +192,6 @@ class TestAestheticComparison:
         (entry,) = _aesthetic_comparison(app, [_img(6.0)], [_img(4.0)], style_context=True)
         assert entry["image"]["score"] == 6.0
         assert entry["reference"]["score"] == 4.0
-        assert entry["image"]["photographic_aesthetic"] == 6.0
 
     def test_reference_is_a_copy_per_entry(self) -> None:
         """A shared dict would let one page's consumer rewrite every other page's reference."""
@@ -337,6 +336,12 @@ class TestEnrichAesthetics:
         _enrich_aesthetics(_EnrichApp(iqa=_RaisingIqa()), _IMAGE, result, None)
         assert "technical_quality" not in result
         assert "onnx session died" in result["technical_quality_error"]
+
+    def test_applicability_is_silent_until_a_medium_was_classified(self) -> None:
+        result = {"score": 5.0}
+        _enrich_aesthetics(_EnrichApp(), _IMAGE, result, None)
+        assert "photographic_aesthetic_applicable" not in result
+        assert "photographic_aesthetic" not in result  # it only repeated `score`
 
     def test_iqa_score_is_attached(self) -> None:
         result = {"score": 5.0}

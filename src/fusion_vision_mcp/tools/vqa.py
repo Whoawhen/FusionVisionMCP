@@ -25,38 +25,28 @@ from fusion_vision_mcp.analysis import (
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
-from fusion_vision_mcp.params import ImagePath, Operation, Pages
+from fusion_vision_mcp.params import READ_ONLY, ImagePath, Operation, Pages
 from fusion_vision_mcp.protocols import AppContext
-from fusion_vision_mcp.vqa_confidence import answer_confidence as _answer_confidence
+from fusion_vision_mcp.vqa_confidence import answer_confidences
 
 logger = logging.getLogger(__name__)
 
 
 def register(mcp: MCPServer) -> None:
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     def query_image(
         ctx: Context[AppContext],
         src: ImagePath,
-        question: Annotated[str, Field(description="A free-form question to ask about the image.")],
+        question: Annotated[str, Field(description=("The question, in plain English. Ask one thing at a time."))],
         check_consistency: Annotated[
             bool,
             Field(
                 description=(
-                    "When true, also ask a rephrased control question and report whether the "
-                    "two answers agree; `confidence` is 'low' when they disagree, compared by the "
-                    "question's kind (yes/no by polarity, 'how many' by number, absent vs present, "
-                    "else shared words). On 917 questions (round 29) it flagged 8.7% of answers, stayed quiet on "
-                    "96.7% of right ones and caught 31% of wrong ones; a flagged answer was wrong 4.7x "
-                    "as often as an unflagged one. A quiet answer is not a checked one: most "
-                    "wrong answers are repeated by the control. On a question about an object that is "
-                    "not there the flag carries no signal. An open-ended judgment question ('anything "
-                    "wrong?') answered 'none' twice is also 'low'. "
-                    "On a low-confidence answer it also routes to the measurement that actually "
-                    "answers the question when one applies (spatial_relations for a "
-                    "contact/containment question, count_objects for 'how many', ocr for a "
-                    "text-reading question) and attaches it as `cross_check`. Default false returns "
-                    "{answer, kind, kind_reliability, note?} per image; true adds "
-                    "control_answer, consistent, confidence and cross_check? to the same dict."
+                    "When true, also ask a rephrased question and add `control_answer`, `consistent` and "
+                    "`confidence` ('low' when the two disagree). A flagged answer was wrong 4.7x as often, but "
+                    "only 31% of wrong answers are flagged, so an unflagged answer is not a checked one. A low "
+                    "answer may add `cross_check`, a measurement from the tool that fits the question. Adds about "
+                    "5 s."
                 )
             ),
         ] = False,
@@ -64,24 +54,13 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true, return structured `observations` and `anomalies` per image instead of "
-                    "a plain answer, as a check for AI-generation defects. Three checks raise anomalies: "
-                    "a learned defect probe that scores every detected hand and face crop with DINOv2 "
-                    "('Flagged for a look: ...', the main signal: it can see a fused or misshapen "
-                    "hand), generator signatures in metadata, and low-confidence text as likely "
-                    "generated gibberish. On 299 AI images from six generators it never trained on, the "
-                    "probe alone caught 45% of images with a defect and flagged 16% of clean ones: an "
-                    "anomaly is a lead to check, not a verdict, and no anomaly does not mean the image is "
-                    "clean. It only looks at hands and faces, so an extra arm or a fused body is usually "
-                    "missed. Every probe crop's score is listed in `observations` (source "
-                    "'defect_probe'). A per-person body-part count also reports any person with too many "
-                    "limbs as an observation (source 'detector'), not an anomaly: on clean images it is "
-                    "usually a detection error. Loads DINOv2-large (~1.2GB) when a hand or face is found. "
-                    "Each entry has `image_size`, and an observation or anomaly about one region carries "
-                    "`box` ([x1, y1, x2, y2] pixels, ready for caption(region=...)) and `part`. The metadata "
-                    "check reads the Software tag and the records generators write themselves "
-                    "(Automatic1111/Forge and ComfyUI PNG chunks, InvokeAI metadata, an XMP digital source "
-                    "type of trained algorithmic media); finding none is no evidence either way."
+                    "When true, check for AI-generation defects instead: returns `answer`, `observations`, "
+                    "`anomalies`, `defect_status` and `defect_probe_figures`. It scores each hand and face it "
+                    "finds, reads generator signatures in the metadata, and lists text the OCR could barely read. "
+                    'An anomaly means "look here", with a `box` you can pass to caption(region=...). The hand and '
+                    "face check caught 45% of defective images and flagged 16% of clean ones, so neither result "
+                    "is a verdict. Extra arms and fused bodies are usually missed, and missing metadata means "
+                    "nothing."
                 )
             ),
         ] = False,
@@ -89,14 +68,10 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true (default), a What/Which/Who/Where question that does not get the OCR "
-                    "context is preceded by a short check asking whether the thing it asks about is in "
-                    "the image; if the check says no, the question is asked with an instruction to answer "
-                    "that there is none. On 780 fresh questions: 81.2% right vs 76.0% without it, and "
-                    "questions about an absent object 49% -> 98% right, but it denied a real object on 3 "
-                    "of 184 other changed questions (1.7 points; its pre-set limit was 1.0). Adds ~4 s to "
-                    "those questions. Set false for speed, or when a question names a real object with a "
-                    "detail that may be wrong (it can then answer that the object is not there)."
+                    "Default true: before a What/Which/Who/Where question, check that the thing asked about is "
+                    "there, so a question about something absent is answered 'there is none' (right 98% of the "
+                    "time, 49% without it). It wrongly denies a real object in under 2% of cases. Adds about 4 s. "
+                    "Set false for speed, or when a real object is described with a detail that may be wrong."
                 )
             ),
         ] = True,
@@ -104,15 +79,10 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true, an 'Is/Are there X?' question answered yes is checked: detect_objects runs at its "
-                    "defaults and, if it boxes nothing, count_objects; if neither finds X the answer becomes 'No.' "
-                    "with the model's own answer kept in `presence`. On 518 fresh photo questions (262 about absent "
-                    "things, 256 about present ones, round 39): wrong yes on absent things 17.6% -> 6.9% (drop CI 7.3 "
-                    "to 14.5 points), present things still found 99.6% (100% before), scenes and materials such as "
-                    "snow or smoke 100%. Adds a median 11 s to a yes answer, nothing to a no or another kind of "
-                    "question. Round 39's absent things were easier than an earlier set's (41.9% wrong yes there), "
-                    "so expect the drop, not a fixed rate. A check that errors keeps the yes and says so. Default "
-                    "false. Not combined with structured_analysis."
+                    "When true, an 'Is/Are there X?' question answered yes is checked with `detect_objects` and "
+                    "then `count_objects`; if neither finds X the answer becomes 'No.' and the model's own answer "
+                    "is kept in `presence`. Wrong yes on absent things fell from 17.6% to 6.9%, and 99.6% of "
+                    "present things were still found. Adds about 11 s to a yes. Measured on photos."
                 )
             ),
         ] = False,
@@ -120,14 +90,9 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true, each result gets `context_used`: what the answering model was given besides the "
-                    "image and question, so an answer can be traced to it. `route` is 'ocr_text' (the question got "
-                    "the `ocr` reading: `ocr.text` is the exact text quoted in the prompt, '' when the prompt said "
-                    "no readable text was found; `ocr.words`; `ocr.excerpted` when a long page was cut to 160 words "
-                    "plus windows around the question's key words), 'presence_check' (`presence_check.reply`, and "
-                    "`said_absent` when it told the model to answer that there is none) or 'question_only'; `model` "
-                    "says which model answered. Describes the main answer, not check_consistency's control "
-                    "question. Changes no answer. Default false."
+                    "When true, add `context_used`: what the model was given besides the image and question. "
+                    "`route` is 'ocr_text' (with the exact text quoted), 'presence_check' (with its reply) or "
+                    "'question_only'; `model` names the model. Use it to trace a surprising answer."
                 )
             ),
         ] = False,
@@ -135,88 +100,33 @@ def register(mcp: MCPServer) -> None:
             bool,
             Field(
                 description=(
-                    "When true (default), each LFM2.5-VL answer gets `answer_confidence` {probability, status, basis}: "
-                    "the calibrated chance the answer is right, from the answer's own token probabilities, the "
-                    "question's kind and the prompt's route, fitted on 1,834 graded answers (those given 0.9 or more "
-                    'were right about 95% of the time, 0.8 to 0.9 about 85%). `status` is "confident" at 0.933 or '
-                    'more: on 916 unseen questions 21% were, right 95.4% (Wilson 91.4 to 97.5); the rest "uncertain", '
-                    "right 79.4%. Counts score low (use count_objects). Not given for "
-                    "Moondream2 answers, with structured_analysis, or for an answer verify_presence overturned (the "
-                    "model's is kept in `presence`); not measured with check_consistency or verify_presence. No "
-                    "measurable extra time. Set false to leave it out."
+                    "Default true: add `answer_confidence` {probability, status, basis}. Not given with "
+                    "structured_analysis, for the fallback model, or for an answer verify_presence overturned. "
+                    "Adds no time."
                 )
             ),
         ] = True,
         pages: Pages = None,
     ) -> list[Any]:
-        """Ask a free-form question about an image (visual question answering).
+        """Ask a free-form question about an image. The answer is a small vision model's opinion, not a measurement.
 
-        The answer is a small model's opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%,
-        false-premise questions 82%, object names 81%, counts 77%, reading text 74%; an answer that says there is
-        none was right 93% of the time. Don't use it to check whether something is there: asked "is there a X?"
-        about objects that weren't, it said yes 42% of the time; `verify_presence=true` checks such a yes with detect_objects
-        and count_objects (on fresh photos, wrong yes 17.6% -> 6.9%, present things still found 99.6%). The yes/no figure holds for questions that are
-        naturally yes/no, not for open questions rephrased: asking "is the answer X?" for the right and a wrong
-        candidate was right on both 84.7% of the time against 81.0% for the open question (248 colour and object
-        questions), and it said yes to the wrong candidate 12.5% of the time. With `structured_analysis=true`, a defect flag
-        means "look here": it caught 45% of defective images and left 84% of clean ones alone, so no flag is
-        not "no defects".
+        How far to trust it: right 94% on yes/no questions, 82% on colours, 75% on reading text, 81% on the rest.
+        `answer_confidence.probability` is the calibrated chance that this answer is right; answers with `status: "confident"`
+        were right 95% of the time, "uncertain" ones 79%.
 
-        Returns one dict per image: `answer`; `kind` (yes_no, colour, text or other: a fixed classifier over the
-        question's wording, where count, position and object questions report "other" because the classifier
-        was under 90% precise on them); `kind_reliability` `{pct, n, basis}`, how often answers to questions of
-        that kind were right on round 32 (yes_no 94.4%, colour 81.9%, text 75.1%, other 81.0%); and, when the
-        question is not yes/no and the answer says there is none, a `note` quoting its 93.0% rate. These are
-        rates over a set of questions, not a confidence in this answer; `answer_confidence.probability` (default on)
-        is the per-answer one, a calibrated chance of being right (answers given 0.9 or more were right about 95% of
-        the time on the 1,834 it was fitted on), with `status` "confident" at 0.933 or more (on 916 unseen
-        questions 21% were, and right 95.4%) or "uncertain" (right 79.4%). When Moondream2 answered instead (`--vqa-model
-        moondream`, or LFM2.5-VL could not load), the answer carries `model: "Moondream2"` (and `fallback: true`
-        when LFM failed) and a `note` in place of `kind_reliability`: those figures were measured on LFM2.5-VL.
+        Use a measuring tool when one fits:
+        - how many: `count_objects`. Touching or inside: `spatial_relations`. Where: `detect_objects`.
+        - what the text says: `ocr`, which transcribes; this paraphrases.
+        - options you can list: `classify_image`, which is faster and more accurate.
+        - one small part of the image: `caption(region=...)`.
 
-        Answers come back as free text, often a sentence rather than a single
-        word, and the model paraphrases. To read text in the image -- signage,
-        logos, watermarks, stylized or cursive lettering included -- use `ocr`,
-        which transcribes verbatim and returns an empty result when there is
-        no text, rather than asking this tool what the text says.
+        Is something there at all? Set `verify_presence=true`. Without it, asked "is there a X?" about absent objects, it said
+        yes 42% of the time on a hard set. Do not turn an open question into "is it X?": it agrees with a wrong suggestion
+        about 1 time in 8.
 
-        Answered by LFM2.5-VL-3B (Liquid AI) on ONNX Runtime, the model behind `caption`'s default,
-        in a median of about 5 s (`--vqa-model moondream` uses Moondream2 instead). The figures above are
-        79.3% overall, on a fresh set of photos, art, screenshots, documents, charts, game UI and AI images.
-        A question that mentions text (written, says, label, ...), or
-        a What/Which/Who/Where question asking for a name, number, price, date, sign, logo, menu item
-        and so on (not a colour), gets the `ocr` engine's reading of the image as context, told to keep
-        its exact spelling and to say "none" when the text or item is not there (a lone character or
-        short CJK noise counts as no text; a long page keeps its first 160 words plus windows around
-        the question's key words). Other What/Which/Who/Where questions first get a presence check
-        (`presence_check`, default on), which makes false-premise questions far more often right, though it
-        occasionally says a real object is not there. An answer is not a measurement:
-        for "how many" use `count_objects`, for touching/inside `spatial_relations`.
-
-        Set `check_consistency=true` for a reliability flag: the tool also
-        asks a rephrased control question and adds, per image,
-        `control_answer`, `consistent` and `confidence` to that dict. `confidence` is `"low"`
-        when the two answers disagree, judged by the question's kind (see the
-        parameter). Small VLMs answer open-ended judgment questions ("describe
-        anything wrong in this image") with a flat default -- Moondream2 said "None" on images that all had real visible
-        defects -- so "none" given twice to such a question is `"low"` too. A `low`
-        result means you should not trust the answer without independent
-        confirmation; a `"normal"` one is not a confirmation. When the answer is
-        low-confidence, the tool also tries to route to the measurement that
-        actually answers the question: it classifies the question's wording and,
-        if a measurable category applies and the object names parse from the
-        wording, runs that tool's measurement (`spatial_relations` for a
-        contact/containment question, `count_objects` for "how many", `ocr` for a
-        text-reading question, `detect_objects` for "which is largest/smallest")
-        and attaches it as `cross_check`. The "largest/smallest" case detects every
-        instance of the named object (as `detect_objects` does, SAM 3 on photos)
-        and picks the extremum by bounding-box area, returning its box -- so
-        "which circle is biggest" resolves to coordinates, not a repeated guess.
-        The `count_objects` route uses `count_objects`' detection and LFM2.5-VL
-        check at its defaults but not its LFM3 recount or crop check (neither was
-        measured here), so its count can differ from that tool's; call
-        `count_objects` for the shipped count. The cross-check is omitted when no measurement
-        applies or the names can't be parsed -- it never guesses.
+        Returns per image: `answer` (free text), `kind`, `kind_reliability` (how often answers to that kind of question were
+        right), `answer_confidence`, and a `note` when the answer is that there is none, or when the fallback model answered.
+        About 5 s per question on CPU.
         """
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
@@ -234,12 +144,7 @@ def register(mcp: MCPServer) -> None:
                 context=used,
                 signals=signals if confidence and not structured_analysis else None,
             )
-            confs: list[dict[str, Any] | None] = [None] * len(answers)
-            if signals:
-                confs = [
-                    _answer_confidence(question, sig["prompt"], a, sig["probs"])
-                    for sig, a in zip(signals, answers, strict=True)
-                ]
+            confs = answer_confidences(question, answers, signals)
 
             def _with_confidence(i: int, entry: dict[str, Any]) -> dict[str, Any]:
                 return {**entry, "answer_confidence": confs[i]} if confs[i] is not None else entry
@@ -260,7 +165,10 @@ def register(mcp: MCPServer) -> None:
                             claim=ma["claim"], source=ma["source"], corroborated=False, evidence=[ma["evidence"]]
                         )
                         anomalies.append(
-                            Anomaly(description="Generative metadata signature detected.", observations=[obs])
+                            Anomaly(
+                                description="The image's metadata carries an image generator's signature.",
+                                observations=[obs],
+                            )
                         )
 
                     # Spec 20: Auto-check for generative text hallucinations
@@ -270,18 +178,18 @@ def register(mcp: MCPServer) -> None:
                         for r in crop_results:
                             if r["confidence"] < 0.20:
                                 obs = Observation(
-                                    claim=f"Text span resembles valid language: '{r['text']}'",
+                                    claim=f"Text the OCR could barely read: '{r['text']}'",
                                     source="EasyOCR",
                                     corroborated=False,
                                     evidence=[
-                                        f"Confidence score {r['confidence']:.2f} is abnormally low indicating structural hallucination.",
+                                        f"OCR confidence {r['confidence']:.2f}, under 0.20.",
                                         f"Box: {r['box']}",
                                     ],
                                     box=[round(float(v)) for v in r["box"]],
                                     part="text",
                                 )
                                 anom = Anomaly(
-                                    description=f"Generative text hallucination detected (gibberish/malformed): '{r['text']}'",
+                                    description=f"Flagged for a look: low-confidence text, possibly garbled: '{r['text']}'",
                                     observations=[obs],
                                     box=obs.box,
                                     part="text",
@@ -361,7 +269,7 @@ def register(mcp: MCPServer) -> None:
                 results.append(_with_context(i, _final(i, entry)))
             return results
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     def classify_image(
         ctx: Context[AppContext],
         src: ImagePath,
@@ -369,75 +277,52 @@ def register(mcp: MCPServer) -> None:
             list[str],
             Field(
                 description=(
-                    "The candidate answers to choose between, as short names: species ('red fox', 'coyote'), "
-                    "landmarks, art styles, kinds of image, product types. 2 to 200; each is put in "
-                    "'a photo of {label}'. The pick is always one of them, so include a catch-all such as "
-                    "'something else' if none may fit."
+                    "The possible answers as short names, 2 to 200: 'red fox', 'coyote', 'something else'. Each "
+                    "is scored as 'a photo of {label}'. One of them is always picked, so include a catch-all if "
+                    "none may fit."
                 )
             ),
         ],
         pages: Pages = None,
     ) -> list[dict[str, Any]]:
-        """Pick which of your labels an image shows, with a probability for each (CLIP zero-shot).
+        """Pick which of your labels an image shows, with a probability for each. Use it whenever you can list the possible
+        answers: species, landmark, art style, photo or screenshot or chart.
 
-        At probability 0.5 or more it was right 197 of 198 times, and 80% on everyday photos overall. It always
-        returns one of your labels, so add a catch-all like "something else" when none may fit.
+        How far to trust it: about 80% right on everyday photos and 98% on well-known species, landmarks and art styles. At
+        probability 0.5 or more it was right about 83% of the time on everyday photos.
 
-        Use it whenever you can list the possible answers: which species, which landmark, which art
-        style, photo or screenshot or chart. On 200 fresh species, landmark and art-style images it
-        picked the right label 98.5% of the time against `query_image`'s 77.5% asked the same
-        multiple-choice question, at 0.25 s per image against 10 s (VisionBench gate Z2,
-        2026-10-16); on everyday COCO objects and image kinds the margin was smaller, 79.9% vs 74.1%
-        (gate Z). Those images were well-known Commons files that CLIP may have seen in training, so
-        expect lower on your own photos. Its probability is usable: right 197 of 198 times at 0.5 or
-        more in gate Z2, and 190 of 230 against 29 of 44 below 0.5 in gate Z.
+        It always returns one of your labels, even when none fits, so add a catch-all like "something else". It cannot answer
+        "what is this?": use `caption` or `query_image`.
 
-        It cannot answer an open question ("what is this?"): it only ranks the labels it is given,
-        and always returns one of them, even when none is in the image. Use `caption` or
-        `query_image` for that. Art styles were its weakest set (95%).
-
-        Returns one dict per page/image: `label` (the top pick), its `probability`, and `ranking`,
-        every label with its probability, highest first (they sum to 1).
+        Returns per image: `label` (the top pick), its `probability`, and `ranking`, every label with its probability, highest
+        first. Under 1 s per image.
         """
         app = ctx.request_context.lifespan_context
         names = clean_labels(labels)
         with get_images(src, pages) as images:
             return classify_pages(app, images, names)
 
-    @mcp.tool()
+    @mcp.tool(annotations=READ_ONLY)
     def batch_analyze_images(
         ctx: Context[AppContext],
         srcs: Annotated[
-            list[os.PathLike[str] | str], Field(description="File paths or URLs of the images to process.")
+            list[os.PathLike[str] | str],
+            Field(description=("Local file paths or http(s) URLs of the images to process.")),
         ],
         operation: Operation,
-        question: Annotated[str, Field(description="Required when operation is 'query'.")] = "",
-        object_name: Annotated[str, Field(description="Required when operation is 'detect' or 'count'.")] = "",
+        question: Annotated[str, Field(description=("The question, required when operation is 'query'."))] = "",
+        object_name: Annotated[
+            str, Field(description=("The object's name, required when operation is 'detect' or 'count'."))
+        ] = "",
         pages: Pages = None,
     ) -> list[dict[str, Any]]:
-        """Run one operation across many images in a single call.
+        """Run one operation over many images in a single call: `caption`, `ocr`, `detect`, `count`, `dense_caption` or `query`.
 
-        The batch form of `caption`, `ocr`, `detect_objects`, `count_objects`,
-        `dense_region_caption` and `query_image` -- pick which with `operation`. Use
-        it when the same question applies to a whole set of images, since it costs
-        one round trip instead of one per image and loads each model once for the
-        whole run.
+        Each image gets what the matching tool returns at its default settings (`count` without `silhouette`), with the same
+        reliability; none of the optional arguments are available. For one image, or for an option, call that tool directly.
 
-        Failures are isolated per image: a missing file or an unreachable URL is
-        reported as its own {"src", "success": false, "error"} entry and the rest
-        of the batch still runs. Results come back in the order given.
-
-        Each operation runs its named tool's default pipeline: 'caption' is `caption`'s
-        default (with the image type and visible-text lines), 'detect' carries `trust`,
-        'query' returns `query_image`'s default per-image dicts (`answer`, `kind`, `kind_reliability`, ...),
-        and 'count' is `count_objects` at its defaults (LFM checks, LFM3 boxes,
-        `count_agreement`, `crop_check`, `count_reliability`) without the SAM2
-        silhouette check, so there are no `silhouette`, `consensus` or `estimates`
-        fields and `separable` is "unknown" for a count of 1. None of the opt-in
-        flags (`verify_text`, `check_consistency`, ...) are available here.
-
-        For a single image, call the named tool directly -- its arguments are
-        checked up front rather than depending on `operation`.
+        Returns one entry per image in the order given: {src, success, result}, or {src, success: false, error} when that
+        image failed. A failure does not stop the rest. The time is the tool's time for each image.
         """
         results = []
         for src in srcs:

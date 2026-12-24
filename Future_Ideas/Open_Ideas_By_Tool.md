@@ -131,9 +131,8 @@ section 5, `caption`):
   Windows CPU.
 - **`crowd_range`'s 0.3 SAM 3 floor** was picked by looking; any change needs a fresh crowd set. Source: [docs/history.md](../docs/history.md),
   "`crowd_range` brackets crowds with SAM 3".
-- **Adaptive threshold prevalence** (opt-in `adaptive_threshold`, default off). It provably drops a real but weaker
-  second instance for some score pairs; how often real photos produce that pair was never measured. Low priority
-  while it stays opt-in. Source: [archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md](archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md).
+- **Adaptive threshold prevalence** (`adaptive_threshold`, on by default). It provably drops a real but weaker
+  second instance for some score pairs; how often real photos produce that pair was never measured. Source: [archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md](archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md).
 
 ## `detect_objects`
 

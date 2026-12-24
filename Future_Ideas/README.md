@@ -6,6 +6,9 @@ Every plan for this repo lives in this folder. Reorganised 2026-11-02.
 
 **Done: [archive/Improvement_Plan_2026-12-18.md](archive/Improvement_Plan_2026-12-18.md)** (2026-12-18 to 2026-12-22; the scoreboard review after Handoff_And_Specialists. Every step run or closed: confidence `status` shipped, Track S closed after the profile, Track T NO-GO, Track N shipped masks, cutouts, `segment` and `estimate_depth`, Track M closed for now (Gemma 4 worse than LFM2.5, Ferret-UI research-only, Surya probed and closed). Archived 2026-12-22.)
 
+**Done: [archive/Release_Tool_Contract_Plan.md](archive/Release_Tool_Contract_Plan.md)** (2026-12-24; release prep: tool
+descriptions that fit client limits, server instructions, and outputs that report evidence rather than verdicts.)
+
 **Proposed: [Handoff_And_Specialists_Plan.md](Handoff_And_Specialists_Plan.md)** (2026-12-16; the accuracy plan after
 Lagging_Tools, merged with a second full-record review and revised on the user's review: specialists first, confidence
 values but no image hand-off; decisions answered, nothing run yet).

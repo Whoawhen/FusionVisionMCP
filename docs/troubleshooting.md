@@ -87,7 +87,8 @@ text was missed. Ask for a caption of that region (`caption(region=[x1, y1, x2, 
 **A count is far off on a crowd.** Read `crowd_range` (a low-high range that held the true count about 80% of the time
 on tested crowds) instead of `count`.
 
-**A count of 1 on something you expected many of.** The detector couldn't separate them. Read the `separable` flag.
+**A count of 1 on something you expected many of.** The detector may have merged them. Compare
+`count_agreement` and `silhouette.lobes`, or ask `query_image`.
 
 Per-tool limits, with figures: [README_DETAILED.md](../README_DETAILED.md).
 

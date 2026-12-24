@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Sequence
 from functools import cache
 from importlib.resources import files
 from typing import Any, Final
@@ -75,9 +76,20 @@ def answer_confidence(question_text: str, prompt: str, answer: str, probs: list[
     if cal.get("confirmed"):
         out["status"] = CONFIDENT if p >= cal["cut"] else UNCERTAIN
     out["basis"] = (
-        "The calibrated chance this answer is right, from the model's token probabilities, the question's kind and the "
-        f"prompt's route, fitted on {cal['fit']['n']} graded answers: answers given 0.9 or more were right about 95% "
-        "of the time, 0.8 to 0.9 about 85%. On 916 unseen questions, the answers marked confident (0.933 or more, "
-        "21% of them) were right 95.4%, the rest 79.4%."
+        "Calibrated chance that this answer is right. On 916 unseen questions the 21% marked confident were right "
+        "95.4%, the rest 79.4%."
     )
     return out
+
+
+def answer_confidences(
+    question_text: str, answers: Sequence[str], signals: Sequence[dict[str, Any]]
+) -> list[dict[str, Any] | None]:
+    """`answer_confidence` per answer from `vqa_answers(signals=...)`'s records, or all None when there are none
+    (Moondream2 answered). Shared by `query_image` and `batch_analyze_images`' "query"."""
+    if not signals:
+        return [None] * len(answers)
+    return [
+        answer_confidence(question_text, sig["prompt"], a, sig["probs"])
+        for sig, a in zip(signals, answers, strict=True)
+    ]

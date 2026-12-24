@@ -372,8 +372,7 @@ accepted this one). If LFM3 cannot load, the count before it stands and `box_che
   false to keep a run off the segmenter entirely.
 - **consensus**: When `true`, also tally how many `dense_region_caption` labels match `object_name` (a different
   Florence-2 head). Off by default since 2026-10-27: on 644 phase 11 photo counts the tally matched the truth 13% of
-  the time, and the count was right less often when the two agreed (43%) than when they disagreed (66%). `separable`
-  is reported either way.
+  the time, and the count was right less often when the two agreed (43%) than when they disagreed (66%).
 - **lfm_check**: Let LFM2.5-VL confirm a weak single box or rescue a zero on photos at the default threshold, and
   zero a flat-image count it says is not there (see below); then let LFM3-VL-2B's boxes re-make a count of 1 or more
   (above). Defaults to `true`; set it false to skip both models (about 4-8 s per photo count, about 4 s per non-zero
@@ -391,8 +390,8 @@ accepted this one). If LFM3 cannot load, the count before it stands and `box_che
   → 72.9% on 192 fresh look-alike photos, present exact 93.2% → 92.4% on 118, one sent to 0; checking it asks SAM 3 on
   most agreeing counts of 1 or 2). `crop_check.trigger` says which (`disputed`, `agreeing_low_score`,
   `agreeing_sam3_zero`).
-- **vqa_estimate**: When `true` and the detector has collapsed overlapping instances (`separable == "no"`), also
-  ask LFM2.5-VL "how many `object_name` are in this image?" and attach its answer as `estimates.vqa` — a judgment
+- **vqa_estimate**: When `true`, also ask
+  LFM2.5-VL "how many `object_name` are in this image?" and attach its answer as `estimates.vqa` — a judgment
   estimate, clearly marked, not a tally (Moondream2 answers if LFM cannot load). Defaults to `false`.
 - **threshold**: Grounding DINO's box-confidence floor. Defaults to `0.425`, tuned for exact counts on real photos
   (see [Measured accuracy](#measured-accuracy) below). A manual lever for a visually cluttered scene with distractor shapes near
@@ -426,27 +425,15 @@ box that was segmented and the full `count_lobes` measurement of it.
 overrides the other: `count: 1` beside `silhouette.lobes: 8` means the detector could not separate the instances
 while the outline shows eight cores.
 
-**`separable` is always reported; `consensus=true` adds `consensus: {detector_count, region_label_count, agree}`.**
-`separable` reads `count` alongside the silhouette's two independent lobe estimators —
-`by_distance` (a distance-transform sweep) and `by_radial` (a rosette-specific angular harmonic) — rather than
-either alone: `"yes"` when the count is corroborated (`count > 1`, or a singleton both estimators agree is one
-lobe), `"no"` when the detector collapsed to one region but `by_radial` still found the angular notch pattern of
-several lobes, `"unknown"` when there isn't enough silhouette evidence either way. This closes a real gap in the
-first cut of this flag: it originally read `by_distance` alone and reported `separable: "yes"` on the flower case
-below — false confidence on exactly the case this is meant to catch. Verified live post-fix:
-`count_objects(object_name="petal")` on `tests/sample.jpg` now returns `by_distance: 1, by_radial: 8,
-agreement: false → separable: "no"`.
+**`consensus=true` adds `consensus: {detector_count, region_label_count, agree}`.** With `vqa_estimate=true`, an
+LFM2.5-VL "how many `object_name` are in this image?" answer is added as `estimates.vqa` (`{value, raw, note}`): an
+estimate, not a tally. It was Moondream2's until 2026-10-29: on 457 photo counts LFM was exact 65.4% against 64.1%
+(better on 2-5 objects, slightly worse on single ones) in under half the time; Moondream2 is the fallback.
 
-**v0.7.0: a collapse with a readable outline now surfaces an actionable estimate.** When `separable == "no"`
-but the outline still carries the lobe pattern (`silhouette.by_radial > 1`), an `estimates` block is added:
-`estimates.outline` is that outline count (a *measurement* — angular notches in the silhouette — not a
-judgment, so it stays within "measure, don't judge") with a `basis` string explaining where the number came
-from. **`count` is never overwritten** — `estimates` is added alongside it, never in place of it. With
-`vqa_estimate=true`, an LFM2.5-VL "how many `object_name` are in this image?" judgment is added as `estimates.vqa`
-(`{value, raw, note}`), off by default. It was Moondream2's until 2026-10-29: on 457 photo counts LFM was exact 65.4%
-against 64.1% (better on 2-5 objects, slightly worse on single ones) in under half the time; Moondream2 is the fallback. Re-verified
-live on the flower: `separable: "no"`, `estimates.outline: 8`, `count` still `1`. Limit: both numbers are
-estimates, not tallies — the detector could not separate the instances, so treat either accordingly.
+**Removed 2026-12-24: `separable`, `semantic_ambiguity`, `count_semantics`, `ambiguity` and `estimates.outline`.** They
+turned the silhouette's lobes into a verdict the outline cannot support: on cached checked counts `separable: "no"` was
+wrong for 17 of 23, and "yes" also covered 31 of 68 non-zero counts of absent objects. The measurement itself is still
+there: on `tests/sample.jpg` ("petal", `lfm_check=false`) `count` is 1 beside `silhouette.by_radial: 8`.
 
 **2026-10-15: `possibly_more` says when a photo count may be too low.** On the Grounding DINO path every result
 carries `possibly_more: {upper, extra_candidates, reliability}`: the boxes Grounding DINO scored between 0.18 and
@@ -584,8 +571,7 @@ controls.
 Two measurements explain why, and together they close the case: the flower's silhouette has **solidity 0.984**,
 so its outline is very nearly a smooth disc, and its **interior contrast is 0.87**, barely above a plain textured
 blob's 0.52. There is no outline evidence and no colour evidence. Ask `query_image` for a count in that situation
-and treat the answer as an estimate. This exact case now reports
-`separable: "no"` instead of a bare, misleadingly clean `count: 1` — see above.
+and treat the answer as an estimate.
 
 **Everything that raises recall breaks the texture controls.** Four approaches were built and rejected —
 interior colour, tiled crops, visual exemplars, and lower thresholds — and each one turns a *single* ball covered
@@ -730,10 +716,10 @@ results come back in the order given.
 
 Each operation runs its named tool's default pipeline (since 2026-12-02; before that `caption` was Florence-2 alone
 and `count` Grounding DINO's tally alone): `caption` includes the `Image type:` and `Visible text:` lines, `detect`
-carries `trust`, `query` returns `query_image`'s default dicts (`answer`, `kind`, `kind_reliability`, `note`;
-plain strings before 2026-12-07), and `count` is `count_objects` at its defaults (LFM checks, LFM3 boxes, `count_agreement`,
+carries `trust`, `query` returns `query_image`'s default dicts (`answer`, `kind`, `kind_reliability`, `note`, and
+`answer_confidence` since 2026-12-24; plain strings before 2026-12-07), and `count` is `count_objects` at its defaults (LFM checks, LFM3 boxes, `count_agreement`,
 `crop_check`, `count_reliability`) without the SAM2 silhouette check, so there are no `silhouette`, `consensus` or
-`estimates` fields and `separable` is `"unknown"` for a count of 1.
+`estimates` fields. An operation outside the list fails the call (before 2026-12-24 it failed each image).
 
 For a single image, call the named tool directly: its arguments are checked up front rather than depending on
 `operation`.
@@ -751,6 +737,10 @@ Measures how named objects sit relative to one another: whether they touch, how 
 one lies inside the other and how deeply, plus each object's elongation, straightness and end-to-end width
 profile. Grounding DINO locates the objects (the single best-scoring match per name), SAM2 segments them, and
 the geometry is computed from the masks.
+
+**A located name is not proof that it is there.** Asked for a flower and a zebra on a photo of one flower, it boxed the
+"zebra" (score 0.68) on the flower. Since 2026-12-24 a pair whose two boxes are the same region (IoU 0.9 or more) carries
+`same_box: true`; treat it as unmeasured.
 
 This answers questions a bounding box cannot. Two boxes overlap as soon as one object is merely *in front of*
 another, so boxes cannot tell contact from occlusion; silhouettes can. It reports measurements rather than
@@ -926,7 +916,7 @@ like lighting, composition and clarity - not whether the subject matter is corre
 prompt. A technically accurate but flatly-lit, cluttered photo can score low; a blurry but
 beautifully lit one can score comparatively higher.
 
-*New in v0.8.0*: This tool now surfaces `photographic_aesthetic` and uses domain routing to determine if that score is meaningful (`photographic_aesthetic_applicable`). If the optional `[iqa]` extra is installed, it also executes a MUSIQ model for `technical_quality`. (An Ollama-backed `artistic_judgment` was retired on 2026-11-06: interpreting the score is the calling model's job.)
+*New in v0.8.0*: With `style_context=true`, `photographic_aesthetic_applicable` says whether the score is being read in the medium it was trained on (since 2026-12-24 only then; `photographic_aesthetic`, a copy of `score`, was removed). If the optional `[iqa]` extra is installed, it also executes a MUSIQ model for `technical_quality`. (An Ollama-backed `artistic_judgment` was retired on 2026-11-06: interpreting the score is the calling model's job.)
 
 Note that `score_aesthetics` is the only tool besides `measure_framing` that loads the CLIP
 backbone (~1.7GB), and it loads it on first use — a server that is only ever asked for captions or
@@ -958,7 +948,7 @@ OCR never pays for it.
 
 Measures how an image frames its main subject (named `critique_composition` until 2026-11-03): locates the
 subject, says where it sits and how much of the frame it fills, checks it against the rule of thirds, and —
-only for low-scoring images — asks Moondream2 to explain what looks off. It measures framing rather than
+when asked — has Moondream2 say what looks off. It measures framing rather than
 judging it: the prose trails frontier critiques by about 7 points of word overlap. Florence-2 locates the subject, a from-scratch geometry function measures its framing,
 `score_aesthetics`'s CLIP/LAION predictor scores the shot, and Moondream2 is consulted only when the
 score is low enough to need an explanation.
@@ -973,7 +963,7 @@ model in the stack combines localization, framing, and a quality judgment into o
   names the subject (returned as `subject`) and Florence-2 boxes that name; with no single subject, the
   most prominent dense region (area weighted toward the centre) is used.
 - **low_score_threshold**: Aesthetic score below which Moondream2 is asked to explain why. Defaults
-  to `5.0`.
+  to `0` (off; `5.0` until 2026-12-24). Pass `10` to get the note on every image.
 - **style_context**: Same as `score_aesthetics`'s argument of the same name — adds `style` and
   `style_distribution` to the result. Defaults to `false`.
 - **check_background**: Adds `background: {busy, reliability}`, Moondream2's yes/no on whether the

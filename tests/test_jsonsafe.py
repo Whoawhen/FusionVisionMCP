@@ -10,7 +10,7 @@ from mcp.server.mcpserver import MCPServer
 
 from fusion_vision_mcp import geometry
 from fusion_vision_mcp.jsonsafe import finite_json
-from fusion_vision_mcp.tools import _FiniteResults, aesthetics, detection, register_all, status, text, vqa
+from fusion_vision_mcp.tools import _PresentableResults, aesthetics, detection, register_all, status, text, vqa
 
 
 def _strict(value: Any) -> str:
@@ -63,7 +63,7 @@ def test_geometry_unmeasurable_values_become_json_null() -> None:
 
 def test_registered_tool_returns_null_not_nan() -> None:
     mcp = MCPServer("test")
-    wrapped = _FiniteResults(mcp)
+    wrapped = _PresentableResults(mcp)
 
     @wrapped.tool()
     def toy() -> dict[str, Any]:

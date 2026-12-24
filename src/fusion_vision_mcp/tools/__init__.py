@@ -11,13 +11,16 @@ from collections.abc import Callable
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.utilities.func_metadata import func_metadata
+from mcp.types import CallToolResult, ContentBlock, TextContent
 
-from fusion_vision_mcp.jsonsafe import finite_json
+from fusion_vision_mcp.present import compact_text, presentable
 from fusion_vision_mcp.tools import aesthetics, detection, status, text, vqa
 
 
-class _FiniteResults:
-    """`mcp` as the tool modules see it: `tool()` registers a function whose result is passed through `finite_json`.
+class _PresentableResults:
+    """`mcp` as the tool modules see it: `tool()` registers a function whose result leaves through `presentable`, with
+    its text blocks as compact JSON. The structured content is the SDK's own conversion of the same value.
 
     `functools.wraps` keeps the signature, annotations and docstring the SDK reads (it follows `__wrapped__`), so the
     listed tools and their schemas are unchanged; `tests/test_jsonsafe.py` checks that.
@@ -30,19 +33,27 @@ class _FiniteResults:
         register = self._mcp.tool(*args, **kwargs)
 
         def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
-            @functools.wraps(fn)
-            def finite(*a: Any, **kw: Any) -> Any:
-                return finite_json(fn(*a, **kw))
+            # Only the output half is used, so the context argument is skipped rather than modelled.
+            metadata = func_metadata(fn, skip_names=["ctx"])
 
-            register(finite)
+            @functools.wraps(fn)
+            def present(*a: Any, **kw: Any) -> Any:
+                value = presentable(fn(*a, **kw))
+                converted = metadata.convert_result(value)
+                if not isinstance(converted, CallToolResult):
+                    return converted
+                content: list[ContentBlock] = [TextContent(type="text", text=t) for t in compact_text(value)]
+                return CallToolResult(content=content, structured_content=converted.structured_content)
+
+            register(present)
             return fn
 
         return decorator
 
 
 def register_all(mcp: MCPServer) -> None:
-    """Attach every tool to `mcp`, each returning JSON-safe results (`finite_json`)."""
-    wrapped: Any = _FiniteResults(mcp)
+    """Attach every tool to `mcp`, each returning `presentable` results."""
+    wrapped: Any = _PresentableResults(mcp)
     text.register(wrapped)
     detection.register(wrapped)
     vqa.register(wrapped)

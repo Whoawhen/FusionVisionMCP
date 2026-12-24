@@ -30,7 +30,6 @@ from fusion_vision_mcp.constants import (
     COUNT_AGREEMENT_EXACT,
     COUNT_AGREEMENT_FUSED,
     COUNT_AGREEMENT_FUSED_BASIS,
-    COUNT_AGREEMENT_FUSED_SET,
     COUNT_BOX_THRESHOLD,
     COUNT_CHECK_COUNT,
     COUNT_CHECK_PRESENCE,
@@ -117,6 +116,7 @@ from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
 from fusion_vision_mcp.textmatch import repair_replacement_chars
+from fusion_vision_mcp.vqa_confidence import answer_confidences
 
 #: Ceiling on objects compared in one `spatial_relations` call. Relations grow as
 #: n(n-1)/2, so an over-broad detection could otherwise return a huge payload.
@@ -183,6 +183,10 @@ _MIN_SPLIT_SUPPORT: Final[float] = 0.5
 
 def _separability(result: dict[str, Any]) -> str:
     """Surfaces whether the reported `count` is a real tally or a structural collapse.
+
+    **No tool reports this since 2026-12-24**: on the cached C4 rows (`absent_c4_rows.jsonl`) "no" was wrong for 17 of 23
+    counts and "yes" also covered 31 of 68 non-zero counts of absent objects. `silhouette` still carries the measurement.
+    Kept because VisionBench's `wave1_cnt2_screen.py` and `florence_bf16_global.py` import it.
 
     ``"yes"`` -- the detector separated the instances (count > 1), or a single region
     whose silhouette both estimators (by_distance and the rosette-specific by_radial)
@@ -382,7 +386,6 @@ def _vqa_cross_check(app: AppContext, image: Image, question_text: str) -> dict[
             "tool": "count_objects",
             "object": names[0],
             "count": result.get("count"),
-            "separable": _separability(result),
         }
     if category == question.OCR:
         return {"tool": "ocr", "text": ocr_pages(app, [image], ascii_map=True)[0]["text"]}
@@ -495,6 +498,16 @@ def locate_related(
     return {"located": located, "not_found": not_found, "truncated": truncated}
 
 
+#: Two located names at or above this IoU landed on one region.
+_SAME_BOX_IOU: Final[float] = 0.9
+
+
+def same_box(a: Sequence[float], b: Sequence[float]) -> bool:
+    """Whether two names' boxes are the same region (Grounding DINO boxes something for most absent names, often the
+    object another name already matched: a "zebra" on the flower photo is the flower, at score 0.68). Nothing is dropped."""
+    return geometry.box_iou(a, b) >= _SAME_BOX_IOU
+
+
 def _spatial_measurement(app: AppContext, image: Image, names: list[str]) -> dict[str, Any] | None:
     """Detect and segment two named objects and measure their relation.
 
@@ -510,23 +523,19 @@ def _spatial_measurement(app: AppContext, image: Image, names: list[str]) -> dic
     return {
         "tool": "spatial_relations",
         "objects": [obj["label"] for obj in located],
+        **({"same_box": True} if same_box(located[0]["box"], located[1]["box"]) else {}),
         "relation": geometry.relation(masks[0], masks[1]),
     }
 
 
 def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], style: dict[str, Any] | None) -> None:
     """
-    Conceptually splits technical_quality and photographic_aesthetic.
-    Modifies the `result` dictionary in-place.
+    Adds `technical_quality` and, only when the medium was classified, `photographic_aesthetic_applicable`: whether
+    the score is being read in the medium it was trained on. Modifies `result` in place.
     """
-    result["photographic_aesthetic"] = result["score"]
-
-    is_photo = True
-    # Both photographic prompts ("a photograph", "a digital photograph") read the score in the medium it was trained on.
-    if style is not None and style.get("style") not in ("photograph", "digital photograph"):
-        is_photo = False
-
-    result["photographic_aesthetic_applicable"] = is_photo
+    if style is not None:
+        # Both photographic prompts ("a photograph", "a digital photograph") are that medium.
+        result["photographic_aesthetic_applicable"] = style.get("style") in ("photograph", "digital photograph")
 
     if app.iqa is not None:
         try:
@@ -720,8 +729,8 @@ def crowd_range(
         "sam3_count": sam3_count,
         "reliability": (
             "a hint, not a tally: with SAM 3 run only when possibly_more.upper >= 3, the true count lay "
-            "inside [low, high] on about 80% of crowds (80.4% on Gate K's 92 photos of 4-30 objects, "
-            "80.6% on 72 fresh ones; possibly_more's range: 65.2%); count itself tends to run low on "
+            "inside [low, high] on about 80% of crowds (80.4% of 92 fresh photos of 4-30 objects, "
+            "80.6% of 72 more; possibly_more's range: 65.2%); count itself tends to run low on "
             "crowds and sam3_count high"
         ),
     }
@@ -769,7 +778,7 @@ def count_agreement(detector_count: int, reply: str) -> dict[str, Any]:
         "lfm_count": k,
         "detector_count": detector_count,
         "agree": agree,
-        "exact": [{"set": f"round {r}", "pct": pct, "n": n} for r, (pct, n) in zip((26, 27), figures, strict=True)],
+        "exact": [{"pct": pct, "n": n} for pct, n in figures],
         "basis": COUNT_AGREEMENT_BASIS,
     }
 
@@ -840,7 +849,7 @@ def fused_count_agreement(
         pct, n = COUNT_AGREEMENT_FUSED[detector]["agree" if agree else "disagree"]
         agreement.update(
             agree=agree,
-            exact=[{"set": f"round {COUNT_AGREEMENT_FUSED_SET[detector]}", "pct": pct, "n": n}],
+            exact=[{"pct": pct, "n": n}],
             basis=COUNT_AGREEMENT_FUSED_BASIS,
         )
     result["count_agreement"] = agreement
@@ -2103,15 +2112,19 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             raise ValueError("question is required for the 'query' operation")
         # `query_image`'s default shape (since Output_And_Ingestion_Plan step 6, 2026-12-07; bare strings before).
         used: list[dict[str, Any]] = []
-        answers = vqa_answers(app, images, question, context=used)
-        return [{"answer": a, **answer_metadata(question, a, u)} for a, u in zip(answers, used, strict=True)]
+        signals: list[dict[str, Any]] = []
+        answers = vqa_answers(app, images, question, context=used, signals=signals)
+        confidences = answer_confidences(question, answers, signals)
+        return [
+            {"answer": a, **answer_metadata(question, a, u), **({"answer_confidence": c} if c is not None else {})}
+            for a, u, c in zip(answers, used, confidences, strict=True)
+        ]
     if operation == "count":
         if not object_name:
             raise ValueError("object_name is required for the 'count' operation")
         # The `count_objects` tool at its defaults (since 2026-12-02; Grounding DINO's tally alone before), without the
         # silhouette check: batching is the throughput path, and the check would pull SAM2 in behind the caller's back
-        # once per collapsed image. So no `silhouette`, `consensus`, `estimates` or semantic-ambiguity fields, and
-        # `separable` is "unknown" for a count of 1.
+        # once per collapsed image. So no `silhouette`, `consensus` or `estimates` fields.
         counts = execute_detection(
             app,
             images,
@@ -2124,7 +2137,6 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         )
         for image, result in zip(images, counts, strict=True):
             count_report(app, image, object_name, result)
-            result["separable"] = _separability(result)
             add_image_geometry(image, result)
         return counts
     raise ValueError(f"Unknown operation: {operation!r}")
@@ -2169,7 +2181,7 @@ def answer_reliability(question_text: str, answer: str) -> dict[str, Any]:
     if kind != "yes_no" and _NONE_ANSWER_RE.search(answer.lower()):
         out["note"] = (
             f"An answer saying there is none was right {QUERY_NONE_ANSWER_PCT}% of the time "
-            f"({QUERY_NONE_ANSWER_RIGHT} of {QUERY_NONE_ANSWER_N} fresh questions, {QUERY_NONE_ANSWER_BASIS}); "
+            f"({QUERY_NONE_ANSWER_RIGHT} of {QUERY_NONE_ANSWER_N} {QUERY_NONE_ANSWER_BASIS}); "
             "it is still a small model's answer."
         )
     return out

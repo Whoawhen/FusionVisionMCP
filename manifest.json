@@ -46,31 +46,31 @@
   "tools": [
     {
       "name": "ocr",
-      "description": "Read the text in an image or PDF verbatim. On clean screens and documents 97% of lines come back exactly, and on real photos about 76%. An image with no text returns nothing, which is correct. A missing line does not mean no text is there: small or blurred text is dropped (62% of key phrases on blurred photos), and handwriting is not read. On pages with text, lines LFM2.5-VL reads that the OCR missed are appended (no box). Multi-column pages are read in reading order; detail=true adds per-span boxes and confidence. tables=true (opt-in) returns tables only where two readers agree: right 59 of 59 on fresh rendered pages and 5 of 6 on real images, none on table-free pages, but it finds about 1 real table in 8. tables=\"aggressive\" lets IBM's Heron find the tables instead: it finds about 2 real tables in 3, but only 52% of those it returns are right (98% on rendered pages), so check its cells against the text."
+      "description": "Read the text in an image or PDF verbatim, in reading order. On clean screens and documents 97% of lines come back exactly, on real photos about 76%; unsure text is dropped, and an image with no text returns nothing."
     },
     {
       "name": "caption",
-      "description": "Describe what an image shows in prose (73% of key facts named on held-out images), ending with `Visible text: \"...\"`, the ocr engine's verbatim reading, which you can rely on. The prose itself does not transcribe text, about 1 in 8 of the objects it names isn't there, and the `Image type` line is a best guess (right about 7 times in 10). deep=true for a fuller description; region=[x1,y1,x2,y2] for one part at full resolution; verify_objects=true flags named objects SAM 3 cannot box (on fresh photos 93% of those were invented). structured=true returns which model captioned, the type line's probability and the text line's word counts."
+      "description": "Describe what an image shows, ending with the text read from it. Names 73% of key facts; about 1 in 8 objects it names is not there."
     },
     {
       "name": "detect_objects",
-      "description": "Locate a named object as scored boxes and center points, best first. The first box lands on a real instance 71-73% of the time; the rest are candidates (`trust` marks each: top or candidate). A box is not proof the object is there: it boxed 21% of checked-absent objects that fit the scene, and found 84% of present ones. object_names=[...] locates several names in one call, each result identical to a single-name call. max_boxes=N keeps the first N boxes and reports total_candidates. masks=true adds a SAM2 mask per box as COCO RLE (0.81 IoU against COCO's outlines on the first box). cutouts=true writes a transparent PNG per box (first 10), the SAM2 mask's edge refined by ViTMatte: 12% less alpha error than the raw mask on 492 photos with true mattes; the raw mask is the fallback."
+      "description": "Locate a named object as scored boxes and center points, best first. The first box is right 71-73% of the time; a box is not proof the object is there. Optional masks and transparent cutouts."
     },
     {
       "name": "dense_region_caption",
-      "description": "Caption every salient region of an image with boxes, without naming objects first. Finds about 74% of labelled regions, with loose boxes; its labels are a hint, not identifications."
+      "description": "Caption and box each region of an image, without naming objects first. A hint, not identifications."
     },
     {
       "name": "query_image",
-      "description": "Ask a free-form question about an image. The answer is a small model's (LFM2.5-VL-3B) opinion, not a measurement. On 916 fresh questions: yes/no 92%, colour 82%, false-premise questions 82%, object names 81%, counts 77%, reading text 74%; a \"there is none\" answer was right 93%. Don't use it to check whether something is there: asked \"is there a X?\" about objects that weren't, it said yes 42% of the time. The yes/no figure is for naturally yes/no questions: rephrasing an open question as yes/no gained under 4 points and said yes to a wrong candidate 12.5% of the time. Each answer comes with `kind` and `kind_reliability` (how often answers to that kind of question were right on a fresh set: yes/no 94.4%, colour 81.9%, text 75.1%, other 81.0%). check_consistency=true adds a control question and a low-confidence flag. verify_presence=true checks a yes to \"Is/Are there X?\" with detect_objects, then count_objects, and answers no when neither finds X: on 518 fresh photo questions wrong yes on absent things fell from 17.6% to 6.9% and 99.6% of present things were still found, at a median 11 s more per yes. Each answer carries answer_confidence.probability, a calibrated chance it is right and a status: on 916 unseen questions the 21% marked confident were right 95.4% (Wilson 91.4 to 97.5), the rest 79.4%."
+      "description": "Ask a free-form question about an image. The answer is a small model's opinion, returned with a calibrated chance that it is right."
     },
     {
       "name": "classify_image",
-      "description": "Pick which of your labels an image shows, with a probability for each (CLIP zero-shot). At probability 0.5 or more it was right 197 of 198 times, and 80% on everyday photos overall. It always returns one of your labels, so add a catch-all like \"something else\" when none may fit."
+      "description": "Pick which of your labels an image shows, with a probability for each. It always picks one, so include a catch-all."
     },
     {
       "name": "count_objects",
-      "description": "Count a named object. A count of 1 or more is re-made from LFM3-VL-2B's boxes: exact went 44.6% -> 54.1% on 231 fresh photo counts and 62.0% -> 78.7% on 300 fresh flat-image counts, absent objects on flat images unchanged (88.0%); a patterned object can be counted part by part (a spotted ball asked for as \"ball\" came back 19). For crowds report crowd_range (it held the truth on about 80% of crowds); it and possibly_more are relative to detector_count. On a photo count of 1 or 2 that count_agreement disputes, each box is cropped and checked (crop_check): look-alike absent objects counted 0 went 43.5% -> 63.0% on 92 fresh photos, with no present object sent to 0; since 2026-12-04 it also runs on an agreeing count of 1 or 2 when Grounding DINO's best box scores under 0.55 or SAM 3 boxes nothing (look-alike absent counted 0: 55.7% -> 72.9% on 192 fresh photos; one of 118 present objects sent to 0). A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes and the crop check it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble something visible, and 95% of present ones. `count_reliability` gives how often the count it reported was exact on present objects (photos 1: 78.9%, 2: 60.0%, 3: 66.7%, 4+: 59.4%; flat 82.7/96.4/81.2/60.9%), and `count_agreement` whether LFM2.5-VL's own count matched it: exact 85.6% (photos) / 87.8% (flat) when they agreed, 29.8% / 44.9% when they differed (rounds 33 and 35)."
+      "description": "Count a named object: exact on 54% of fresh photo counts and 79% of flat-image counts, with a second model's agreement and a range for crowds."
     },
     {
       "name": "batch_analyze_images",
@@ -78,31 +78,31 @@
     },
     {
       "name": "spatial_relations",
-      "description": "Measure contact, gap, containment and shape between named objects from SAM2 masks: contact was right 92% of the time and containment 84%. It takes the best match per name, so give two objects of one kind distinct names, or say which you mean with boxes (one pixel box or null per name; with the correct boxes, separate pairs wrongly called touching fell from 23 to 5 of 53). masks=true returns each object's SAM2 mask as COCO RLE (0.80 IoU against COCO's outlines)."
+      "description": "Measure whether named objects touch, the gap between them, and whether one is inside another. Contact was right 92% of the time, containment 84%."
     },
     {
       "name": "segment",
-      "description": "Outline the object at a box or under three or more clicks, with no name: one SAM2 mask as COCO RLE (mean IoU 0.80 against COCO's outlines from a box, 0.72 from three clicks; one click scored 0.60, so it is refused without a box). Returns SAM2's predicted_iou and, with cutout=true, a ViTMatte-edged transparent PNG."
+      "description": "Outline the object at a box or under three or more clicks, without naming it: one mask per image."
     },
     {
       "name": "estimate_depth",
-      "description": "Relative depth from one photo, not distances: closeness 0-1 and a nearest-first rank for each box or point, plus a greyscale depth map on disk. Of two boxed objects a person called clearly at different distances, the nearer was ranked nearer 97.3% of the time (183 photo pairs; indoor 98%, outdoor 97%); of two pixels whose true depths differed by 25%+, 89.7% on 771 laser-scanned DIODE photos. Thin or open objects can rank wrong (a box's median includes the background)."
+      "description": "Rank which boxes or points are nearer the camera, from one photo. Relative depth, not distances."
     },
     {
       "name": "score_aesthetics",
-      "description": "A photography-trained 1-10 aesthetic score (CLIP/LAION) for ranking edits or shots of one subject (it agrees with people's ratings at rho about 0.5). It is not a verdict; on non-photographic media read it with style_context=true. compare_with gives a like-with-like comparison."
+      "description": "Score how good a photo looks, about 1 to 10, for comparing edits or shots of one subject. Not a verdict."
     },
     {
       "name": "measure_framing",
-      "description": "Measure where an image's main subject sits and how much of the frame it fills: the subject box matched a labeller's 84% of the time, the same fifth of the frame 80-90% and the same size class 76-82%. It measures, it does not judge: the short note on low scorers is a weak opinion."
+      "description": "Measure where an image's main subject sits and how much of the frame it fills. It measures, it does not judge."
     },
     {
       "name": "process",
-      "description": "Run a raw Florence-2 task token against an image, for tasks the named tools do not cover."
+      "description": "Run a raw Florence-2 task token, for tasks the named tools do not cover."
     },
     {
       "name": "server_status",
-      "description": "Report what the server holds in memory: models loaded, live free memory, heavy calls running, and recent loads, releases and refusals with their reasons."
+      "description": "Report which models are loaded, memory held and free, and recent loads, releases and refusals."
     }
   ],
   "keywords": [

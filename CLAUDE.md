@@ -415,7 +415,7 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   LFM answers "no" to `COUNT_CHECK_PRESENCE`; a 0 with a candidate in [0.18, threshold) becomes 1 when LFM's count
   (`COUNT_CHECK_COUNT`) is 1+ and presence says "yes". Flat: any count becomes 0 on a presence "no"; a zero is never
   raised. The prompts, 0.6 and the reply parsing were fixed before the gates; changing any of them needs a fresh set.
-  `estimates.vqa` asks LFM too.
+  `estimates.vqa` (opt-in) asks LFM too.
 - **C1, LFM3 box count** (2026-11-27, arm `gate_shipped0_lfm3_boxes`, `analysis.lfm3_box_count`): after `lfm_check`, on
   photos at the defaults and on flat images the router picked (not `clip_art` forcing Florence-2 onto a photo), a count
   of 1 or more becomes LFM3-VL-2B's box count (`lfm3_onnx.Lfm3OnnxBoxCounter`, ONNX `q8`, revision `66c9ffa`, cache name
@@ -466,7 +466,7 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   round 35 87.8% vs 44.9%, one set each). If LFM3 cannot load, photos fall back to step C2's original comparison with
   `detector_count` (`COUNT_AGREEMENT_EXACT`, rounds 26 and 27) and flat images get none. Metadata only, never changes
   `count`. `count_image` does not ask it. Changing the prompt or parser means re-running C2.
-- `consensus` is opt-in; `separable` is always reported. **`count` is never rewritten by the silhouette check**:
+- `consensus` is opt-in; `separable` and the ambiguity fields were removed 2026-12-24 (see "The tool contract"). **`count` is never rewritten by the silhouette check**:
   `count: 1` beside `silhouette.lobes: 8` is two methods disagreeing, which is information. A low count on something
   expected to be many means "could not separate them".
 - **Tune against VisionBench's counting fixtures, never one image, and hold all 8 negative controls.** Any idea that
@@ -582,6 +582,14 @@ round 47, two ties going to the non-Chinese model.
 
 ### Other parts that carry rules
 
+- **The tool contract** (2026-12-24, `Future_Ideas/archive/Release_Tool_Contract_Plan.md`): the server reports evidence and
+  how reliable it is; the calling model judges. `analysis.*` keeps every internal (VisionBench reads them); what leaves a
+  tool passes through `present.py` once, in `tools/__init__.py`: diagnostics dropped, floats rounded, compact text. To see
+  raw output, register the modules on a bare `MCPServer`. `instructions.py` is what clients read at connect time. Limits
+  and the ban on internal references ("round N", gate scripts) in any string a result can carry are pinned by
+  `tests/test_tool_descriptions.py`: descriptions 2,000 characters, parameters 400, the list 50,000. **Figures that do not
+  change what a caller does belong in `README_DETAILED.md`, not in a description.** `separable` was removed because it was
+  a verdict on weak evidence ("no" wrong for 17 of 23 checked counts); `_separability` stays for VisionBench.
 - **`score_aesthetics` is photography-biased**: blur lowers the score on a photograph, not on a flat graphic (that
   test was invalid, not a bug).
 - **Opt-in flags surface unreliability rather than hiding it** (`verify_text`, `check_consistency`, `consensus`,
@@ -597,7 +605,7 @@ round 47, two ties going to the non-Chinese model.
   `score_aesthetics`' `artistic_judgment` are gone. Interpreting a measurement is the calling model's job.
 - **Every tool description opens with what it can and cannot assert**, with a figure (step A, 2026-11-06). A change
   that moves a measured figure updates that opening, `manifest.json` and the README's "What this server is" tiers.
-- **Domain routing is a pixel test, not CLIP** (SigLIP2 called photos clip art). `adaptive_threshold` is opt-in; its
+- **Domain routing is a pixel test, not CLIP** (SigLIP2 called photos clip art). `adaptive_threshold` is on by default; its
   known failure is in the archived risk analysis.
 - Technical IQA is MUSIQ via ONNX behind the `[iqa]` extra.
 - Granite-Docling and `auto_verify_text` are gone; any reference to them is stale.

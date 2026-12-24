@@ -74,6 +74,28 @@ figures below are its held-out results, and CLAUDE.md has the detail.
   hint is off by default now (`check_background=true` restores it). Moving its three Moondream2
   questions to LFM2.5-VL failed every gate, so Moondream2 stays.
 
+### Tool contract for release (breaking output changes, 2026-12-24)
+
+No measurement changed; what a caller reads did.
+
+- Every tool description fits 2,000 characters (the whole tool list went from 92,852 to about 45,000), says what the
+  result can and cannot support, and names the tool to use instead. The server now sends `instructions` and its version
+  at connect time, and every tool carries read-only / writes-files hints.
+- `count_objects` no longer returns `separable`, `semantic_ambiguity`, `count_semantics`, `ambiguity` or
+  `estimates.outline`: verdicts the outline could not support ("not separable" was wrong for 17 of 23 checked counts).
+  `silhouette` keeps the measurement.
+- Diagnostics left the results: `_routing`, `adaptive_threshold`, and the raw model replies inside `count_check`,
+  `box_check`, `crop_check` and `count_agreement`. `detector`, `count_basis` and every `skipped` reason stay.
+- `count_agreement.exact` entries no longer carry `set`, and basis texts no longer cite internal test rounds.
+- Numbers are rounded (pixels to 0.1, others to 4 decimals) and the text form of a result is compact JSON.
+- `spatial_relations` marks a pair whose two names landed on one region with `same_box: true`.
+- `measure_framing`'s written critique is off by default (`low_score_threshold` 0, was 5.0).
+- `score_aesthetics` no longer repeats `score` as `photographic_aesthetic`; `photographic_aesthetic_applicable` appears
+  only with `style_context=true`.
+- `batch_analyze_images`' `operation` is an enum, so a wrong one fails the call; `query` entries carry
+  `answer_confidence`.
+- `structured_analysis` calls barely readable text low-confidence text, not a hallucination.
+
 ### Memory
 
 `MemoryManager` checks that every model load and heavy call fits in free RAM and commit before

@@ -55,7 +55,7 @@ def test_count_runs_the_count_objects_steps(monkeypatch: pytest.MonkeyPatch) -> 
     assert seen["finish"]["lfm_check"] is True
     assert out[0]["presence_note"] == COUNT_PRESENCE_NOTE
     assert out[0]["count_reliability"] is not None
-    assert out[0]["separable"] == "yes"
+    assert "separable" not in out[0]
     assert "silhouette" not in out[0]
 
 
@@ -86,9 +86,14 @@ def test_query_matches_the_query_image_default(monkeypatch: pytest.MonkeyPatch) 
         def answer(self, images: list[Any], prompts: list[str], **k: Any) -> list[str]:
             return ["Yes."] * len(images)
 
+        def answer_with_probs(self, images: list[Any], prompts: list[str], **k: Any) -> list[tuple[str, list[float]]]:
+            return [("Yes.", [0.9, 0.8])] * len(images)
+
     app: Any = SimpleNamespace(answerer=_Answerer(), vqa=None)
     out = analysis._dispatch(app, "query", [IMG, IMG], question="Is there a dog?", object_name="")
     expected = {"answer": "Yes.", **analysis.answer_reliability("Is there a dog?", "Yes.")}
+    confidence = [r.pop("answer_confidence") for r in out]
+    assert confidence[0] == confidence[1] and set(confidence[0]) == {"probability", "status", "basis"}
     assert out == [expected, expected]
     assert out[0]["kind"] == "yes_no" and "kind_reliability" in out[0]
 

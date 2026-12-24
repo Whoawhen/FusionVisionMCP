@@ -35,17 +35,17 @@ def test_question_kind_on_fixed_questions(question: str, kind: str) -> None:
 def test_reliability_figures_are_round_32s_exactly() -> None:
     assert answer_reliability("Is the person wearing a hood?", "Yes") == {
         "kind": "yes_no",
-        "kind_reliability": {"pct": 94.4, "n": 72, "basis": "round 32"},
+        "kind_reliability": {"pct": 94.4, "n": 72, "basis": "916 fresh questions"},
     }
     assert answer_reliability("What color is the car?", "red")["kind_reliability"] == {
         "pct": 81.9,
         "n": 171,
-        "basis": "round 32",
+        "basis": "916 fresh questions",
     }
     assert answer_reliability("What does the sign say?", "OPEN")["kind_reliability"] == {
         "pct": 75.1,
         "n": 457,
-        "basis": "round 32",
+        "basis": "916 fresh questions",
     }
 
 
@@ -61,13 +61,13 @@ def test_reliability_figures_are_round_32s_exactly() -> None:
 def test_kinds_under_the_precision_floor_report_other(question: str) -> None:
     r = answer_reliability(question, "a cat")
     assert r["kind"] == "other"
-    assert r["kind_reliability"] == {"pct": 81.0, "n": 216, "basis": "round 32"}
+    assert r["kind_reliability"] == {"pct": 81.0, "n": 216, "basis": "916 fresh questions"}
 
 
 def test_none_note_fires_on_the_exact_regex_and_never_on_yes_no() -> None:
     note = answer_reliability("What text is written on the box?", "There is no text visible.")["note"]
     assert note == (
-        "An answer saying there is none was right 93.0% of the time (186 of 200 fresh questions, round 32); "
+        "An answer saying there is none was right 93.0% of the time (186 of 200 fresh questions); "
         "it is still a small model's answer."
     )
     for answer in ("None", "I cannot tell", "no visible label", "not visible"):
@@ -89,7 +89,7 @@ def test_query_image_returns_a_dict_per_image_and_keeps_the_answer(
         {
             "answer": "lfm:What color is the car?",
             "kind": "colour",
-            "kind_reliability": {"pct": 81.9, "n": 171, "basis": "round 32"},
+            "kind_reliability": {"pct": 81.9, "n": 171, "basis": "916 fresh questions"},
         }
     ]
     both = query(str(path), "What color is the car?", presence_check=False, check_consistency=True)
@@ -115,7 +115,7 @@ def test_count_reliability_is_by_reported_count(count: int, reported: str, pct: 
     r = count_reliability({"detector": "grounding_dino", "count": count})
     assert r is not None
     assert (r["reported"], r["exact_pct"], r["n"]) == (reported, pct, n)
-    assert r["basis"].startswith("round 26 photo counts")
+    assert r["basis"].startswith("fresh photo counts")
 
 
 def test_count_reliability_is_absent_for_zero_flat_and_non_photo_counts() -> None:
@@ -131,7 +131,7 @@ def test_box_trust_marks_the_first_box_top_and_the_rest_candidates() -> None:
     assert r["top_box_reliability"] == {
         "pct_low": 70.9,
         "pct_high": 72.9,
-        "basis": "COCO and phase 11 photos, SAM 3 at 0.125; tune 70.9% (330 queries), confirm 72.9% (354)",
+        "basis": "684 queries on photos, how often the first box landed on a labelled instance",
     }
     grounding: dict[str, Any] = {"detector": "grounding_dino", "bboxes": [[0, 0, 1, 1]]}
     add_box_trust(grounding)
@@ -146,7 +146,6 @@ def _tools(monkeypatch: pytest.MonkeyPatch, result: dict[str, Any]) -> Any:
     monkeypatch.setattr(detection, "execute_detection", lambda *a, **k: [dict(result)])
     monkeypatch.setattr(analysis, "finish_count", lambda *a, **k: None)  # behind count_report since 2026-12-02
     monkeypatch.setattr(detection, "_add_silhouette", lambda *a, **k: None)
-    monkeypatch.setattr(detection, "check_semantic_ambiguity", lambda r: (SimpleNamespace(ambiguous=False), "x"))
     tools: dict[str, Any] = {}
 
     class _Mcp:
@@ -167,9 +166,7 @@ def test_count_objects_adds_the_blocks_at_defaults_and_not_otherwise(
     out = tools["count_objects"](ctx, str(path), "cat")[0]
     assert out["count"] == 3
     assert out["count_reliability"]["exact_pct"] == 62.5
-    assert out["presence_note"].startswith(
-        "A count of 0 is the best local sign that something is absent, but not proof"
-    )
+    assert out["presence_note"].startswith("A count of 0 is the best local sign that something is absent, not proof")
     off = tools["count_objects"](ctx, str(path), "cat", lfm_check=False)[0]
     assert "count_reliability" not in off  # not the configuration round 26 measured
     assert "presence_note" in off

@@ -552,7 +552,7 @@ HERON_FLOOR: Final[float] = 0.25
 HERON_TABLE_THRESHOLD: Final[float] = 0.65
 TABLES_AGGRESSIVE_NOTE: Final[str] = (
     "Aggressive mode: IBM's Heron layout model finds the tables and Table Transformer reads their rows and columns. On "
-    "tables round 45 it found 63% of real tables but only 15 of the 29 it returned (52%) had the right shape and 90% of "
+    "fresh real images it found 63% of tables but only 15 of the 29 it returned (52%) had the right shape and 90% of "
     "cells exact; on a fresh round of rendered screens and PDFs 91 of 93 (98%) were right, and it returned a table on 1 "
     "of 108 pages without one. "
     "Treat each table as a guess at the layout: check its cells against the page's OCR text before relying on it. "
@@ -601,31 +601,24 @@ DEPTH_REVISION: Final[str] = "11eaf7a1cf4bd70740697dbc216f98980c0aeb03"
 DEPTH_CLOSENESS_PERCENTILES: Final[tuple[float, float]] = (2.0, 98.0)
 DEPTH_RELIABILITY: Final[dict[str, Any]] = {
     "object_pairs_ranked_right_pct": 97.3,
-    "object_indoor_pct": 97.9,
-    "object_outdoor_pct": 96.6,
     "n_object_pairs": 183,
     "pixel_pairs_ordered_right_pct": 89.7,
-    "pixel_indoor_pct": 93.3,
-    "pixel_outdoor_pct": 87.0,
     "n_images": 771,
     "basis": (
-        "object pairs: two boxed objects a person called clearly at different distances (one overlapping the other, or "
-        "about half its distance or less) in 128 Commons photos and other images, nearer one ranked by box median "
-        "(VisionBench depth_round47_gate.py; photos only in these figures, 94.1% on 34 non-photo pairs); pixel pairs: "
-        "random pixels whose true depths differ by 25% or more on DIODE val's laser scans (depth_stage0.py)"
+        "object pairs: two boxed objects a person called clearly at different distances, in fresh photos; pixel pairs: "
+        "pixels whose laser-scanned depths differ by 25% or more"
     ),
 }
 DEPTH_NOTE: Final[str] = (
-    "Relative depth only: closeness is 0 (farthest in this image) to 1 (nearest), not metres, and not comparable "
-    "between images. Things at about the same distance (within ~25%) are not reliably ordered. A box's closeness is the "
-    "median over the whole box, background included: a thin or open object (a pole, an arch, a tree) is read partly as "
-    "what is behind it, which is where object rankings went wrong; give a tight box, or points on the object."
+    "Relative depth only: not metres, and not comparable between images. Things at about the same distance (within ~25%) "
+    "are not reliably ordered. A box is read by its median, background included, so use a tight box, or points, for a thin "
+    "or open object."
 )
 SEGMENT_RELIABILITY: Final[dict[str, float]] = {"box": 0.796, "points": 0.718, "box_and_points": 0.798}
 SEGMENT_RELIABILITY_N: Final[int] = 281
 SEGMENT_RELIABILITY_BASIS: Final[str] = (
-    "mean mask IoU against COCO's outline on 281 COCO photos (VisionBench prompted_segment_gate.py), prompts placed on "
-    "the true object; 'points' measured with exactly 3 clicks, 'box_and_points' with 1"
+    "mean mask IoU against COCO's outlines on 281 photos, prompts placed on the true object; 'points' measured with "
+    "exactly 3 clicks, 'box_and_points' with 1"
 )
 
 #: Memory each model needs to load and run once, in GB, keyed by the name its `IdleReleased`
@@ -750,10 +743,10 @@ QUERY_KIND_REPORTED: Final[dict[str, str]] = {
     "other": "other",
 }
 QUERY_KIND_RELIABILITY: Final[dict[str, dict[str, float | int | str]]] = {
-    "yes_no": {"pct": 94.4, "n": 72, "basis": "round 32"},
-    "colour": {"pct": 81.9, "n": 171, "basis": "round 32"},
-    "text": {"pct": 75.1, "n": 457, "basis": "round 32"},
-    "other": {"pct": 81.0, "n": 216, "basis": "round 32"},
+    "yes_no": {"pct": 94.4, "n": 72, "basis": "916 fresh questions"},
+    "colour": {"pct": 81.9, "n": 171, "basis": "916 fresh questions"},
+    "text": {"pct": 75.1, "n": 457, "basis": "916 fresh questions"},
+    "other": {"pct": 81.0, "n": 216, "basis": "916 fresh questions"},
 }
 #: The "there is none" note (same script, `check3_none` in `results/vqa_round32.json`): on a question that is not
 #: yes/no, an answer matching this regex (lower case; `NONE_RE` in `vqa_round32.py`, copied exactly) was right 186 of
@@ -762,7 +755,7 @@ QUERY_NONE_ANSWER_PATTERN: Final[str] = r"\b(none|no text|there is no|not visibl
 QUERY_NONE_ANSWER_PCT: Final[float] = 93.0
 QUERY_NONE_ANSWER_RIGHT: Final[int] = 186
 QUERY_NONE_ANSWER_N: Final[int] = 200
-QUERY_NONE_ANSWER_BASIS: Final[str] = "round 32"
+QUERY_NONE_ANSWER_BASIS: Final[str] = "fresh questions"
 
 #: `query_image(verify_presence=true)` (Q2-F, Query_Image_Improvement_Plan_3 section 5; Q2 arm B, waived by the user
 #: 2026-11-30). On an "Is/Are there X?" question (`question.presence_target`) answered yes, `detect_objects` at its
@@ -781,7 +774,7 @@ VERIFY_PRESENCE_FIGURES: Final[dict[str, float | int | str]] = {
     "recall_pct_after": 99.6,
     "absent_n": 262,
     "present_n": 256,
-    "basis": "round 39 (fresh Commons photos, Q2-F gate 2026-12-01)",
+    "basis": "518 fresh photo questions",
 }
 
 #: `count_objects`' `count_reliability` (Tool_Assertions_Plan step B, item 4): how often a photo count was exact, by the
@@ -799,7 +792,7 @@ COUNT_RELIABILITY_BY_REPORTED: Final[dict[str, tuple[float, int]]] = {
     "4+": (64.0, 25),
 }
 COUNT_RELIABILITY_BASIS: Final[str] = (
-    "round 26 photo counts, by the count reported, on objects that were present; 4+ pools every count of 4 or more"
+    "fresh photo counts of objects that were present, by the count reported; 4+ pools every count of 4 or more"
 )
 #: The same, for a count C1 replaced with LFM3's boxes (`count_basis: "lfm3_boxes"`). VisionBench
 #: `benchmarks/plan_c1_reliability.py` -> `results/plan_c1_reliability.json`, from the C1 gates' cached rows, on objects
@@ -811,11 +804,11 @@ COUNT_RELIABILITY_LFM3: Final[dict[str, dict[str, tuple[float, int]]]] = {
 }
 COUNT_RELIABILITY_LFM3_BASIS: Final[dict[str, str]] = {
     "grounding_dino": (
-        "round 33 photo counts made by LFM3's boxes (C1), by the count reported, on objects that were present; "
+        "fresh photo counts made by LFM3's boxes, objects that were present, by the count reported; "
         "4+ pools every count of 4 or more"
     ),
     "florence2": (
-        "round 35 flat-image counts made by LFM3's boxes (C1), by the count reported, on objects that were present; "
+        "fresh flat-image counts made by LFM3's boxes, objects that were present, by the count reported; "
         "4+ pools every count of 4 or more"
     ),
 }
@@ -836,22 +829,22 @@ COUNT_AGREEMENT_FUSED: Final[dict[str, dict[str, tuple[float, int]]]] = {
     "grounding_dino": {"agree": (85.6, 97), "disagree": (29.8, 47)},
     "florence2": {"agree": (87.8, 131), "disagree": (44.9, 69)},
 }
-COUNT_AGREEMENT_FUSED_SET: Final[dict[str, int]] = {"grounding_dino": 33, "florence2": 35}
 COUNT_AGREEMENT_FUSED_BASIS: Final[str] = (
-    "LFM2.5-VL's count against the count reported (after LFM3's boxes), on objects that were present: how often the "
-    "reported count was exact; photos round 33, flat images round 35, one set each"
+    "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; "
+    "fresh images, objects that were present"
 )
 COUNT_AGREEMENT_BASIS: Final[str] = (
-    "rounds 26 and 27 photo counts at the defaults, on objects that were present: how often the reported count was exact"
+    "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; two "
+    "sets of photo counts, objects that were present"
 )
 #: `count_objects`' `presence_note`: C4 (VisionBench `absent_c4.py` -> `results/absent_c4.json`, 229 checked-absent
 #: objects that fit the scene and 230 present ones; 69.1% from round 26's look-alike absent stratum,
 #: `count_gate2_round26.json`), all measured before C1's LFM3 boxes and the crop check. Worded as the tool's docstring
 #: opening words it.
 COUNT_PRESENCE_NOTE: Final[str] = (
-    "A count of 0 is the best local sign that something is absent, but not proof: before LFM3's boxes and the crop check "
-    "(which can only lower it) it counted 30% of absent objects that fit the scene, 69% of absent objects that resemble "
-    "something visible, and 95% of present ones."
+    "A count of 0 is the best local sign that something is absent, not proof, and a count of 1 or more is not proof that "
+    "it is there: absent objects that fit the scene were counted 30% of the time, look-alikes 69%, present ones 95% "
+    "(measured before later checks that can turn a count into 0 but never a 0 into a count)."
 )
 
 #: `detect_objects`' `top_box_reliability` (Tool_Assertions_Plan step B, item 5): how often the first (highest-scoring)
@@ -859,9 +852,7 @@ COUNT_PRESENCE_NOTE: Final[str] = (
 #: (sprint R's tune half, 330 queries: 70.9%; confirm half, 354 queries: 72.9%; COCO and phase 11 photos, the
 #: shipped 0.125 post-processing). `detect_wrong_boxes.py`'s docstring quotes the same two figures.
 DETECT_TOP_BOX_PCT: Final[tuple[float, float]] = (70.9, 72.9)
-DETECT_TOP_BOX_BASIS: Final[str] = (
-    "COCO and phase 11 photos, SAM 3 at 0.125; tune 70.9% (330 queries), confirm 72.9% (354)"
-)
+DETECT_TOP_BOX_BASIS: Final[str] = "684 queries on photos, how often the first box landed on a labelled instance"
 
 #: The defect probe's operating figures, quoted with every probe anomaly and every `structured_analysis` result
 #: (Tool_Assertions_Plan step B, item 6). VisionBench `benchmarks/defect_round10.py` -> `results/defect_round10.json`,
@@ -873,7 +864,7 @@ DEFECT_PROBE_CATCH_PCT: Final[float] = 44.8
 DEFECT_PROBE_CLEAN_LEFT_PCT: Final[float] = 84.1
 DEFECT_PROBE_N_DEFECTIVE: Final[int] = 154
 DEFECT_PROBE_N_CLEAN: Final[int] = 145
-DEFECT_PROBE_BASIS: Final[str] = "round 10: 299 images from six generators the probe never trained on"
+DEFECT_PROBE_BASIS: Final[str] = "299 images from six generators the probe never trained on"
 DEFECT_NOT_FLAGGED: Final[str] = "not flagged (misses about half of defective images)"
 DEFECT_FLAGGED: Final[str] = "flagged for a look"
 

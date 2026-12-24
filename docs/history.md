@@ -1927,3 +1927,19 @@ Four things to know:
 - **DINOv2-base is the open question.** It scored as well on round 10 (0.709) at a quarter of the size, but it
   was not the candidate named before the run, so it waits for a fresh test set rather than being picked after
   seeing results.
+
+## Tool descriptions and outputs trimmed for release (2026-12-24)
+
+Descriptions went from 92,852 to about 45,000 characters (15 tools), on the user's approval of all four decisions in
+`Future_Ideas/archive/Release_Tool_Contract_Plan.md`. No model, threshold or prompt changed.
+
+- **`separable` and its companions removed.** On the cached C4 rows (`absent_c4_rows.jsonl`, non-zero counts): "no" wrong
+  for 17 of 23, "yes" right 60 of 79, "unknown" right 85 of 101; a "measured tally" label on 31 of 68 counts of absent
+  objects. C4's own figures, which the old descriptions quoted: `detect_objects` boxed 21.0% of 229 checked-absent objects
+  and found 84.3% of present ones; `count_objects` 29.7% and 94.8%; `query_image` said yes to 41.9%.
+- **Tool-choice check** (approved; expected tools and arguments fixed before the run): 40 requests, one run per arm, with
+  isolated fresh models that saw only the tool list. Old and new descriptions both scored 40 of 40 on Sonnet 5.6 and on
+  Haiku 5.5. A ceiling: it shows nothing was lost, not that the new text is better.
+- **Same measurements.** 11 fixture calls replayed on the old and new code: every kept field equal apart from rounding, the
+  only differences the removed and reworded fields and `same_box` on the flower/zebra pair. Text size fell 30-60%.
+  71 of the 107 live-server tests (every one touching a changed tool) and all 901 fast tests passed.

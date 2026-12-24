@@ -293,7 +293,7 @@ def test_defect_probe_anomaly_carries_its_probability_and_the_round_10_figures()
     assert probe["probability"] == 0.982  # 1 / (1 + e^-4)
     assert probe["caught_pct"] == 44.8
     assert probe["clean_left_alone_pct"] == 84.1
-    assert probe["basis"] == "round 10: 299 images from six generators the probe never trained on"
+    assert probe["basis"] == "299 images from six generators the probe never trained on"
     assert defect_status(anomalies) == "flagged for a look"
     assert defect_status([]) == "not flagged (misses about half of defective images)"
     assert defect_probe_figures() == {
@@ -301,7 +301,7 @@ def test_defect_probe_anomaly_carries_its_probability_and_the_round_10_figures()
         "clean_left_alone_pct": 84.1,
         "n_defective": 154,
         "n_clean": 145,
-        "basis": "round 10: 299 images from six generators the probe never trained on",
+        "basis": "299 images from six generators the probe never trained on",
     }
 
 

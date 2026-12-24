@@ -164,7 +164,7 @@ class _CapturingServer:
     def __init__(self) -> None:
         self.tools: dict = {}
 
-    def tool(self):
+    def tool(self, **_: object):
         def decorate(fn):
             self.tools[fn.__name__] = fn
             return fn

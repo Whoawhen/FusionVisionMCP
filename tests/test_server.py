@@ -451,7 +451,6 @@ async def test_count_objects_adaptive_threshold_suppresses_distractors(mcp_clien
 
     assert not res.is_error
     assert counted["count"] == 1
-    assert counted["adaptive_threshold"]["used"] is True
 
 
 @pytest.mark.anyio
@@ -534,14 +533,8 @@ async def test_count_objects_can_skip_the_silhouette_check(mcp_client_session: C
 
 
 @pytest.mark.anyio
-async def test_count_objects_adds_consensus_and_separability(mcp_client_session: ClientSession) -> None:
-    """`consensus=true` (opt-in since 2026-10-27) adds a second-opinion count; `separable` is always there.
-
-    sample.jpg + "petal" is the canonical collapse case: count=1, by_distance=1,
-    by_radial=8, agreement=False.  The tool's own docstring names this as the
-    overlapping-petal example nothing local can count honestly, so separable
-    must be "no" here, not "yes".
-    """
+async def test_count_objects_consensus_is_opt_in(mcp_client_session: ClientSession) -> None:
+    """`consensus=true` adds the dense-region label tally beside the count."""
     res = await mcp_client_session.call_tool(
         "count_objects",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "consensus": True},
@@ -549,34 +542,14 @@ async def test_count_objects_adds_consensus_and_separability(mcp_client_session:
     counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
-    assert "consensus" in counted
-    assert "separable" in counted
-    assert "semantic_ambiguity" in counted
-    assert "count_semantics" in counted
     assert counted["consensus"]["detector_count"] == counted["count"]
     assert isinstance(counted["consensus"]["region_label_count"], int)
     assert isinstance(counted["consensus"]["agree"], bool)
 
-    if counted["count"] == 1 and counted.get("silhouette") and counted["silhouette"].get("by_radial", 0) > 1:
-        # This is the canonical rosette collapse: distance says 1, radial says N,
-        # separable must reflect the ambiguity, not assert a clean count.
-        assert counted["separable"] == "no", (
-            f"Expected separable='no' on the rosette collapse case "
-            f"(count=1, by_radial={counted['silhouette'].get('by_radial')}), "
-            f"got '{counted['separable']}'"
-        )
-        assert counted["semantic_ambiguity"] is True
-        assert counted["count_semantics"] == "minimum_visible_instances"
-        assert "ambiguity" in counted
-        assert counted["ambiguity"]["ambiguous"] is True
-        assert counted["ambiguity"]["reason"] is not None
-        assert isinstance(counted["ambiguity"]["evidence"], list)
-    assert counted["separable"] in ("yes", "no", "unknown")
-
 
 @pytest.mark.anyio
 async def test_count_objects_can_skip_consensus(mcp_client_session: ClientSession) -> None:
-    """The default (`consensus=false`) omits the dense-region tally but still reports `separable`."""
+    """The default (`consensus=false`) omits the dense-region tally."""
     res = await mcp_client_session.call_tool(
         "count_objects",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "verify_silhouette": False},
@@ -586,8 +559,8 @@ async def test_count_objects_can_skip_consensus(mcp_client_session: ClientSessio
     assert not res.is_error
     assert "consensus" not in counted
     assert "nested_boxes_dropped" in counted
-    # No silhouette was measured, so a single region cannot be confirmed either way.
-    assert counted["separable"] in ("yes", "unknown")
+    # Verdicts the outline cannot support were removed for release (2026-12-24).
+    assert not {"separable", "semantic_ambiguity", "count_semantics", "ambiguity", "estimates"} & set(counted)
 
 
 @pytest.mark.anyio
@@ -658,15 +631,13 @@ async def test_dense_region_caption(mcp_client_session: ClientSession) -> None:
 
 @pytest.mark.anyio
 async def test_batch_analyze_images_rejects_unknown_operation(mcp_client_session: ClientSession) -> None:
+    """`operation` is an enum in the schema, so a bad one fails the call and names the valid ones."""
     res = await mcp_client_session.call_tool(
         "batch_analyze_images",
         arguments={"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "translate"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
-
-    # Per-image isolation means a bad operation surfaces as a failed entry, not a raised call.
-    assert not res.is_error
-    assert not results[0]["success"]
+    assert res.is_error
+    assert "dense_caption" in cast(TextContent, res.content[0]).text
 
 
 @pytest.mark.anyio
@@ -860,7 +831,7 @@ async def test_score_aesthetics_style_context_false_omits_style(mcp_client_sessi
 
 @pytest.mark.anyio
 async def test_score_aesthetics_enrichment(mcp_client_session: ClientSession) -> None:
-    """Sprint 13: ensures photographic_aesthetic and photographic_aesthetic_applicable are returned."""
+    """Sprint 13: ensures photographic_aesthetic_applicable is returned with style_context."""
     res = await mcp_client_session.call_tool(
         "score_aesthetics",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "style_context": True},
@@ -869,9 +840,6 @@ async def test_score_aesthetics_enrichment(mcp_client_session: ClientSession) ->
 
     assert not res.is_error
     assert "score" in results[0]
-    assert "photographic_aesthetic" in results[0]
-    assert results[0]["photographic_aesthetic"] == results[0]["score"]
-
     assert "photographic_aesthetic_applicable" in results[0]
     assert "technical_quality" in results[0]
     # We do not assert IQA logic here because it's optional, but we check the key presence
@@ -912,7 +880,7 @@ async def test_query_image_default_returns_answer_and_reliability(
     assert len(results) == 1
     assert results[0]["answer"]
     assert results[0]["kind"] == "colour"
-    assert results[0]["kind_reliability"] == {"pct": 81.9, "n": 171, "basis": "round 32"}
+    assert results[0]["kind_reliability"] == {"pct": 81.9, "n": 171, "basis": "916 fresh questions"}
 
 
 def _two_page_pdf(tmp_path: Path) -> str:
@@ -1076,6 +1044,7 @@ async def test_measure_framing_omits_background_by_default(mcp_client_session: C
 
     assert not res.is_error
     assert "background" not in result
+    assert "critique" not in result  # off by default since 2026-12-24
 
 
 @pytest.mark.anyio
@@ -1420,27 +1389,21 @@ async def test_caption_read_text_false_returns_bare_caption(mcp_client_session: 
 
 
 @pytest.mark.anyio
-async def test_count_objects_adds_estimates_on_collapse(mcp_client_session: ClientSession) -> None:
-    """The documented flower: separable 'no' and an actionable outline estimate.
+async def test_count_objects_reports_the_outline_without_a_verdict(mcp_client_session: ClientSession) -> None:
+    """The flower's petals merge into one region: the outline's lobes are reported, and `count` stays 1.
 
-    `lfm_check=false` keeps this on the detector's collapsed count the estimate is for: with the LFM steps on, LFM3's
-    boxes re-make the count (see `test_count_objects_lfm3_counts_the_sample_flowers_petals`)."""
+    `lfm_check=false` keeps this on the detector's collapsed count: with the LFM steps on, LFM3's boxes re-make the
+    count (see `test_count_objects_lfm3_counts_the_sample_flowers_petals`)."""
     res = await mcp_client_session.call_tool(
         "count_objects",
         arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "lfm_check": False},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
+    counted = json.loads(cast(TextContent, res.content[0]).text)
 
     assert not res.is_error
-    counted = results[0]
-    assert counted["separable"] == "no"
-    # v0.7.0: when the outline still carries the lobe pattern, surface it as an
-    # estimate rather than only flagging the collapse. `count` is never overwritten.
-    assert "estimates" in counted
-    assert isinstance(counted["estimates"]["outline"], int)
-    assert counted["estimates"]["outline"] > 1
-    assert "basis" in counted["estimates"]
-    assert "estimates" not in counted or counted["count"] == 1
+    assert counted["count"] == 1
+    assert counted["silhouette"]["by_radial"] > 1
+    assert "estimates" not in counted and "separable" not in counted
 
 
 @pytest.mark.anyio
@@ -1459,7 +1422,6 @@ async def test_count_objects_lfm3_counts_the_sample_flowers_petals(mcp_client_se
 
     assert not res.is_error
     assert counted["count_basis"] == "lfm3_boxes" and counted["count"] >= 2
-    assert counted["box_check"]["parse_ok"] and not counted["box_check"]["hit_token_cap"]
     assert counted["count"] == len(counted["bboxes"]) and "crop_check" not in counted
 
 
@@ -1645,11 +1607,6 @@ async def test_count_objects_auto_routes_clipart_scene_trees(mcp_client_session:
     counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
-    # Routing metadata must be present when clip_art is not explicitly set
-    assert "_routing" in counted
-    assert counted["_routing"]["backend"] == "florence2"
-    # The flat-art scene has very low color density
-    assert counted["_routing"]["unique_colors_per_1k_px"] < 10.0
     # Florence-2 must count the 2 trees correctly
     assert counted["count"] == 2
     assert counted["detector"] == "florence2"
@@ -1675,8 +1632,6 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
     counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
-    assert "_routing" in counted
-    assert counted["_routing"]["backend"] == "florence2"
     # Florence-2 groups the 3 houses into a single envelope box (detector_count 1); since C1 (2026-11-27) LFM3-VL-2B's
     # own boxes re-make that count, and get the true 3.
     assert counted["detector_count"] == 1
@@ -1689,8 +1644,6 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
 async def test_count_objects_explicit_clip_art_true_bypasses_routing(mcp_client_session: ClientSession) -> None:
     """Explicit clip_art=True must skip routing entirely and go directly to Florence-2.
 
-    The _routing key must NOT be present when clip_art=True is passed explicitly,
-    because routing is bypassed -- the caller's explicit intent takes precedence.
     This confirms the Sprint Plan invariant: 'explicit clip_art stays authoritative'.
     """
     res = await mcp_client_session.call_tool(
@@ -1706,8 +1659,6 @@ async def test_count_objects_explicit_clip_art_true_bypasses_routing(mcp_client_
     counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
-    # Explicit clip_art=True bypasses routing -- no _routing metadata
-    assert "_routing" not in counted
     assert counted["detector"] == "florence2"
     assert counted["count"] == 2
 
@@ -1717,7 +1668,7 @@ async def test_count_objects_real_photo_routes_to_grounding_dino(mcp_client_sess
     """Sprint 5 regression: sample.jpg (real photograph) must auto-route to Grounding DINO.
 
     The flower photo has ~384 unique colors/1k px, well above the threshold of 10.
-    The routing metadata must confirm Grounding DINO was selected and the result must
+    `detector` must confirm Grounding DINO was selected and the result must
     include scores (Grounding DINO provides per-box confidences; Florence-2 does not).
     """
     res = await mcp_client_session.call_tool(
@@ -1732,19 +1683,15 @@ async def test_count_objects_real_photo_routes_to_grounding_dino(mcp_client_sess
     counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
-    assert "_routing" in counted
-    assert counted["_routing"]["backend"] == "grounding_dino"
-    # Real photo must have high color density
-    assert counted["_routing"]["unique_colors_per_1k_px"] >= 65.0
+    assert counted["detector"] == "grounding_dino"
     # Grounding DINO provides per-box scores: in `scores`, or in `detector_boxes` when LFM3's boxes made the count (C1).
     lfm3 = counted["count_basis"] == "lfm3_boxes"
     gd_scores = counted["detector_boxes"]["scores"] if lfm3 else counted["scores"]
     assert isinstance(gd_scores, list)
     # The LFM presence check (default on at the default threshold) moves a count by at most one, and says so;
-    # C1 then re-makes a count of 1 or more from LFM3's boxes, recording the basis it replaced.
-    basis = counted["box_check"]["replaced_basis"] if lfm3 else counted["count_basis"]
-    assert basis in ("detector", "presence_veto", "presence_rescue")
+    # C1 then re-makes a count of 1 or more from LFM3's boxes.
     if not lfm3:
+        assert counted["count_basis"] in ("detector", "presence_veto", "presence_rescue")
         assert abs(counted["count"] - counted["detector_count"]) <= 1
     assert counted["count"] == len(counted["bboxes"])
 
