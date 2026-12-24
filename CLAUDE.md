@@ -473,7 +473,7 @@ The first plan is closed (archived); C1 and C2-under-C1 shipped from
   zooms in, matches appearance or reads interior contrast turns the spotted ball into many objects (interior colour,
   tiling, CountGD exemplars, LFM's own flat count all did). Test a new idea against `neg_spotted_ball` first.
 - **Don't spend another pass on `tests/sample.jpg`'s flower**: every detector-side approach returns 1, and the contrast
-  is not there (solidity 0.984, interior boundary strength 0.87). Also closed: CountGD (worse on every measure), SAM 3 as a
+  is not there (solidity 0.984, interior boundary strength 0.87). Also closed: CountGD (worse on every measure; also on real crowds, 2026-12-24: exact 40 -> 34 of 64), SAM 3 as a
   counter (returns 0 for "ball", "rod"), tiling, exemplars.
 - Converting a checkpoint: safetensors deduplicates shared tensors, so restore the aliases from `__metadata__` and
   check substantive missing keys rather than trusting plausible outputs.

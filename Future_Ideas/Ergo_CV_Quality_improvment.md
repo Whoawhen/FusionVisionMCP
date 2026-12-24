@@ -4,7 +4,8 @@ Status: **reviewed 2026-12-23 (Opus 5.5). Review Section R supersedes everything
 by another model (Ergo). The review read only cached data: no model calls, nothing run, no source changed.
 Second pass the same day (Opus 5.6): P6's, P1's and P7's inputs were re-checked against the raw rows, three points were corrected in place
 (marked "corrected"), and step 1's harness was written and checked. **Step 1 ran 2026-12-23 and PASSED (R.4); R.5, the `boxes` argument, SHIPPED the same day
-(parity 159 / 159). Next would be P1 or P7, both optional.**
+(parity 159 / 159). P1 and P7 were screened 2026-12-24 and both FAILED (R.6). Nothing here is left to run: P5 waits on a
+user decision, P3 and P4 are parked.**
 
 ## R. Review (2026-12-23, Opus 5.5): supersedes below
 
@@ -108,8 +109,8 @@ use. `Kosmos2_5ForConditionalGeneration` imports in this `.venv` (transformers 5
   - The probe's threshold was set on single-crop scores. A median over 5 crops shifts the score distribution, so also
     report specificity at matched sensitivity. Otherwise a lower-variance score could pass by moving the operating
     point.
-  - Corrected: there are no cached detections to reuse. `ai_defect_e2e.jsonl` holds only the flagged boxes as text, so
-    the screen has to run Grounding DINO for `hand` and `face` again on all 94 images (all are on disk).
+  - Corrected again 2026-12-24: the hand and face detections **are** cached, for all 94 images
+    (`ai_defect_rescore_gdino_boxes.json`), so the screen ran DINOv2 only.
   - The threshold is 0.964, so a median over jittered crops can easily pull a true defect under it. With no lost defect
     allowed, a fail is the likely result.
   - That set is the probe's only unseen end-to-end set. Screening on it uses it up, so any ship needs the fresh
@@ -126,8 +127,8 @@ mid-session. None of these steps is needed for the release.
 | # | Step | Model | Cost | Stops for |
 | --- | --- | --- | --- | --- |
 | 1 | **P6 oracle run. DONE 2026-12-23: PASS** (R.4; VisionBench `benchmarks/p6_oracle_boxes.py`). It earns the opt-in `boxes` argument specified in R.5, quoted as an upper bound. | Opus (run, verdict); Sonnet 5.5 (API) | minutes of CPU (SAM2 only); then the API | the user's go; the user deciding whether the API is worth adding to a release |
-| 2 | **P1 controls-only screen, flat images.** Fix the PoC to the containment rule first (R.2). Then run the 18 C0 fixtures, both prompt modes, on the cached ORT 1.32 boxes (SAM2 only): `neg_spotted_ball` (literal) and the touching / overlapping rings first. Stop on any broken negative, on any positive that was exact and no longer is, or if the spotted ball does not fall from 18 to 1. Only a pass earns the cached r35 replay, with the plan's rules restricted to flat images. | Opus 5.5 | minutes of CPU | the user's go |
-| 3 | **P7 jitter screen.** Use the plan's rules as restated in R.2 (41 / 47 clean, 0 defects lost), plus parity (the single-crop arm gives 27 / 47 caught and 38 / 47 left alone), the matched-sensitivity report and a median added time <= 1.5 s per image. A pass earns a fresh user-graded set, not a ship. | Opus 5.5 (rules); Sonnet (harness) | about 1 h CPU | the user's go; a pass also needs the user's labelling time |
+| 2 | **DONE 2026-12-24: FAILED (R.6).** **P1 controls-only screen, flat images.** Fix the PoC to the containment rule first (R.2). Then run the 18 C0 fixtures, both prompt modes, on the cached ORT 1.32 boxes (SAM2 only): `neg_spotted_ball` (literal) and the touching / overlapping rings first. Stop on any broken negative, on any positive that was exact and no longer is, or if the spotted ball does not fall from 18 to 1. Only a pass earns the cached r35 replay, with the plan's rules restricted to flat images. | Opus 5.5 | minutes of CPU | the user's go |
+| 3 | **DONE 2026-12-24: FAILED (R.6).** **P7 jitter screen.** Use the plan's rules as restated in R.2 (41 / 47 clean, 0 defects lost), plus parity (the single-crop arm gives 27 / 47 caught and 38 / 47 left alone), the matched-sensitivity report and a median added time <= 1.5 s per image. A pass earns a fresh user-graded set, not a ship. | Opus 5.5 (rules); Sonnet (harness) | about 1 h CPU | the user's go; a pass also needs the user's labelling time |
 | 4 | **P5 replay.** Run it only if the user says a count interval is in scope despite the 2026-12-19 decision. Fix the width comparison first: compare at matched coverage, or report coverage only. | Opus 5.5 | seconds | **the user's decision** |
 | — | P3 (modality dropout) | parked: refit plus a fresh VQA round; rescope the screen to all 341 text questions if it is ever reopened | — | the user, after the release |
 | — | P4 (Kosmos-2.5) | parked: new model, stale bars (R.2); Stage 0 timing comes first if it is ever reopened | — | the user, after the release |
@@ -189,6 +190,24 @@ C:\AI\MCP\FusionVisionMCP\.venv\Scripts\python.exe benchmarks\p6_oracle_boxes.py
 - **Parity:** the shipped tool against the oracle run's T arm, all 159 pairs.
 - **Docs:** the tool description, `manifest.json`, README and `CLAUDE.md`. State the figure as "with the correct boxes
   supplied", never as the tool's own accuracy, and say to pass boxes only when a name has several instances (R.4).
+
+### R.6 Screens of 2026-12-24: P1, P7 and CountGD on crowds, all FAILED
+
+Rules were committed before each run (VisionBench `aafebbf` for P1 and P7, `acb28e0` for CountGD).
+
+- **P1** (`p1_parent_mask_controls.py`, 18 controls x 2 name modes): the literal spotted ball went 18 -> **15** (needed 1),
+  and `row5_overlap30` broke (5 -> 4) in both modes. None of 12 cover / size settings passed: the best got the ball to 8
+  and broke 5 correct counts. SAM2 mostly does not propose the whole ball from a box around one spot. **Closed.**
+- **P7** (`p7_crop_jitter_screen.py`, 47 defective / 47 clean; single-crop parity 94 / 94): clean images left alone
+  38 -> **40** (needed 41), defects caught 27 -> **25** (3 lost, 1 gained), **+4.4 s** a picture (limit 1.5). At the same
+  number caught it leaves the same 38 alone, so it only moves the operating point. **Closed.** The set is now used up.
+- **CountGD on crowds** (`countgd_crowd_screen.py`; the user's question, not part of this plan). It had only been tried on
+  synthetic shapes. Its count replaced the shipped one on the 64 photos of rounds 36 and 37 where `crowd_range` shows.
+  - Exact 40 -> **34** (7 gained, 13 lost; -9.4 points, CI -21.9 to +4.7), mean error 1.45 -> **2.95**, too high on 19
+    (shipped: 2), and 2 correct small counts broke. The best of 18 threshold / filter settings only tied (40).
+  - It did better on the 17 photos of 10+ objects (exact 8 -> 10, error 3.41 -> 1.76), too few to act on, and it is
+    unreliable below that: 4 mangoes counted as 85, 6 chess pieces as 0.
+  - No ONNX export was found; it ran in PyTorch, 5.3 s an image with two processes sharing the CPU. **Closed.**
 
 ---
 

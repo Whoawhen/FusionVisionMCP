@@ -1684,7 +1684,9 @@ substantive missing keys, CPU-only, no compiled ops — none of the GCC/CUDA/Pyt
 demands. On identical fixtures it scores 8/10 positives against 9/10, holds **4 of 8** negative controls against
 8/8, and triples the mean count error. It misses a rough-edged rod entirely (0 objects), and the flower comes
 back as 11, 4 and 5 at three resolutions of the *same image* — a spread that is noise, not a count. Rejected;
-see `benchmarks/countgd_spike.py`, which is kept only to make that reproducible.
+see `benchmarks/countgd_spike.py`, which is kept only to make that reproducible. **Tried again on real crowds
+2026-12-24** (VisionBench `countgd_crowd_screen.py`, rules `acb28e0`): in place of the shipped count on the 64 photos where
+`crowd_range` shows, exact fell 40 -> 34 and mean error rose 1.45 -> 2.95 (4 mangoes counted as 85). Closed there too.
 
 **Tiling and exemplar prompting were also tried, and fail the same way.** Tiled inference (2x2 and 3x3
 overlapping crops, merged by IoU) buys one point on the heavy-overlap case and costs 5-12x the latency while
