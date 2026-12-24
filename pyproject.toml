@@ -58,7 +58,7 @@ dependencies = [
     # which grounding_dino.py replaces with a one-argument function, so every Grounding DINO call raised a
     # TypeError (seen 2026-12-21 when an unpinned tool reinstall picked up 5.27.1). Newer versions also are
     # not measured against the 4.57 equivalence check; lifting the cap means re-running it.
-    "transformers>=5.19,<5.23",
+    "transformers>=5.19,<5.26",
     # access.py uses it directly; 2.8 fixes two ways past the download size cap.
     "urllib3>=2.8",
 ]
