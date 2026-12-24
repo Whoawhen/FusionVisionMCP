@@ -99,9 +99,9 @@ to process, numbered from 1, in the order given (e.g. `[3, 1]`). Omit it for eve
 so only `[1]` is accepted there, and a page out of range is an error that states the PDF's page count. URLs and network
 shares work only when the server was started to [allow them](#where-images-may-come-from). A URL is read as
 a PDF when its Content-Type says so (parameters such as `; charset=` ignored) or its body starts with `%PDF-`; a URL
-body stops at 100 MB or 120 seconds. `measure_framing` assesses the first page it gets; `compare_with` always uses the reference's
+body stops at 100 MB or 120 seconds. `measure_framing` and `spatial_relations` use one page, the first in `pages`; `compare_with` always uses the reference's
 page 1. When that input is a PDF of more than one page, the result says which page was used: `assessed_page` and
-`assessed_page_count` on `measure_framing` (on both sides of its comparison), `reference_page` and
+`assessed_page_count` on both (`measure_framing` on both sides of its comparison), `reference_page` and
 `reference_page_count` on each `score_aesthetics(compare_with=...)` entry. Single images and one-page PDFs are
 unchanged.
 

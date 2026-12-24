@@ -14,7 +14,7 @@ from fusion_vision_mcp.analysis import (
     _framing_one,
     framing_diff,
 )
-from fusion_vision_mcp.images import get_images, page_scope
+from fusion_vision_mcp.images import first_page, get_images, page_scope
 from fusion_vision_mcp.params import READ_ONLY, ImagePath, Pages
 from fusion_vision_mcp.protocols import AppContext
 
@@ -152,10 +152,11 @@ def register(mcp: MCPServer) -> None:
         - `size` (small, medium, large, fills) and `area_share`, the share of the frame its box covers.
         - `thirds_offset`, near 0 when the subject is on a rule-of-thirds point; `center_offset`, near 0 when it is centered.
         If no subject is found, a `note` says so. With `compare_with`: `image`, `reference`, `delta`, `preferred` and
-        `framing_diff`. Only the first page of a PDF is measured.
+        `framing_diff`. Only one page of a PDF is measured: the first in `pages`.
         """
         app = ctx.request_context.lifespan_context
-        with get_images(src, pages) as images:
+        target_subject = target_subject if target_subject.strip() else ""
+        with get_images(src, first_page(pages)) as images:
             image = images[0]
             # Only the first page given is assessed: say which, on a PDF of more than one page.
             scope = page_scope(image, "assessed_")

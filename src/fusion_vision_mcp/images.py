@@ -119,6 +119,12 @@ def page_scope(image: Image, prefix: str = "") -> dict[str, int]:
     return {f"{prefix}page": int(image.info[PAGE_NUMBER_KEY]), f"{prefix}page_count": count}
 
 
+def first_page(pages: Sequence[int] | None) -> Sequence[int]:
+    """`pages` for a tool that uses one page: the first one asked for (page 1 by default), so the rest of a long PDF is
+    never rendered. An empty list stays empty, for `get_images` to refuse."""
+    return [1] if pages is None else pages[:1]
+
+
 def _is_pdf_file(path: Path) -> bool:
     if path.suffix.lower() == ".pdf":
         return True

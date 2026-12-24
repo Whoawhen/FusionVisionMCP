@@ -666,6 +666,12 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
 - **Fallbacks catch `memory.MODEL_UNAVAILABLE`** (`OSError`, `ImportError`, `MemoryError`), never `OSError` alone: a model
   that does not fit raises `ModelMemoryError`, and the fallback has to run then too. `tests/test_model_unavailable.py`.
 - **Several pages are routed page by page** (`detection_policy.execute_detection`), not all by the first page.
+- **Arguments are checked before a model runs** (2026-12-24 code review; `params.require_text`, `tests/test_tool_inputs.py`):
+  blank names and questions are refused, and `structured_analysis` refuses `check_consistency` / `verify_presence`, which
+  it never ran. A text check that could not run says so in `text_check.skipped`. `spatial_relations` and
+  `measure_framing` render one page (`images.first_page`); one name in `spatial_relations` is measured, with a `note`.
+- **CI runs the tests on Linux**: a Windows path form needs a platform check in its test, and results are rounded to 0.1
+  pixel, so compare coordinates with a tolerance.
 - **Test fixtures are described in `tests/README.md`**: update it with any fixture added or changed.
 - **Release pipeline** (2026-12-24): actions are pinned to commits and `mcp-publisher` to a version and hash; `mcpb` comes
   from `.github/mcpb/package-lock.json`, in a job with no write access. Check edits with `uvx zizmor .github`. The bundle

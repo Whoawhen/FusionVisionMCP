@@ -25,6 +25,9 @@ DETECT_BLANK_CANVAS_FILEPATH = str(TEST_DIR / "detect_blank_canvas.png")
 SIZE_THREE_CIRCLES_FILEPATH = str(TEST_DIR / "size_three_circles.png")
 COUNT_CLUTTERED_TARGET_FILEPATH = str(TEST_DIR / "count_cluttered_target.png")
 
+# A tool's pixels leave rounded to 0.1, so a box's midpoint and its reported center can differ by up to 0.1.
+_ROUNDING = 0.101
+
 # CI sets FVM_TEST_MEMORY_BUDGET (GB): on the 16 GB runner the persistent test server held every model and the OS
 # paged ~12 GB out with swap full (2026-12-21), so there the MemoryManager releases idle models first instead.
 # Read here rather than passed as an env var, since the stdio client hands the server only whitelisted variables.
@@ -370,8 +373,8 @@ async def test_detect_objects_returns_center_points_alongside_boxes(mcp_client_s
     assert len(regions["points"]) == len(regions["bboxes"])
     assert all(len(point) == 2 for point in regions["points"])
     for (x1, y1, x2, y2), (px, py) in zip(regions["bboxes"], regions["points"], strict=True):
-        assert px == pytest.approx((x1 + x2) / 2)
-        assert py == pytest.approx((y1 + y2) / 2)
+        assert px == pytest.approx((x1 + x2) / 2, abs=_ROUNDING)
+        assert py == pytest.approx((y1 + y2) / 2, abs=_ROUNDING)
 
 
 @pytest.mark.anyio
@@ -499,8 +502,8 @@ async def test_count_objects_returns_pixel_space_boxes(mcp_client_session: Clien
         assert 0 <= x1 <= width and 0 <= x2 <= width
         assert 0 <= y1 <= height and 0 <= y2 <= height
     for (x1, y1, x2, y2), (px, py) in zip(counted["bboxes"], counted["points"], strict=True):
-        assert px == pytest.approx((x1 + x2) / 2)
-        assert py == pytest.approx((y1 + y2) / 2)
+        assert px == pytest.approx((x1 + x2) / 2, abs=_ROUNDING)
+        assert py == pytest.approx((y1 + y2) / 2, abs=_ROUNDING)
 
 
 @pytest.mark.anyio

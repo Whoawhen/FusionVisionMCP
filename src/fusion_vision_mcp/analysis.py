@@ -2095,7 +2095,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         # Must match the `ocr` tool exactly -- see `ocr_pages`.
         return [page["text"] for page in ocr_pages(app, images, ascii_map=True)]
     if operation == "detect":
-        if not object_name:
+        if not object_name.strip():
             raise ValueError("object_name is required for the 'detect' operation")
         # Same policy as the `detect_objects` tool, or a batch returns different boxes.
         detections = execute_detection(
@@ -2114,7 +2114,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
     if operation == "dense_caption":
         return dense_regions(app, images)
     if operation == "query":
-        if not question:
+        if not question.strip():
             raise ValueError("question is required for the 'query' operation")
         # `query_image`'s default shape (since Output_And_Ingestion_Plan step 6, 2026-12-07; bare strings before).
         used: list[dict[str, Any]] = []
@@ -2126,7 +2126,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             for a, u, c in zip(answers, used, confidences, strict=True)
         ]
     if operation == "count":
-        if not object_name:
+        if not object_name.strip():
             raise ValueError("object_name is required for the 'count' operation")
         # The `count_objects` tool at its defaults (since 2026-12-02; Grounding DINO's tally alone before), without the
         # silhouette check: batching is the throughput path, and the check would pull SAM2 in behind the caller's back

@@ -30,13 +30,14 @@ async def test_a_client_is_told_why(tmp_path: Path) -> None:
     not_an_image.write_bytes(b"just text")
     cases: list[tuple[str, dict[str, Any], str]] = [
         ("score_aesthetics", {"src": "https://example.com/a.png"}, "--allow-urls"),
-        ("score_aesthetics", {"src": r"\\192.0.2.1\share\a.png"}, "--allow-local-network"),
         ("score_aesthetics", {"src": str(not_an_image)}, "It opens PNG, JPEG, WebP"),
         ("score_aesthetics", {"src": str(broken_pdf)}, "could not be opened as a PDF"),
         ("score_aesthetics", {"src": str(tmp_path / "missing.png")}, "missing.png"),
         ("score_aesthetics", {"src": SAMPLE, "pages": [2]}, "out of range"),
         ("query_image", {"src": SAMPLE, "question": "x" * 2001}, "at most 2000 characters"),
     ]
+    if sys.platform == "win32":  # elsewhere this is not a network path, only a file that does not exist
+        cases.append(("score_aesthetics", {"src": r"\\192.0.2.1\share\a.png"}, "--allow-local-network"))
     server = StdioServerParameters(command=sys.executable, args=["-m", "fusion_vision_mcp"])
     async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
         await session.initialize()

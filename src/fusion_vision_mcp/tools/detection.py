@@ -32,9 +32,9 @@ from fusion_vision_mcp.constants import (
     SEGMENT_MIN_POINTS,
 )
 from fusion_vision_mcp.detection_policy import execute_detection
-from fusion_vision_mcp.images import get_images, page_scope
+from fusion_vision_mcp.images import first_page, get_images, page_scope
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
-from fusion_vision_mcp.params import READ_ONLY, WRITES_TEMP_FILES, ImagePath, Pages
+from fusion_vision_mcp.params import READ_ONLY, WRITES_TEMP_FILES, ImagePath, Pages, require_text
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.routing import choose_count_backend
 
@@ -360,6 +360,7 @@ def register(mcp: MCPServer) -> None:
 
         About 20 s on CPU once its models are loaded; `lfm_check=false` is faster and less accurate.
         """
+        require_text(object_name, "object_name")
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
             backend_pref: Literal["florence2", "auto"] = "florence2" if clip_art else "auto"
@@ -455,7 +456,9 @@ def register(mcp: MCPServer) -> None:
         """
         if box is None and not points:
             raise ValueError("give a box, points (at least 3 without a box), or both")
-        if box is not None and (len(box) != 4 or box[2] <= box[0] or box[3] <= box[1]):
+        if box is not None and (
+            len(box) != 4 or not all(map(math.isfinite, box)) or box[2] <= box[0] or box[3] <= box[1]
+        ):
             raise ValueError("box must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
         if points is not None and any(len(p) != 2 for p in points):
             raise ValueError("each point must be [x, y]")
@@ -518,7 +521,9 @@ def register(mcp: MCPServer) -> None:
         `rank` (1 = nearest); `depth_map_path`, a greyscale PNG (white = nearest), unless `depth_map=false`; `reliability`,
         `note` and `image_size`. About 0.35 s per image.
         """
-        if boxes is not None and any(len(b) != 4 or b[2] <= b[0] or b[3] <= b[1] for b in boxes):
+        if boxes is not None and any(
+            len(b) != 4 or not all(map(math.isfinite, b)) or b[2] <= b[0] or b[3] <= b[1] for b in boxes
+        ):
             raise ValueError("each box must be [x1, y1, x2, y2] with x2 > x1 and y2 > y1")
         if points is not None and any(len(p) != 2 for p in points):
             raise ValueError("each point must be [x, y]")
@@ -587,11 +592,15 @@ def register(mcp: MCPServer) -> None:
           Something held in front of an object also counts as enclosed.
         An unmeasurable value is null.
 
-        These are measurements, not a verdict on whether the scene is right. Only one page of a PDF is measured. About 5-10 s
-        on CPU.
+        These are measurements, not a verdict on whether the scene is right. Only one page of a PDF is
+        measured: the first in `pages`. About 5-10 s on CPU.
         """
+        if not objects:
+            raise ValueError("objects is empty: give the names of the objects to compare.")
+        for name in objects:
+            require_text(name, "a name in objects")
         app = ctx.request_context.lifespan_context
-        with get_images(src, pages) as images:
+        with get_images(src, first_page(pages)) as images:
             image = images[0]
             if boxes is not None:
                 _check_caller_boxes(objects, boxes, image.width, image.height)
@@ -640,6 +649,7 @@ def register(mcp: MCPServer) -> None:
                 **({"mask_format": MASK_FORMAT} if masks else {}),
                 "objects": located,
                 "relations": relations,
+                **({"note": "Only one name was given, so there was nothing to compare."} if len(objects) == 1 else {}),
                 **missing,
                 **page_scope(image, "assessed_"),
             }

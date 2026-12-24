@@ -25,7 +25,7 @@ from fusion_vision_mcp.analysis import (
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
-from fusion_vision_mcp.params import MAX_QUESTION_CHARS, READ_ONLY, ImagePath, Operation, Pages
+from fusion_vision_mcp.params import MAX_QUESTION_CHARS, READ_ONLY, ImagePath, Operation, Pages, require_text
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.vqa_confidence import answer_confidences
 
@@ -64,7 +64,9 @@ def register(mcp: MCPServer) -> None:
                     "finds, reads generator signatures in the metadata, and lists text the OCR could barely read. "
                     'An anomaly means "look here", with a `box` you can pass to caption(region=...). The hand and '
                     "face check caught 45% of defective images and flagged 16% of clean ones, so neither result "
-                    "is a verdict. Extra arms and fused bodies are usually missed, and missing metadata means "
+                    "is a verdict. `text_check` appears only when the text could not be checked. Not with "
+                    "`check_consistency` or `verify_presence`. Extra arms and fused bodies are usually missed, and "
+                    "missing metadata means "
                     "nothing."
                 )
             ),
@@ -133,6 +135,16 @@ def register(mcp: MCPServer) -> None:
         right), `answer_confidence`, and a `note` when the answer is that there is none, or when the fallback model answered.
         About 5 s per question on CPU.
         """
+        require_text(question, "question")
+        unused = [
+            name
+            for name, given in (("check_consistency", check_consistency), ("verify_presence", verify_presence))
+            if given
+        ]
+        if structured_analysis and unused:
+            raise ValueError(
+                f"structured_analysis does not run {' or '.join(unused)}: make a separate call without structured_analysis."
+            )
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
             # With check_consistency the control question asks the same thing, so both calls share one reading.
@@ -176,7 +188,9 @@ def register(mcp: MCPServer) -> None:
                             )
                         )
 
-                    # Spec 20: Auto-check for generative text hallucinations
+                    # Spec 20: Auto-check for generative text hallucinations. When it cannot run the caller is told:
+                    # no anomaly must not read as "the text was checked".
+                    text_check: dict[str, Any] = {}
                     try:
                         easyocr = app.ocr_specialist
                         crop_results = easyocr.readtext(image)
@@ -202,6 +216,7 @@ def register(mcp: MCPServer) -> None:
                                 anomalies.append(anom)
                     except Exception as e:  # noqa: BLE001 - third-party OCR; logged, never fatal
                         logger.warning(f"Failed to run EasyOCR text hallucination check: {e}")
+                        text_check = {"text_check": {"skipped": "The text in this image could not be checked."}}
 
                     results.append(
                         _with_context(
@@ -213,6 +228,7 @@ def register(mcp: MCPServer) -> None:
                                 "anomalies": [a.as_dict() for a in anomalies],
                                 "defect_status": defect_status(anomalies),
                                 "defect_probe_figures": defect_probe_figures(),
+                                **text_check,
                             },
                         )
                     )

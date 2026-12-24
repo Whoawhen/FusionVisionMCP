@@ -30,6 +30,13 @@ ImagePath = Annotated[
 #: Longest question a tool accepts: far above any real one, and it bounds the time the question patterns can take.
 MAX_QUESTION_CHARS: Final[int] = 2000
 
+
+def require_text(value: str, name: str) -> None:
+    """Refuse a blank name or question: a model given nothing to look for still answers something."""
+    if not value.strip():
+        raise ValueError(f"{name} is empty.")
+
+
 CustomPrompt = Annotated[
     str,
     Field(
