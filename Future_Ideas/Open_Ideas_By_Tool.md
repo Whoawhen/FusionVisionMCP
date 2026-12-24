@@ -135,6 +135,17 @@ section 5, `caption`):
   second instance for some score pairs; how often real photos produce that pair was never measured. Low priority
   while it stays opt-in. Source: [archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md](archive/ADAPTIVE_THRESHOLD_RISK_ANALYSIS.md).
 
+## `detect_objects`
+
+- **Tiled detection for tiny objects in large images** (SAHI-style: overlapping tiles plus the full image, boxes merged),
+  opt-in only, after the release (user, 2026-12-24). Never measured here for detection. First step: measure how much
+  shipped SAM 3 misses on small objects in large photos; stop if there is no gap. Then compare against the shipped call
+  on fresh photos, with absent objects included, since each tile is another chance of a false box. Cost: SAM 3 takes
+  about 7 s a view, so 2x2 plus the full image is about 35 s. A caller can already crop and call again.
+  **Not for counting:** tiling failed there (`neg_spotted_ball` 1 -> 6 at 2x2, 15 at 3x3), on synthetic shapes with our
+  own merge, not SAHI's. Source: [docs/history.md](../docs/history.md), "Tiling and exemplar prompting"; VisionBench
+  `benchmarks/tiling.py`.
+
 ## `spatial_relations`
 
 No open ideas. Closed 2026-12-23 by the user:
