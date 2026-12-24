@@ -724,8 +724,8 @@ def box_iou(a: Sequence[float], b: Sequence[float]) -> float:
     Lives here rather than in `grounding_dino` or `inspection`, which each carried their
     own copy: this module is pure numpy and already on the package's eager import path,
     so both callers can share one implementation without `inspection` picking up
-    `grounding_dino`'s module-level torch import (see CLAUDE.md, "Package import must
-    stay torch-free"). Two copies of the same four lines could drift; this one cannot.
+    `grounding_dino`'s module-level torch import (importing
+    the package must stay torch-free). Two copies of the same four lines could drift; this one cannot.
     """
     intersection = box_intersection_area(a, b)
     union = box_area(a) + box_area(b) - intersection

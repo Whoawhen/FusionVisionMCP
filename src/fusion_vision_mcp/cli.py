@@ -74,7 +74,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
     "--model",
     default=DEFAULT_FLORENCE2_MODEL,
     show_default=True,
-    help="Specifies the Florence-2 model to be used for caption/OCR/detection/grounding.",
+    help="Florence-2 model behind dense_region_caption, process, counting on flat images, and fallbacks.",
 )
 @click.option(
     "--caption-model",
@@ -94,7 +94,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
     help=(
         "Answerer behind `query_image`: 'lfm-onnx' (the same LFM2.5-VL-3B ONNX model as the default caption, one "
         "loaded copy; ~5 s, more answers right) or 'moondream' (Moondream2, ~10 s). Moondream2 still backs "
-        "measure_framing's hints and count_objects' estimate either way."
+        "measure_framing's hints either way."
     ),
 )
 @click.option(
@@ -102,7 +102,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
     default=DEFAULT_MOONDREAM_MODEL,
     show_default=True,
     help=(
-        "Specifies the Moondream2 model used for the query_image (VQA) tool. Python code in this repository runs on "
+        "Moondream2 model behind measure_framing's hints, and query_image with --vqa-model moondream. Python code in this repository runs on "
         "your computer, so name only one you trust."
     ),
 )
@@ -110,25 +110,25 @@ def resolve_memory_mode(memory_mode: str) -> float:
     "--moondream-revision",
     default=DEFAULT_MOONDREAM_REVISION,
     show_default=True,
-    help="Specifies the Moondream2 model revision used for the query_image (VQA) tool.",
+    help="Revision of the Moondream2 model to load.",
 )
 @click.option(
     "--sam2-model",
     default=DEFAULT_SAM2_MODEL,
     show_default=True,
-    help="Specifies the SAM2 model used for the spatial_relations tool.",
+    help="SAM2 model behind spatial_relations, segment, masks and cutouts.",
 )
 @click.option(
     "--aesthetic-model",
     default=DEFAULT_AESTHETIC_MODEL,
     show_default=True,
-    help="Specifies the CLIP model used for the score_aesthetics and measure_framing tools.",
+    help="CLIP model behind score_aesthetics, measure_framing, classify_image and caption's image type.",
 )
 @click.option(
     "--grounding-dino-model",
     default=DEFAULT_GROUNDING_DINO_MODEL,
     show_default=True,
-    help="Specifies the Grounding DINO model used for the count_objects tool.",
+    help="Grounding DINO model behind count_objects on photos and spatial_relations.",
 )
 @click.option(
     "--ocr-languages",

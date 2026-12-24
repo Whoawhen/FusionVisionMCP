@@ -1,7 +1,7 @@
 """Structural types the tools are written against, and the per-session context.
 
 These are `Protocol`s rather than imports of the concrete wrappers on purpose: the
-package entry point must stay torch-free (see CLAUDE.md), and every wrapper imports
+package entry point must stay torch-free, and every wrapper imports
 torch at its own module level. Writing the tools against a protocol lets them be
 type-checked without the real class ever being imported at module scope -- and lets
 `IdleProxy` stand in for one at runtime.

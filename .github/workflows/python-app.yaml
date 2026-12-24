@@ -43,17 +43,3 @@ jobs:
                    printf "pages swapped in %d, out %d; samples with swap-out %d\n", $4-i0, $5-o0, busy}' "$f"
           echo "--- every 20th sample ---"
           awk 'NR%20==1' "$f"
-  docker-deps:
-    # Builds only the Dockerfile's first stage (the uv sync layer), never reaching the
-    # `RUN huggingface-cli download` step -- so this catches a broken --extra/sync flag,
-    # same as today's torch-extras split, without downloading the 1.5GB Florence-2-large
-    # weights on every push. It cannot catch a broken CMD flag, since CMD is never run
-    # during a build; the Release workflow's manual docker-full job covers that instead.
-    runs-on: ubuntu-24.04 # pinned 2026-10-16: ubuntu-latest moves to 26 on 2026-10-19; move deliberately
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the dependency layer only
-        run: docker build --target uv .

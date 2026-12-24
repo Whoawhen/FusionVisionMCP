@@ -128,4 +128,4 @@ These only apply to working on the server from an editable install.
   `--overrides scripts/tool_overrides.txt`. Only `opencv_contrib_python` should be in the tool's site-packages.
 - **`ModuleNotFoundError: No module named '_libvips'`.** The `pyvips` dependency must read `pyvips[binary]`, which
   ships libvips inside the wheel.
-- Tests, linting and the rules that hold each tool: [CLAUDE.md](../CLAUDE.md) and [history.md](history.md).
+- **Running the tests:** see [tests/README.md](../tests/README.md).

@@ -6,9 +6,9 @@ requires = [ "hatchling" ]
 name = "fusion-vision-mcp"
 version = "0.8.2"
 description = """\
-    An MCP server for processing images using Florence-2, Moondream2, SAM2, CLIP, Grounding DINO, PP-OCRv6, EasyOCR, \
-    and ONNX IQA models for captioning, OCR, object detection/grounding, instance counting, visual question answering, \
-    spatial measurement and aesthetic scoring\
+    A local MCP server for computer vision: OCR, captioning, visual question answering, object detection and counting, \
+    segmentation, spatial measurement, relative depth and aesthetic scoring, on LFM2.5-VL, LFM3-VL, SAM 3, SAM2, \
+    Grounding DINO, Florence-2, Moondream2, PP-OCRv6 and CLIP\
     """
 readme = "README.md"
 authors = [
@@ -53,7 +53,7 @@ dependencies = [
     # commit 5d6c926 on (same weights as 2025-06-21; it adds post_init() and recomputes two buffers
     # transformers 5 no longer loads), so DEFAULT_MOONDREAM_REVISION pins that commit. HfMoondream still
     # rejects attn_implementation="sdpa", so moondream.py passes "eager". Every model's outputs were
-    # checked against 4.57 (VisionBench transformers5_equivalence.py); CLAUDE.md lists the fixes it needed.
+    # checked against 4.57 (VisionBench transformers5_equivalence.py).
     # <5.23: 5.23 started passing special_tokens= to generate_masks_with_special_tokens_and_transfer_map,
     # which grounding_dino.py replaces with a one-argument function, so every Grounding DINO call raised a
     # TypeError (seen 2026-12-21 when an unpinned tool reinstall picked up 5.27.1). Newer versions also are
@@ -121,7 +121,7 @@ index = [
 ]
 # One or the other, never both. Declaring the conflict is what lets a single
 # uv.lock hold both resolutions. It also means `uv sync --all-extras` fails by
-# design -- CI and the Dockerfile name the extras they want instead.
+# design -- CI names the extras they want instead.
 conflicts = [
     [ { extra = "cpu" }, { extra = "cu130" } ],
 ]

@@ -8,10 +8,7 @@ BRIEFING.md
 CLINE_INTEGRATION.md
 Future_Ideas/
 scripts/
-docs/history.md
-docs/Registry_Publish.md
 FusionVisionMCP-*.jpg
 tests/
 __pycache__/
 server.json
-Dockerfile

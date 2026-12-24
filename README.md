@@ -206,8 +206,7 @@ The outputs carry their own figures, so an assistant can read them rather than g
 
 An empty `ocr` result on an image with no text is the correct answer, not a failure.
 
-How these figures were measured, and against which test sets: [README_DETAILED.md](README_DETAILED.md);
-compared with frontier models: [frontier_capability_gaps.md](Future_Ideas/frontier_capability_gaps.md).
+The figures for each tool, and its known limits: [README_DETAILED.md](README_DETAILED.md).
 
 ---
 

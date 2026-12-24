@@ -23,7 +23,7 @@ lead to check, not a verdict.
 Two earlier findings still stand. More of the same labels did not help: adding round 9 (246
 Stable Diffusion 1.x images) made the CLIP probe worse on unseen images. And DINOv2-base scored
 as well as large on round 10 (0.709) at a quarter of the size, but it was not the candidate named
-before the run; it waits for a fresh test set (`Future_Ideas/frontier_capability_gaps.md`).
+before the run; it waits for a fresh test set.
 
 The weights are `data/defect_probe.json`, written by VisionBench's `export_defect_probe_dinov2.py`
 with the training set, the backbone and every measurement recorded beside them. A probe file with

@@ -80,7 +80,7 @@ class Moondream:
     by Grounding DINO after a measured head-to-head: the two tie on cleanly separated
     instances, but this one collapses to a single region when the same shapes are
     named differently (8 as `petal`, 1 as `pink circle`), and is roughly four times
-    slower. See README_DETAILED.md for the full comparison.
+    slower.
     """
 
     device: str

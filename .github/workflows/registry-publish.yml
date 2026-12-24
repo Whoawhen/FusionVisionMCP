@@ -1,5 +1,5 @@
 name: Publish to MCP Registry
-# Lists this server publicly. Manual only, because the registry has no delete endpoint. Runbook: docs/Registry_Publish.md.
+# Lists this server publicly. Manual only, because the registry has no delete endpoint.
 
 on:
   workflow_dispatch:

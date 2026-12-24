@@ -226,6 +226,8 @@ __marimo__/
 CLINE_INTEGRATION.md
 
 # Working documents kept out of the repository by choice.
+/CLAUDE.md
+/Future_Ideas/
 BRIEFING.md
 COUNTING_IMPLEMENTATION_PLAN.md
 

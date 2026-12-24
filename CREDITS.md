@@ -1,6 +1,6 @@
 # Credits
 
-FusionVisionMCP incorporates and modifies the idle-loading proxy patterns (`idle.py` and `subprocess.py`) originally developed by Junpei Kawamoto. We thank him for his open-source contributions.
+FusionVisionMCP began as [mcp-florence2](https://github.com/jkawamoto/mcp-florence2) by Junpei Kawamoto. Parts of `florence2.py` and `__main__.py`, the idle-loading pattern in `idle.py`, and the test files `sample.jpg` and `sample.pdf` come from that project. We thank him for his open-source contributions.
 
 ## Florence-2-MCP
 Original concept for a Florence-2 MCP server and the idle loading mechanism:

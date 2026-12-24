@@ -210,8 +210,8 @@ MOONDREAM_SEED: Final[int] = 0
 
 #: The `-large` checkpoint is the shipped default: it backs caption, OCR-with-region,
 #: grounding and dense-region-caption. `-base` is used only by the CI server test, where
-#: load time matters more than quality. Keep Dockerfile and benchmarks on this value, or
-#: they measure/cache a model that never actually ships.
+#: load time matters more than quality. Keep benchmarks on this value, or they
+#: measure a model that never actually ships.
 DEFAULT_FLORENCE2_MODEL: Final[str] = "florence-community/Florence-2-large"
 
 #: Measured on CPU over tiny/small/base-plus: `small` costs ~0.06s more per call

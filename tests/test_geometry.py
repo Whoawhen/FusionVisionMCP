@@ -201,7 +201,7 @@ def test_describe_reports_every_metric() -> None:
 # --- count_lobes: negative controls -------------------------------------------------
 #
 # Written first and deliberately: a lobe count that splits a single object is worse
-# than useless. Per CLAUDE.md, a metric whose known-good case scores worse than its
+# than useless. A metric whose known-good case scores worse than its
 # known-bad one gets dropped rather than tuned, so these decide whether the measure
 # ships at all.
 

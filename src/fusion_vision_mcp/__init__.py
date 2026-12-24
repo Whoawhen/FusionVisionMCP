@@ -1,11 +1,11 @@
-"""FusionVisionMCP: local vision models behind thirteen MCP tools (twelve vision tools and `server_status`).
+"""FusionVisionMCP: local vision models behind the MCP tools in `fusion_vision_mcp.tools`.
 
 This module is the entry point: it builds the server, owns the per-session model
 lifetimes in `app_lifespan`, and delegates the tool definitions to
 `fusion_vision_mcp.tools`. Loading images lives in `images`, the structural types in
 `protocols`, and the shared cross-checks in `analysis`.
 
-**This module must import without pulling in torch.** See CLAUDE.md -- every model
+**This module must import without pulling in torch.** Every model
 wrapper imports torch at its own module level, and paying that at import time cost
 4.5s warm / 14.1s cold and produced real MCP connect timeouts. The wrappers are
 imported inside their factories in `app_lifespan` instead, which run on first tool use.

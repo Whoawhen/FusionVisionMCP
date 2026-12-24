@@ -228,7 +228,6 @@ def test_existing_fixtures_are_unaffected_by_adaptive_ink() -> None:
 
     `_ink_mask` keeps the fixed threshold whenever it yields a plausible ink fraction,
     so every fixture here binarizes exactly as it did before the fallback existed.
-    These are the values documented in CLAUDE.md.
     """
     assert find_column_splits(Image.open(TEST_DIR / "layout_two_column.png")) == [310]
     assert find_column_splits(Image.open(TEST_DIR / "layout_two_column_ruled.png")) == [310]

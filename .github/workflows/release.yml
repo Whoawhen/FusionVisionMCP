@@ -1,5 +1,5 @@
 name: Release
-# Builds the .mcpb bundle and attaches it to a GitHub release. Deliberately does NOT publish to the MCP Registry -- see docs/Registry_Publish.md.
+# Builds the .mcpb bundle and attaches it to a GitHub release. Deliberately does NOT publish to the MCP Registry (registry-publish.yml does, by hand).
 
 # Two jobs, so the third-party packing tool never runs with permission to change the repository or its releases.
 on:
