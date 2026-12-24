@@ -3,7 +3,7 @@
 Status: **reviewed 2026-12-23 (Opus 5.5). Review Section R supersedes everything below where they disagree.** Written
 by another model (Ergo). The review read only cached data: no model calls, nothing run, no source changed.
 Second pass the same day (Opus 5.6): P6's, P1's and P7's inputs were re-checked against the raw rows, three points were corrected in place
-(marked "corrected"), and step 1's harness was written and checked. **Step 1 is ready to run; start at R.3.**
+(marked "corrected"), and step 1's harness was written and checked. **Step 1 ran 2026-12-23 and PASSED (R.4); R.5, the `boxes` argument, waits for the user.**
 
 ## R. Review (2026-12-23, Opus 5.5): supersedes below
 
@@ -124,7 +124,7 @@ mid-session. None of these steps is needed for the release.
 
 | # | Step | Model | Cost | Stops for |
 | --- | --- | --- | --- | --- |
-| 1 | **P6 oracle run.** Harness ready: VisionBench `benchmarks/p6_oracle_boxes.py` (rules in its header, see R.4). Commit it, then run it. A pass earns the opt-in `boxes` argument specified in R.5, quoted as an upper bound. | Opus (run, verdict); Sonnet 5.5 (API) | minutes of CPU (SAM2 only); then the API | the user's go; the user deciding whether the API is worth adding to a release |
+| 1 | **P6 oracle run. DONE 2026-12-23: PASS** (R.4; VisionBench `benchmarks/p6_oracle_boxes.py`). It earns the opt-in `boxes` argument specified in R.5, quoted as an upper bound. | Opus (run, verdict); Sonnet 5.5 (API) | minutes of CPU (SAM2 only); then the API | the user's go; the user deciding whether the API is worth adding to a release |
 | 2 | **P1 controls-only screen, flat images.** Fix the PoC to the containment rule first (R.2). Then run the 18 C0 fixtures, both prompt modes, on the cached ORT 1.32 boxes (SAM2 only): `neg_spotted_ball` (literal) and the touching / overlapping rings first. Stop on any broken negative, on any positive that was exact and no longer is, or if the spotted ball does not fall from 18 to 1. Only a pass earns the cached r35 replay, with the plan's rules restricted to flat images. | Opus 5.5 | minutes of CPU | the user's go |
 | 3 | **P7 jitter screen.** Use the plan's rules as restated in R.2 (41 / 47 clean, 0 defects lost), plus parity (the single-crop arm gives 27 / 47 caught and 38 / 47 left alone), the matched-sensitivity report and a median added time <= 1.5 s per image. A pass earns a fresh user-graded set, not a ship. | Opus 5.5 (rules); Sonnet (harness) | about 1 h CPU | the user's go; a pass also needs the user's labelling time |
 | 4 | **P5 replay.** Run it only if the user says a count interval is in scope despite the 2026-12-19 decision. Fix the width comparison first: compare at matched coverage, or report coverage only. | Opus 5.5 | seconds | **the user's decision** |
@@ -134,7 +134,21 @@ mid-session. None of these steps is needed for the release.
 
 ### R.4 Step 1: the harness, and what changed from the first review
 
-`benchmarks/p6_oracle_boxes.py` is written, **not committed and not run**. `check` (no model) passes: 106 held and 53
+**Result (2026-12-23, rules `51df035`, one run, 3 min): PASS, all four rules.**
+
+| Arm | Contacts (106) | with a distractor (67) | one of each (39) | Separate called touching (53) |
+| --- | --- | --- | --- | --- |
+| Shipped | 88 | 51 | 37 | 23 |
+| Correct boxes | **99** (+10.4 points, CI 4.7 to 17.0; 11 gained, 0 lost) | 62 | 37 | **5** |
+| Boxes off by up to 10% a side (reported, no rule) | 91 | 60 | **31** | 4 |
+
+- Rule 4 passed exactly at its limit (5 of 5). 4 of the 5 are all of the `held_distractor` pairs labelled separate.
+- **Inexact boxes hurt when there is one of each object:** 6 contacts lost, 0 gained. With a distractor they still help
+  (11 gained, 2 lost). So `boxes` is for picking between several instances, not a general improvement, and the tool
+  description must say so.
+- This is an upper bound on seen photos. It does not measure whether a caller picks the right box.
+
+Before the run: `check` (no model) passes: 106 held and 53
 separate pairs, every image and box usable, and the cached baseline is 88 / 106 and 23 / 53. The scorer was tried on
 made-up rows: "no change", a parity break and an incomplete run all fail, and a perfect result passes.
 
@@ -173,7 +187,7 @@ C:\AI\MCP\FusionVisionMCP\.venv\Scripts\python.exe benchmarks\p6_oracle_boxes.py
   list; each rejected input; two entries with the same name keep distinct ids.
 - **Parity:** the shipped tool against the oracle run's T arm, all 159 pairs.
 - **Docs:** the tool description, `manifest.json`, README and `CLAUDE.md`. State the figure as "with the correct boxes
-  supplied", never as the tool's own accuracy.
+  supplied", never as the tool's own accuracy, and say to pass boxes only when a name has several instances (R.4).
 
 ---
 
