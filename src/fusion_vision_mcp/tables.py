@@ -63,6 +63,7 @@ from .constants import (
     TATR_STR_SIZE,
     TATR_THRESHOLD,
 )
+from .memory import MODEL_UNAVAILABLE
 
 # img2table's rotation helper is patched for the duration of one extraction, so the matrix it rotated by can be read
 # back; the lock keeps two extractions from sharing the patch or the matrix list.
@@ -330,14 +331,14 @@ def read_tables(app: Any, image: Image, mode: str = "agree", ascii_map: bool = F
     if aggressive:
         try:
             kept = aggressive_tables(app, image)
-        except (ImportError, OSError):
+        except MODEL_UNAVAILABLE:
             return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
         spans = _page_spans(app, image, ascii_map) if kept else []
         return {"tables": [table_report(t, spans) for t in kept], "tables_note": TABLES_AGGRESSIVE_NOTE}
     try:
         i2t = img2table_tables(image)
         kept = agreed(i2t, app.table_finder.tables(image)) if i2t else []
-    except (ImportError, OSError):
+    except MODEL_UNAVAILABLE:
         return {"tables": [], "tables_note": TABLES_UNAVAILABLE_NOTE}
     spans = _page_spans(app, image, ascii_map) if kept else []
     return {"tables": [table_report(t, spans) for t in kept], "tables_note": TABLES_NOTE}

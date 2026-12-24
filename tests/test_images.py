@@ -7,17 +7,20 @@ from __future__ import annotations
 
 import struct
 import zlib
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from io import BytesIO
 from math import ceil
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from PIL import Image
-from pypdfium2 import PdfDocument, PdfPage
+from pypdfium2 import PdfDocument, PdfiumError, PdfPage
 
 from fusion_vision_mcp import images as images_mod
+from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images, page_scope
 
 COLOURS = [(200, 30, 30), (30, 160, 50), (30, 90, 210)]
@@ -275,11 +278,169 @@ def test_an_image_bomb_is_refused(tmp_path: Path, container: str) -> None:
 
 
 def test_a_large_phone_photo_is_not_refused(tmp_path: Path) -> None:
-    """108 megapixels is over Pillow's warning level, not over the limit. Header only: nothing is decoded."""
+    """108 megapixels is over Pillow's warning level, not over the limit."""
     path = tmp_path / "phone.png"
-    png = bytearray(_saved("PNG"))
-    png[16:24] = struct.pack(">II", 12_000, 9_000)
-    png[29:33] = struct.pack(">I", zlib.crc32(bytes(png[12:29])))
-    path.write_bytes(bytes(png))
+    Image.new("1", (12_000, 9_000)).save(path)
     with pytest.warns(Image.DecompressionBombWarning), get_images(path) as pages:
         assert pages[0].size == (12_000, 9_000)
+
+
+def _load(path: Path, **kwargs: Any) -> list[Image.Image]:
+    with get_images(path, **kwargs) as pages:
+        return [p.copy() for p in pages]
+
+
+def test_parallel_pdf_reads_all_succeed(tmp_path: Path) -> None:
+    """PDFium is not thread-safe: without the lock most of these failed ("may be damaged")."""
+    pdf = tmp_path / "three.pdf"
+    pdf.write_bytes(_pdf_bytes())
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda _: _load(pdf), range(200)))
+    assert all(len(r) == 3 and _near(_centre(r[2]), COLOURS[2]) for r in results)
+
+
+def test_an_unreadable_pdf_page_is_explained(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*_: Any, **__: Any) -> None:
+        raise PdfiumError("Failed to load page.")
+
+    pdf = tmp_path / "one.pdf"
+    pdf.write_bytes(_pdf_bytes(1))
+    monkeypatch.setattr(PdfPage, "render", fail)
+    with pytest.raises(ValueError, match="could not be read"):
+        _load(pdf)
+    monkeypatch.undo()
+    assert len(_load(pdf)) == 1  # the lock was given back
+
+
+@pytest.mark.parametrize("fmt", ["JPEG", "PNG", "TIFF"])
+@pytest.mark.parametrize("orientation", range(1, 9))
+def test_a_photo_is_turned_upright(tmp_path: Path, fmt: str, orientation: int) -> None:
+    upright = Image.new("RGB", (64, 32), (200, 30, 30))
+    upright.paste((30, 90, 210), (0, 0, 32, 16))  # blue top-left quarter
+    stored = {
+        1: None,
+        2: Image.Transpose.FLIP_LEFT_RIGHT,
+        3: Image.Transpose.ROTATE_180,
+        4: Image.Transpose.FLIP_TOP_BOTTOM,
+        5: Image.Transpose.TRANSPOSE,
+        6: Image.Transpose.ROTATE_90,
+        7: Image.Transpose.TRANSVERSE,
+        8: Image.Transpose.ROTATE_270,
+    }[orientation]
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    exif[0x0131] = "Midjourney"
+    path = tmp_path / f"photo.{fmt.lower()}"
+    (upright if stored is None else upright.transpose(stored)).save(path, format=fmt, exif=exif)
+    page = _load(path)[0]
+    assert page.size == (64, 32)
+    corners = [page.convert("RGB").getpixel(xy) for xy in ((8, 4), (56, 4), (8, 28), (56, 28))]
+    assert [c[2] > c[0] for c in corners] == [True, False, False, False]  # type: ignore[index]
+    assert analyze_metadata_anomalies(page), "the metadata check must still see the Software tag"
+
+
+def _artwork(ink: int, hidden: int, mode: str = "RGBA") -> Image.Image:
+    """A bar of `ink` on full transparency whose hidden colour is `hidden`."""
+    im = Image.new("RGBA", (60, 40), (hidden, hidden, hidden, 0))
+    im.paste((ink, ink, ink, 255), (10, 10, 50, 30))
+    return im.convert(mode) if mode != "RGBA" else im
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P"])
+@pytest.mark.parametrize("hidden", [0, 255])
+@pytest.mark.parametrize(("ink", "paper"), [(0, 255), (255, 0), (120, 255)])
+def test_transparent_artwork_stays_visible(tmp_path: Path, mode: str, hidden: int, ink: int, paper: int) -> None:
+    path = tmp_path / "logo.png"
+    _artwork(ink, hidden, mode).save(path, pnginfo=None)
+    page = _load(path)[0]
+    assert page.mode == "RGB"
+    assert _near(page.getpixel((30, 20)), (ink,) * 3) and page.getpixel((2, 2)) == (paper,) * 3  # type: ignore[arg-type]
+
+
+def test_black_text_beside_light_cells_is_not_put_on_black(tmp_path: Path) -> None:
+    """A transparent table with pale cells and black text: most of what borders the transparency is pale."""
+    im = Image.new("RGBA", (120, 60), (0, 0, 0, 0))
+    im.paste((240, 240, 240, 255), (5, 5, 115, 25))
+    for x in range(10, 60, 10):
+        im.paste((0, 0, 0, 255), (x, 35, x + 4, 50))
+    path = tmp_path / "table.png"
+    im.save(path)
+    page = _load(path)[0]
+    assert page.getpixel((11, 40)) == (0, 0, 0) and page.getpixel((2, 40)) == (255, 255, 255)
+
+
+def test_an_opaque_alpha_channel_changes_nothing(tmp_path: Path) -> None:
+    path = tmp_path / "opaque.png"
+    rgb = Image.radial_gradient("L").convert("RGB")
+    rgb.convert("RGBA").save(path)
+    assert _load(path)[0].convert("RGB").tobytes() == rgb.tobytes()
+
+
+def test_a_fully_transparent_image_is_blank(tmp_path: Path) -> None:
+    path = tmp_path / "clear.png"
+    Image.new("RGBA", (20, 20), (9, 9, 9, 0)).save(path)
+    assert _load(path)[0].getextrema() == ((255, 255),) * 3
+
+
+def test_a_16_bit_image_keeps_its_tones(tmp_path: Path) -> None:
+    ramp = np.tile(np.linspace(0, 65535, 256).astype(np.uint16), (8, 1))
+    path = tmp_path / "scan.png"
+    Image.fromarray(ramp).save(path)
+    seen = np.asarray(_load(path)[0].convert("RGB"))[0, :, 0]
+    assert seen[0] == 0 and seen[-1] == 255 and len(np.unique(seen)) > 250
+
+
+def test_a_float_image_is_scaled_to_its_own_range(tmp_path: Path) -> None:
+    path = tmp_path / "depth.tif"
+    Image.fromarray(np.tile(np.linspace(-1, 1, 64, dtype=np.float32), (8, 1))).save(path)
+    assert _load(path)[0].convert("L").getextrema() == (0, 255)
+
+
+def test_a_tiff_with_several_pages_is_read_like_a_pdf(tmp_path: Path) -> None:
+    path = tmp_path / "fax.tif"
+    frames = [Image.new("RGB", (40, 30), c) for c in COLOURS]
+    frames[0].save(path, save_all=True, append_images=frames[1:])
+    assert [_centre(p) for p in _load(path)] == COLOURS
+    chosen = _load(path, pages=[3, 1])
+    assert [_centre(p) for p in chosen] == [COLOURS[2], COLOURS[0]]
+    assert page_scope(chosen[0]) == {"page": 3, "page_count": 3}
+    with pytest.raises(ValueError, match="has 3 pages"):
+        _load(path, pages=[4])
+
+
+def test_an_oversized_tiff_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "fax.tif"
+    frames = [Image.new("L", (40, 30))] * 3
+    frames[0].save(path, save_all=True, append_images=frames[1:])
+    monkeypatch.setattr(images_mod, "MAX_PDF_PIXELS", 2 * 40 * 30)
+    with pytest.raises(ValueError, match="too large to open at once"):
+        _load(path)
+    assert len(_load(path, pages=[1, 2])) == 2
+
+
+def test_a_tiff_thumbnail_is_not_a_page(tmp_path: Path) -> None:
+    path = tmp_path / "thumb.tif"
+    frames = [Image.new("RGB", (40, 30), COLOURS[0]), Image.new("RGB", (8, 6), COLOURS[1])]
+    frames[1].encoderinfo = {"tiffinfo": {254: 1}}  # type: ignore[attr-defined]
+    frames[0].save(path, save_all=True, append_images=frames[1:])
+    with Image.open(path) as im:
+        im.seek(1)
+        assert im.tag_v2.get(254) == 1  # type: ignore[attr-defined]
+    page = _load(path)
+    assert len(page) == 1 and page_scope(page[0]) == {}
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_a_region_must_be_finite(bad: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        images_mod.crop_region(Image.new("RGB", (50, 50)), [0, 0, bad, 10])
+
+
+@pytest.mark.parametrize("pages", [1, 2])
+def test_a_converted_tiff_keeps_its_software_tag(tmp_path: Path, pages: int) -> None:
+    path = tmp_path / "made.tif"
+    frame = _artwork(0, 0)
+    exif = Image.Exif()
+    exif[0x0131] = "Midjourney"
+    frame.save(path, exif=exif, save_all=True, append_images=[frame] * (pages - 1))
+    assert analyze_metadata_anomalies(_load(path)[0])

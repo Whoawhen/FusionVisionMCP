@@ -42,7 +42,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from fusion_vision_mcp.constants import (
     CALL_CHECK_MIN_GB,
@@ -73,6 +73,11 @@ GB: int = 1024**3
 
 class ModelMemoryError(MemoryError):
     """A model can't be loaded because the machine lacks the memory for it."""
+
+
+#: What a model that cannot be used raises: no download or no access (OSError), a missing package (ImportError), or no
+#: room (`ModelMemoryError`). Every fallback to another model catches all three.
+MODEL_UNAVAILABLE: Final = (OSError, ImportError, MemoryError)
 
 
 @dataclass(frozen=True)

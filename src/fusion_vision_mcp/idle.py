@@ -227,8 +227,8 @@ class IdleReleased[T]:
         trim_working_set()
         return True
 
-    def _arm_timer(self) -> None:
-        """Start the idle timer if it is not already running.
+    def _arm_timer(self, delay: float | None = None) -> None:
+        """Start the idle timer (for `delay` seconds, by default the timeout) if it is not already running.
 
         Deliberately *not* a cancel-and-recreate on every access: `IdleProxy` calls
         `get()` once per attribute lookup, so that spawned a fresh OS thread per
@@ -237,7 +237,7 @@ class IdleReleased[T]:
         """
         if self._timeout <= 0 or self._timer is not None:
             return
-        self._timer = threading.Timer(self._timeout, self._on_timer)
+        self._timer = threading.Timer(self._timeout if delay is None else delay, self._on_timer)
         self._timer.daemon = True
         self._timer.start()
 
@@ -250,9 +250,10 @@ class IdleReleased[T]:
             # A call still running, or use since the timer was armed: wait out the
             # remainder rather than tearing down a model that is mid-inference.
             if self._in_flight > 0 or idle_for < self._timeout:
-                self._arm_timer()
+                self._arm_timer(self._timeout if self._in_flight > 0 else self._timeout - idle_for)
                 return
-        self.release()
+            # Still under the lock: a call that started after the check above would lose its model.
+            self.release()
 
     def _cancel_timer(self) -> None:
         if self._timer is not None:

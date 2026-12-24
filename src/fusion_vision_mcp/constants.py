@@ -559,7 +559,8 @@ TABLES_AGGRESSIVE_NOTE: Final[str] = (
     "Merged cells repeat their text in each position they span."
 )
 TABLES_UNAVAILABLE_NOTE: Final[str] = (
-    "Table reading is unavailable: img2table or Table Transformer could not load (install the `ocr-specialist` extra)."
+    "Table reading is unavailable: a model it needs could not load (missing `ocr-specialist` extra, failed "
+    "download, or too little free memory: see `server_status`)."
 )
 TABLES_ENGINE_NOTE: Final[str] = (
     "Table reading was measured on PP-OCRv6's English reading only; this server reads other languages "
@@ -879,7 +880,9 @@ VERIFY_OBJECTS_FLAT_NOTE: Final[str] = (
     "Not checked: this looks like a flat image (clip art, chart, screenshot or document), where the check was not "
     "measured."
 )
-VERIFY_OBJECTS_UNAVAILABLE_NOTE: Final[str] = "Not checked: SAM 3 could not load (it is gated on Hugging Face)."
+VERIFY_OBJECTS_UNAVAILABLE_NOTE: Final[str] = (
+    "Not checked: SAM 3 could not load (it is gated on Hugging Face, or there was too little free memory)."
+)
 
 #: MUSIQ, the technical quality model (`image_quality.py`).
 DEFAULT_IQA_MODEL: Final[str] = "86Cao/IQA-ONNX-Models"

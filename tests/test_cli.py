@@ -1,7 +1,8 @@
 import pytest
 import rich_click as click
+from click.testing import CliRunner
 
-from fusion_vision_mcp.cli import DEFAULT_MEMORY_MODE, resolve_memory_mode
+from fusion_vision_mcp.cli import DEFAULT_MEMORY_MODE, main, resolve_memory_mode
 
 
 def test_persistent_never_releases() -> None:
@@ -36,3 +37,11 @@ def test_unusable_values_are_rejected_with_a_message_naming_the_option(value: st
 
     # `format_message` is what click prints to the user; `str()` drops the param hint.
     assert "--memory-mode" in excinfo.value.format_message()
+
+
+@pytest.mark.parametrize("option", ["--memory-mode", "--idle-timeout"])
+@pytest.mark.parametrize("minutes", ["inf", "nan", "1e12"])
+def test_an_idle_time_the_timer_cannot_wait_for_is_refused(option: str, minutes: str) -> None:
+    """The release timer died on these, so models were never released."""
+    result = CliRunner().invoke(main, [option, minutes])
+    assert result.exit_code == 2 and option in result.output

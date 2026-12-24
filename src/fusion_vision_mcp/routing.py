@@ -193,9 +193,7 @@ def choose_count_backend(image: Image) -> RoutingDecision:
     network calls, no model loading.  It can be called from tests without any server
     infrastructure.
 
-    When `count_objects` receives a multi-page PDF, the caller uses the first page's
-    statistics for the whole batch -- consistent with the assumption that a document type
-    is uniform across pages.
+    Each page of a multi-page PDF is routed by its own pixels (`detection_policy.execute_detection`).
     """
     colors = count_unique_colors_per_1k_px(image)
 

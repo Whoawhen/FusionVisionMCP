@@ -49,5 +49,5 @@ Operation = Annotated[
 ]
 Pages = Annotated[
     list[int] | None,
-    Field(description="PDF pages to process, numbered from 1, e.g. [1, 3]. Default: every page."),
+    Field(description="PDF or multi-page TIFF pages to process, numbered from 1, e.g. [1, 3]. Default: every page."),
 ]

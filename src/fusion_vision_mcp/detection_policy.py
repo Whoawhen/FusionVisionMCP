@@ -18,6 +18,7 @@ from fusion_vision_mcp import query_policy
 # From constants, not grounding_dino: that module imports torch at its top level, and
 # this one is on the package's eager import path, which must stay torch-free.
 from fusion_vision_mcp.constants import DEFAULT_BOX_THRESHOLD, DETECT_BOX_THRESHOLD, LOCATE_BOX_THRESHOLD
+from fusion_vision_mcp.memory import MODEL_UNAVAILABLE
 from fusion_vision_mcp.routing import choose_count_backend
 
 if TYPE_CHECKING:
@@ -46,6 +47,7 @@ def execute_detection(
 
     If `backend_preference` is `"auto"`, the backend is chosen dynamically via
     `choose_count_backend`, and `_routing` metadata is attached to the results.
+    Pages of one PDF that route differently each get their own backend.
 
     `drop_group_box` (counting) removes, on the Florence-2 path, a box drawn around the whole arrangement
     rather than one instance (`geometry.envelope_indices`, the rule Grounding DINO's path already applies).
@@ -54,6 +56,27 @@ def execute_detection(
     controls held; phase 11 flat counts 46.6 -> 54.4% exact; fresh round 13 flat counts 47.6 -> 50.8%,
     mean error 1.08 -> 0.84. It cannot tell nested shapes (concentric circles) from a group box.
     """
+    if backend_preference == "auto" and len(images) > 1:
+        # Each page by its own pixels. Grouped, not one call per page, so a model that is unavailable is tried once.
+        flat = [choose_count_backend(image).backend == "florence2" for image in images]
+        if any(flat) and not all(flat):
+            merged: dict[int, dict[str, Any]] = {}
+            for wanted in (True, False):
+                group = [i for i, is_flat in enumerate(flat) if is_flat is wanted]
+                found = execute_detection(
+                    app,
+                    [images[i] for i in group],
+                    object_name,
+                    backend_preference,
+                    threshold=threshold,
+                    adaptive_threshold=adaptive_threshold,
+                    locate=locate,
+                    candidates_floor=candidates_floor,
+                    drop_group_box=drop_group_box,
+                )
+                merged.update(zip(group, found, strict=True))
+            return [merged[i] for i in range(len(images))]
+
     image = images[0]
     exclude_full_frame = query_policy.is_generic_query(object_name)
 
@@ -138,7 +161,7 @@ def _flat_locate(app: AppContext, images: list[Image.Image], object_name: str) -
         return None
     try:
         results = locator.detect_objects(images, object_name, threshold=LOCATE_BOX_THRESHOLD)
-    except OSError as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"SAM 3 unavailable ({exc}); detect_objects on a flat image falls back to Florence-2")
         return None
     for result in results:
@@ -160,7 +183,7 @@ def _photo_detect(
     if locate and locator is not None:
         try:
             results = locator.detect_objects(images, object_name, threshold=LOCATE_BOX_THRESHOLD)
-        except OSError as exc:
+        except MODEL_UNAVAILABLE as exc:
             # Gated on Hugging Face: without accepted access or a login the download fails with an
             # OSError subclass. Fall back to what shipped before SAM 3, at its own threshold.
             logger.warning(f"SAM 3 unavailable ({exc}); detect_objects falls back to Grounding DINO")

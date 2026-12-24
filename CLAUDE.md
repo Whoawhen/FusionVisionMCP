@@ -657,6 +657,16 @@ holds only the entry point: `server()`, `app_lifespan`, and the per-model lazy f
   rendering; a single image keeps Pillow's own 178-million refusal (its 89-million warning stays a warning, so 108 MP
   phone photos open). `question._short_gaps` shortens whitespace runs because `_SPATIAL_PATTERN` is cubic on them; the
   pattern itself is gate-frozen. `tests/test_images.py` and `tests/test_question.py` hold the attacks.
+- **Images are read as a person sees them** (2026-12-24 code review; `images._as_seen`): turned upright by EXIF, 16-bit
+  scaled to 8, transparency put on white, or on black when the pixels bordering it are mostly near white and under 20%
+  near black (`_backdrop`; a table with pale cells and black text went 323 -> 0 characters without the second half).
+  The user waived the VisionBench gate for this (94 of 9,733 benchmark images change noticeably; OCR sample only, counts
+  and captions not checked). Upright opaque 8-bit images are untouched. A multi-page TIFF works like a PDF. PDFium is not thread-safe: every call to
+  it, closing included, holds `_PDFIUM_LOCK`.
+- **Fallbacks catch `memory.MODEL_UNAVAILABLE`** (`OSError`, `ImportError`, `MemoryError`), never `OSError` alone: a model
+  that does not fit raises `ModelMemoryError`, and the fallback has to run then too. `tests/test_model_unavailable.py`.
+- **Several pages are routed page by page** (`detection_policy.execute_detection`), not all by the first page.
+- **Test fixtures are described in `tests/README.md`**: update it with any fixture added or changed.
 - **Release pipeline** (2026-12-24): actions are pinned to commits and `mcp-publisher` to a version and hash; `mcpb` comes
   from `.github/mcpb/package-lock.json`, in a job with no write access. Check edits with `uvx zizmor .github`. The bundle
   runs `uv run --frozen` with every extra, so it uses `uv.lock` and the OpenCV override (`uvx` ignored both);
@@ -696,6 +706,9 @@ model in order to release it.
 
 Regression tests in `tests/test_idle.py` cover all three: a call outlasting the timeout, thread count across 25
 lookups, and `proxy.release()` on an unloaded proxy.
+
+Since 2026-12-24 the timer waits only the time that is left and releases while still holding the lock, so a call that
+starts as the timer fires cannot lose its model.
 
 ## A load has to fit: `MemoryManager` releases idle models first (2026-10-25)
 

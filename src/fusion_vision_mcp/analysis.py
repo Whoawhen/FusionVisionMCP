@@ -114,6 +114,7 @@ from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import crop_region
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
+from fusion_vision_mcp.memory import MODEL_UNAVAILABLE
 from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
 from fusion_vision_mcp.textmatch import repair_replacement_chars
 from fusion_vision_mcp.vqa_confidence import answer_confidences
@@ -717,7 +718,7 @@ def crowd_range(
     if sam3_count is None:
         try:
             sam3_count = int(locator.detect_objects([image], object_name, threshold=CROWD_RANGE_SAM3_FLOOR)[0]["count"])
-        except OSError as exc:
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"SAM 3 unavailable ({exc}); count_objects has no crowd_range")
             return None
     low, high = min(count, sam3_count), max(count, sam3_count)
@@ -800,7 +801,7 @@ def _early_count_reply(app: AppContext, image: Image, object_name: str, result: 
         return str(reply)
     try:
         return app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
-    except (OSError, ImportError, MemoryError) as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects adds no count_agreement")
         return None
 
@@ -816,7 +817,7 @@ def _detector_agreement(
     try:
         if reply is None:
             reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
-    except (OSError, ImportError, MemoryError):
+    except MODEL_UNAVAILABLE:
         return
     result["count_agreement"] = count_agreement(int(result.get("detector_count") or 0), reply)
 
@@ -836,7 +837,7 @@ def fused_count_agreement(
     if reply is None:
         try:
             reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
-        except (OSError, ImportError, MemoryError) as exc:
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects adds no count_agreement")
             return
     count = int(result.get("count") or 0)
@@ -914,7 +915,7 @@ def lfm_count_check(
         if agreement:
             reply = replies["count"] if "count" in replies else ask("count", COUNT_CHECK_COUNT)
             result["count_agreement"] = count_agreement(count, reply)
-    except (OSError, ImportError, MemoryError) as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects keeps the detector's count")
         result["count_check"] = {"skipped": f"LFM2.5-VL unavailable ({exc}); the detector's count stands"}
         return
@@ -935,7 +936,7 @@ def lfm_flat_check(app: AppContext, image: Image, object_name: str, result: dict
         return
     try:
         reply = app.answerer.answer([image], [COUNT_CHECK_PRESENCE.format(name=object_name)])[0]
-    except (OSError, ImportError, MemoryError) as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); count_objects keeps the detector's count")
         result["count_check"] = {"skipped": f"LFM2.5-VL unavailable ({exc}); the detector's count stands"}
         return
@@ -963,7 +964,7 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
         return
     try:
         reply = counter.box_reply(image, object_name)
-    except (OSError, ImportError, MemoryError) as exc:  # ModelMemoryError is a MemoryError
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects keeps today's count")
         result["box_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
         return
@@ -1026,7 +1027,7 @@ def _agreeing_trigger(app: AppContext, image: Image, object_name: str, result: d
         return None
     try:
         sam3 = int(locator.detect_objects([image], object_name, threshold=LOCATE_BOX_THRESHOLD)[0]["count"])
-    except (OSError, ImportError, MemoryError) as exc:  # ModelMemoryError is a MemoryError
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"SAM 3 unavailable ({exc}); count_objects' P2 trigger uses the score only")
         return None
     return {"trigger": "agreeing_sam3_zero", **why, "sam3_count": 0} if sam3 == 0 else None
@@ -1066,7 +1067,7 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
             continue
         try:
             reply = counter.crop_check_reply(crop, object_name)
-        except (OSError, ImportError, MemoryError) as exc:  # ModelMemoryError is a MemoryError
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects skips the crop check")
             result["crop_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
             return
@@ -1075,7 +1076,12 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
         dropped = False
         if denied:
             prompts = [p.format(name=object_name, alt=alt) for p in COUNT_CROP_CHECK_CLIP_PROMPTS]
-            probs = app.aesthetic.zero_shot([crop], prompts)[0]
+            try:
+                probs = app.aesthetic.zero_shot([crop], prompts)[0]
+            except MODEL_UNAVAILABLE as exc:
+                logger.warning(f"CLIP unavailable ({exc}); count_objects skips the crop check")
+                result["crop_check"] = {"skipped": f"CLIP unavailable ({exc}); the count before it stands"}
+                return
             dropped = bool(probs[0] < max(probs[1], probs[2]))
             rec.update(other=alt, clip=dict(zip(prompts, (round(float(p), 4) for p in probs), strict=True)))
         rec["dropped"] = dropped
@@ -1217,7 +1223,7 @@ def vqa_count_estimate(app: AppContext, image: Image, object_name: str) -> dict[
         try:
             reply = app.answerer.answer([image], [COUNT_CHECK_COUNT.format(name=object_name)])[0]
             return {"value": _first_int(reply), "raw": reply, "note": "an LFM2.5-VL-3B judgment estimate, not a tally"}
-        except (OSError, ImportError, MemoryError) as exc:
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); estimating with Moondream2")
     reply = app.vqa.query([image], VQA_COUNT_QUESTION.format(name=object_name))[0]
     return {"value": _first_int(reply), "raw": reply, "note": "a Moondream2 judgment estimate, not a tally"}
@@ -1589,7 +1595,7 @@ def _lfm_extra(app: AppContext, image: Image, text: str) -> list[dict[str, Any]]
         return []
     try:
         reply = answerer.answer([image], [OCR_LFM_PROMPT], max_new_tokens=OCR_LFM_MAX_NEW_TOKENS)[0]
-    except (OSError, ImportError, MemoryError) as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); ocr returns PP-OCRv6's reading alone")
         return []
     return [{"text": line, "confidence": None, "box": None, "source": "lfm"} for line in lfm_extra_lines(reply, text)]
@@ -1785,7 +1791,7 @@ def text_question_readings(app: AppContext, images: Sequence[Image], *questions:
         return None
     try:
         return ocr_pages(app, images, sharpened=False, lfm_read=False)
-    except (OSError, ImportError, MemoryError):
+    except MODEL_UNAVAILABLE:
         return None
 
 
@@ -1840,7 +1846,7 @@ def vqa_answers(
             if context is not None:
                 context[:] = [{**u, "model": VQA_CONTEXT_MODEL_LFM} for u in used]
             return answers
-        except (OSError, ImportError, MemoryError) as exc:
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); answering with Moondream2")
             fallback = True
     answers = app.vqa.query(list(images), question)
@@ -1990,7 +1996,7 @@ def caption_parts_with_regions(
             captions = app.captioner.caption(images)
             lfm_default = True
             model = CAPTION_MODEL_LFM
-        except (OSError, ImportError) as exc:
+        except MODEL_UNAVAILABLE as exc:
             # No network for the first download, or no onnxruntime: the caption before 2026-10-23.
             logger.warning(f"LFM2.5-VL ONNX unavailable ({exc}); caption falls back to Florence-2")
             captions = app.florence2.caption(images, CaptionLevel.MORE_DETAILED)
@@ -2007,7 +2013,7 @@ def caption_parts_with_regions(
             picks = image_type_picks(app, images)
             types = [f"Image type: {label}." for label, _ in picks]
             type_details = [{"label": label, "probability": round(prob, 4)} for label, prob in picks]
-        except (OSError, ImportError) as exc:
+        except MODEL_UNAVAILABLE as exc:
             logger.warning(f"CLIP unavailable ({exc}); caption without the image type line")
     texts = page_texts if read_text else [""] * len(captions)
     # A captioner can emit U+FFFD for a split multi-byte character; mend it from the page's text.
@@ -2066,7 +2072,7 @@ def verify_objects(app: AppContext, image: Image, caption_text: str) -> dict[str
         if boxes:
             out["verified_object_boxes"] = boxes
             out["image_size"] = [image.width, image.height]
-    except OSError as exc:
+    except MODEL_UNAVAILABLE as exc:
         logger.warning(f"SAM 3 unavailable ({exc}); verify_objects skipped")
         return {"verified_objects": [], "unverified_objects": [], "objects_checked": [],
                 "verify_objects_note": VERIFY_OBJECTS_UNAVAILABLE_NOTE}  # fmt: skip

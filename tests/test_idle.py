@@ -263,3 +263,40 @@ def test_release_trims_the_heap_where_malloc_trim_exists(monkeypatch: pytest.Mon
     cache.get()
     cache.release()  # must not raise
     assert cache.get().double(2) == 4
+
+
+def test_the_timer_releases_without_letting_a_call_in_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The idle check and the release are one step: a call that got in between lost its model while running."""
+    cache = IdleReleased(SlowCounter, timeout=0.05, name="race")
+    held: list[bool] = []
+
+    def try_to_call() -> None:
+        got = cache._lock.acquire(timeout=0.2)
+        held.append(not got)
+        if got:
+            cache._lock.release()
+
+    release = cache.release
+
+    def release_with_a_caller_waiting() -> None:
+        caller = threading.Thread(target=try_to_call)
+        caller.start()
+        caller.join()
+        release()
+
+    monkeypatch.setattr(cache, "release", release_with_a_caller_waiting)
+    cache.get()
+    deadline = time.monotonic() + 5
+    while cache.loaded and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert held == [True] and not cache.loaded
+
+
+def test_the_timer_waits_only_the_remainder(monkeypatch: pytest.MonkeyPatch) -> None:
+    cache = IdleReleased(SlowCounter, timeout=100, name="remainder")
+    cache.get()
+    cache._cancel_timer()
+    cache._last_used = time.monotonic() - 90
+    cache._on_timer()
+    assert cache._timer is not None and 9 < cache._timer.interval <= 10
+    cache.release()

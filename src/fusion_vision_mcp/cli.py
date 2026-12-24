@@ -1,4 +1,5 @@
 import logging
+import threading
 from typing import Final, Literal
 
 import rich_click as click
@@ -38,6 +39,14 @@ LOOPBACK_HOSTS: Final[tuple[str, ...]] = ("127.0.0.1", "localhost", "::1")
 DEFAULT_HTTP_PORT: Final[int] = 8765
 
 
+def _check_minutes(minutes: float, option: str) -> None:
+    """Refuse an idle time the release timer cannot wait for: it would die, and models would never be released."""
+    if minutes < 0:
+        raise click.BadParameter("minutes cannot be negative.", param_hint=option)
+    if not minutes * 60 <= threading.TIMEOUT_MAX:  # also refuses nan
+        raise click.BadParameter("too many minutes; use persistent (or 0) to never release models.", param_hint=option)
+
+
 def resolve_memory_mode(memory_mode: str) -> float:
     """Turns a `--memory-mode` value into minutes of idle time before models are released.
 
@@ -55,8 +64,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
             f"{memory_mode!r} is not a preset ({', '.join(MEMORY_MODE_MINUTES)}) or a number of minutes.",
             param_hint="--memory-mode",
         ) from None
-    if minutes < 0:
-        raise click.BadParameter("minutes cannot be negative.", param_hint="--memory-mode")
+    _check_minutes(minutes, "--memory-mode")
     # A user-defined 0 means the same thing "persistent" does: hold the models forever.
     return minutes
 
@@ -286,6 +294,8 @@ def main(
             param_hint="--host",
         )
 
+    if idle_timeout is not None:
+        _check_minutes(idle_timeout, "--idle-timeout")
     idle_minutes = float(idle_timeout) if idle_timeout is not None else resolve_memory_mode(memory_mode)
 
     s = server(
