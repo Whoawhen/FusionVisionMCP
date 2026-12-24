@@ -3,7 +3,7 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
-## v0.9.0 (release candidate, 2026-12-24)
+## v0.9.0 · 2026-12-24
 
 Everything since v0.8.2.
 
