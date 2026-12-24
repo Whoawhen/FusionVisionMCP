@@ -6,13 +6,14 @@
     For Windows, where Task Scheduler starts programs but does not restart one that exits. Run it at logon
     (see docs/shared_server.md). Each start is appended to the log with its exit code, and restarts back
     off from 5 s to 5 min so a server that cannot start does not spin. -CpuOnly hides every GPU from the
-    server (CUDA_VISIBLE_DEVICES empty), for machines where GPU inference is unstable.
+    server (CUDA_VISIBLE_DEVICES empty), for machines where GPU inference is unstable. Without -Exe it runs the
+    server installed with `uv tool install` if there is one, else the one `uv sync` made in this checkout.
 
 .EXAMPLE
     powershell -NoProfile -File scripts\run_shared_server.ps1 -CpuOnly --memory-mode standard
 #>
 param(
-    [string]$Exe = "$env:USERPROFILE\.local\bin\fusion-vision-mcp.exe",
+    [string]$Exe = "",
     [int]$Port = 8765,
     [string]$Log = "$env:LOCALAPPDATA\FusionVisionMCP\shared_server.log",
     [switch]$CpuOnly,
@@ -20,6 +21,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $Exe) {
+    $Exe = "$env:USERPROFILE\.local\bin\fusion-vision-mcp.exe"
+    if (-not (Test-Path $Exe)) { $Exe = "$PSScriptRoot\..\.venv\Scripts\fusion-vision-mcp.exe" }
+}
 # UTF-8 stdio, so model output with non-ASCII text can't fail on the console code page.
 $env:PYTHONUTF8 = "1"
 if ($CpuOnly) { $env:CUDA_VISIBLE_DEVICES = "" }

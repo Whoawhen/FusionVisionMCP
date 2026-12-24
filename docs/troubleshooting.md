@@ -7,6 +7,7 @@ much memory is free, and every recent load, release and refusal with its reason.
 - [Connecting](#connecting)
 - [Slow or refused calls](#slow-or-refused-calls)
 - [URLs and network shares are refused](#urls-and-network-shares-are-refused)
+- [A file is refused as unreadable or too large](#a-file-is-refused-as-unreadable-or-too-large)
 - [SAM 3 access](#sam-3-access)
 - [Results that look wrong](#results-that-look-wrong)
 - [For contributors](#for-contributors)

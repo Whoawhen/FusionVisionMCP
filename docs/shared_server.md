@@ -11,9 +11,11 @@ serves all of them, and one memory manager sees every call.
 
 ## Run it
 
+[Install](../README.md#2-install) the server first, then start it from the checkout:
+
 ```shell
-fusion-vision-mcp --transport streamable-http            # http://127.0.0.1:8765/mcp
-fusion-vision-mcp --transport streamable-http --port 9000 --memory-mode aggressive
+uv run fusion-vision-mcp --transport streamable-http            # http://127.0.0.1:8765/mcp
+uv run fusion-vision-mcp --transport streamable-http --port 9000 --memory-mode aggressive
 ```
 
 The server opens only files on this computer unless you add `--allow-urls` or `--allow-local-network`. The choice
@@ -38,7 +40,7 @@ reconnect.
 **Windows.** Task Scheduler starts a program at logon but does not restart one that exits, so
 `scripts/run_shared_server.ps1` does that (with a backoff, logging to
 `%LOCALAPPDATA%\FusionVisionMCP\shared_server.log`; add `-CpuOnly` before the server options to hide the GPU).
-Register it to start at logon with no console window:
+From the checkout, register it to start at logon with no console window:
 
 ```powershell
 $script = (Resolve-Path scripts\run_shared_server.ps1).Path
@@ -65,7 +67,7 @@ gives the server's process id, and the supervisor is the `powershell.exe` whose 
 <plist version="1.0"><dict>
   <key>Label</key><string>com.fusionvisionmcp.shared</string>
   <key>ProgramArguments</key><array>
-    <string>/Users/YOU/.local/bin/fusion-vision-mcp</string>
+    <string>/path/to/FusionVisionMCP/.venv/bin/fusion-vision-mcp</string>
     <string>--transport</string><string>streamable-http</string>
   </array>
   <key>RunAtLoad</key><true/>
@@ -83,7 +85,7 @@ then `launchctl load ~/Library/LaunchAgents/com.fusionvisionmcp.shared.plist`.
 Description=FusionVisionMCP shared server
 
 [Service]
-ExecStart=%h/.local/bin/fusion-vision-mcp --transport streamable-http
+ExecStart=/path/to/FusionVisionMCP/.venv/bin/fusion-vision-mcp --transport streamable-http
 Restart=always
 RestartSec=5
 

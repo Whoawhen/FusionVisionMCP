@@ -32,10 +32,13 @@ the budget disappear. Moving that work to my GPU wasn't an option either: the GP
 generation, and running vision inference alongside those testing loops would have contended for the same VRAM.
 
 What was sitting idle was CPU and system RAM. This MCP server was created to leverage that available computer
-resource. Building it out also meant finding the gaps against Claude's native vision one by one and closing them;
-it's now close to that capability for most everyday CV tasks, and a few tools here (`spatial_relations`'
-touch/gap/containment measurement, `count_objects`' instance counting, cross-checked by a second model) aren't things Claude's native
-vision does at all.
+resource.
+
+It isn't a replacement for Claude's own vision. Building it meant finding where small local models fall short and
+improving what I could, but frontier models are still ahead: on the same 240 questions the best one tested was right 94%
+of the time and `query_image` 81%, and they count better and read badly blurred text better. What you get here is routine
+CV work that uses far less of your allowance, images that stay on your machine, a measured reliability with each result,
+and some outputs a chat model doesn't return, such as object outlines and measured contact, gaps and containment.
 
 ---
 
@@ -71,6 +74,9 @@ Check it starts (this loads no models, so it is quick):
 ```bash
 uv run fusion-vision-mcp --help
 ```
+
+**To update later**, run `git pull`, repeat the `uv sync` command above, and restart your client. Read the top of
+[CHANGELOG.md](CHANGELOG.md) first: it lists what to check.
 
 ### 3. Choose what it may open
 
@@ -182,8 +188,8 @@ what to ask for, and for writing instructions such as a project's `CLAUDE.md`.
 | Run one tool over many images | "Caption every image in this folder" | `batch_analyze_images` |
 | See what's loaded and why a call was slow | "Why was that so slow?" | `server_status` |
 
-Every tool that takes an image also takes a PDF or multi-page TIFF, one page at a time; `pages=[2, 5]` picks pages. Images can be PNG, JPEG,
-WebP, GIF, BMP, TIFF, AVIF or ICO.
+Every tool that takes an image also takes a PDF or multi-page TIFF, one page at a time;
+`pages=[2, 5]` picks pages. Images can be PNG, JPEG, WebP, GIF, BMP, TIFF, AVIF or ICO.
 `process` exposes raw Florence-2 task prompts for anything the tools above don't cover.
 
 Full arguments, return fields and measured accuracy for each tool: [README_DETAILED.md](README_DETAILED.md).
@@ -197,8 +203,8 @@ a small model's opinion, and each tool's description (which your assistant reads
 
 | | Outputs |
 |---|---|
-| **Reliable** | `ocr`'s text and `caption`'s `Visible text` line; `spatial_relations`' contact and containment; `classify_image` at probability 0.5 or more; `measure_framing`'s placement and size |
-| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right; `status: confident` answers, 21% of 916 unseen questions, were right 95.4%); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `masks=true` outlines (0.80-0.81 overlap with COCO's); `score_aesthetics` rankings |
+| **Most reliable** | The text `ocr` and `caption`'s `Visible text` line return (97% of lines exact on clean pages, 76% on photos); `spatial_relations`' contact (92%) and containment (84%); `measure_framing`'s placement (80-90%) and size (76-82%) |
+| **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right); `classify_image` (at probability 0.5 or more, about 83% right on everyday photos); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `masks=true` outlines (0.80-0.81 overlap with COCO's); `score_aesthetics` rankings |
 | **Don't rely on it alone** | Whether something is present at all, from any one tool (21-42% false "yes" on absent objects; `verify_presence=true` narrows this but doesn't prove it); a *missing* line of blurred or tiny text; handwriting; absolute aesthetic verdicts |
 
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on
@@ -219,7 +225,7 @@ period:
 |------|----------------|----------|
 | `aggressive` | After 5 minutes idle | You have 16-32 GB of RAM, or want memory back quickly |
 | `standard` *(default)* | After 10 minutes idle | Everyday use |
-| `persistent` | Never | A dedicated machine with plenty of RAM: fastest |
+| `persistent` | Only when memory runs short | A dedicated machine with plenty of RAM: fastest |
 | a number, e.g. `30` | After that many minutes | Matching your own rhythm |
 
 Whatever the mode, the server checks free memory before every load. It releases idle models to make room, and
@@ -230,8 +236,8 @@ released or refused anything. `--memory-budget GB` caps the total.
 server with its own copy of the models. `--transport streamable-http` runs one server they all share:
 see [docs/shared_server.md](docs/shared_server.md).
 
-Typical times on a laptop CPU, once loaded: `ocr` a few seconds (about 5 s more on a page with text, for the second reading), `caption` about 11-14 s (`deep=true` about 35 s),
-`query_image` about 5 s, `detect_objects` about 7 s, `count_objects` 5-20 s.
+Typical times on a laptop CPU, once loaded: `ocr` 5-10 s, `caption` about 14 s (`deep=true` about 35 s), `query_image`
+about 5 s, `detect_objects` about 7 s, `count_objects` about 20 s.
 
 All command-line options: [README_DETAILED.md#options](README_DETAILED.md#options).
 
@@ -274,8 +280,16 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md).
 
 ### Claude Desktop bundle
 
-A one-click `.mcpb` bundle is on the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page. Take
-v0.9.0 or later: older bundles predate most of what this page describes.
+Instead of steps 2 to 4 of the Quick start, Claude Desktop can install a bundle:
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), and check the memory and disk space in
+   [step 1](#1-check-you-have-what-it-needs).
+2. Download `fusion-vision-mcp.mcpb` from the [Releases](https://github.com/Whoawhen/FusionVisionMCP/releases) page.
+   Take v0.9.0 or later: older bundles predate most of what this page describes.
+3. In Claude Desktop, open **Settings > Extensions > Advanced settings > Install Extension**, and choose the file.
+4. Set the options it shows. URLs and the local network are off, as in [step 3](#3-choose-what-it-may-open).
+
+The first start downloads the Python packages and can take several minutes.
 
 ---
 
@@ -286,4 +300,5 @@ MIT; see [LICENSE](LICENSE). Originally derived from [jkawamoto/mcp-florence2](h
 travels with them.
 
 Model weights are downloaded from their publishers on first use, not redistributed, and keep their own licences
-(LFM2.5-VL and LFM3-VL: LFM Open License v1.0; SAM 3: Meta's SAM licence, gated on Hugging Face).
+(LFM2.5-VL and LFM3-VL: LFM Open License v1.0, which restricts commercial use by organisations with $10 million or more in
+annual revenue; SAM 3: Meta's SAM licence, gated on Hugging Face).
