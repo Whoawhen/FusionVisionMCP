@@ -61,7 +61,7 @@ class ImageQuality:
         # this exported graph declares a fixed input of ['batch', 3, 224, 224], verified
         # against the session's own signature. ImageNet mean/std was checked empirically
         # too -- the score falls monotonically under increasing blur (41.1 -> 39.4 ->
-        # 21.8 -> 20.6 on tests/sample.jpg at radius 0/1/3/6), so the pipeline
+        # 21.8 -> 20.6 on a flower photo at radius 0/1/3/6), so the pipeline
         # discriminates real degradation rather than returning noise.
         img = image.convert("RGB")
         img = img.resize((size, size), Image.Resampling.LANCZOS)

@@ -80,7 +80,7 @@ def test_clipart_scene_has_low_density() -> None:
 def test_real_photo_has_high_density() -> None:
     """sample.jpg (the flower photo) should score well above the photo threshold.
 
-    Sprint 15 measured this image at ~384/1k px.  Even at a different internal resolution
+    This image measures ~753/1k px.  Even at a different internal resolution
     it should exceed 65 (the Sprint 15 minimum across all 35 COCO photos).
     """
     with Image.open(SAMPLE_JPG) as img:

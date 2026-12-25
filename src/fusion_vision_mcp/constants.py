@@ -13,6 +13,8 @@ from typing import Any, Final
 
 
 class CaptionLevel(StrEnum):
+    """Florence-2's task tokens for normal, detailed and more detailed captions."""
+
     NORMAL = "<CAPTION>"
     DETAILED = "<DETAILED_CAPTION>"
     MORE_DETAILED = "<MORE_DETAILED_CAPTION>"
@@ -199,7 +201,7 @@ DEFAULT_MOONDREAM_MODEL: Final[str] = "vikhyatk/moondream2"
 #: Pinned rather than tracking `main`, since this repository ships its model code via
 #: `trust_remote_code` and reshapes it between revisions. `2025-06-21` is chosen over the
 #: earlier `2025-01-09` pin because it fixed a measured self-consistency failure: asked to
-#: count the petals in `tests/sample.jpg` the old pin answered 12 and then listed 6 colours
+#: count the petals in the sample photo of the time (a paper flower) the old pin answered 12 and then listed 6 colours
 #: for them, while this one answers 10 and lists exactly 10.
 DEFAULT_MOONDREAM_REVISION: Final[str] = "5d6c926f44e26b07957b0dd315bbedcb4c17a5fe"
 #: `Moondream.query` seeds torch's generator with this before each image (speed plan, 2026-12-16): the model samples

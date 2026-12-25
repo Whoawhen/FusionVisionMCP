@@ -1,16 +1,4 @@
-#  __main__.py
-#
-#  Copyright (c) 2026 Whoawhen
-#  Copyright (c) 2025-2026 Junpei Kawamoto
-#
-#  This software is released under the MIT License.
-#
-#  http://opensource.org/licenses/mit-license.php
-from typing import cast
-
-from rich_click import Command
-
 from fusion_vision_mcp.cli import main
 
-command = cast(Command, main)
-command.main()
+if __name__ == "__main__":
+    main()

@@ -16,8 +16,8 @@ the released bundle leaves it out.
 
 | File | What it is for | Used by | Origin |
 | --- | --- | --- | --- |
-| `sample.jpg` | A 128x128 photo of a paper flower with no text. The general-purpose input, also used for the first check in the main README; `ocr` must return nothing for it | `test_images`, `test_ppocr_engine`, `test_routing`, `test_tool_errors`, `test_server` | [jkawamoto/mcp-florence2](https://github.com/jkawamoto/mcp-florence2) (MIT) |
-| `sample.pdf` | The same picture as a PDF; it must give the same results | `test_images`, `test_server` | jkawamoto/mcp-florence2 (MIT) |
+| `sample.jpg` | A 128x128 picture of a magnolia flower with no text. The general-purpose input, also used for the first check in the main README; `ocr` must return nothing for it. Resizing, re-saving or mirroring it can make `ocr` read the flower as a character | `test_images`, `test_ppocr_engine`, `test_routing`, `test_tool_errors`, `test_server` | AI-generated for this project with Google's Nano Banana 3, then mirrored, cropped and resized |
+| `sample.pdf` | The same picture as a PDF; it must give the same results | `test_images`, `test_server` | Made from `sample.jpg` |
 | `defect_test6.jpg` | Input for `query_image(structured_analysis=true)`. The test checks the shape of the report, not what it finds, so any similar picture would do | `test_server` | Added in this project; source not recorded |
 | `count_cluttered_target.png` | One yellow star among look-alike shapes. `count_objects` must answer 1 by default, and more than 1 at the old fixed threshold (0.15) with `adaptive_threshold=false`. A replacement must do both | `test_server` | Added in this project; source not recorded |
 

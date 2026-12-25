@@ -150,11 +150,10 @@ Ask your assistant, in its chat:
 them, which can take several minutes. Later calls take seconds. You should get back something like:
 
 ```text
-Image type: product packaging. A colorful paper flower with multiple layers of petals arranged in a circular
-pattern, featuring shades of pink, purple, blue, green, yellow, and orange.
+Image type: product packaging. A pink and white magnolia flower in full bloom against a blurred green background.
 ```
 
-That is a real output, and the `Image type` line is wrong (it is a photo of a paper flower), which is why that line
+That is a real output, and the `Image type` line is wrong (it is a picture of a flower), which is why that line
 is documented as a best guess. See [What to trust](#what-to-trust).
 
 Something not working? See [docs/troubleshooting.md](docs/troubleshooting.md).

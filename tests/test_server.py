@@ -1,16 +1,15 @@
 import json
 import os
-import socketserver
 import threading
 from collections.abc import AsyncGenerator, Generator
 from functools import partial
 from http import server
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import pytest
 from mcp import ClientSession, StdioServerParameters, stdio_client
-from mcp.types import TextContent
+from mcp.types import CallToolResult, TextContent
 from PIL import Image
 
 TEST_DIR = Path(__file__).resolve().parent
@@ -55,57 +54,83 @@ def anyio_backend() -> str:
 
 @pytest.fixture(scope="module")
 async def mcp_client_session() -> AsyncGenerator[ClientSession, None]:
-    async with stdio_client(SERVER_PARAMS) as streams, ClientSession(streams[0], streams[1]) as session:
+    async with stdio_client(SERVER_PARAMS) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         yield session
 
 
 @pytest.fixture(scope="module")
 def static_file_server() -> Generator[str, None, None]:
-    with socketserver.TCPServer(
-        ("", 0),
-        partial(server.SimpleHTTPRequestHandler, directory=os.path.dirname(__file__)),
-    ) as httpd:
-        port = httpd.server_address[1]
-        server_thread = threading.Thread(target=httpd.serve_forever)
-        server_thread.start()
+    port = 0
+    handler = partial(server.SimpleHTTPRequestHandler, directory=str(TEST_DIR))
+    httpd = server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://localhost:{port}"
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
 
-        try:
-            yield f"http://localhost:{port}"
-        finally:
-            httpd.shutdown()
-            httpd.server_close()
-            server_thread.join()
+
+async def _call_tool(
+    mcp_client_session: ClientSession,
+    tool: str,
+    arguments: dict[str, object] | None = None,
+) -> tuple[CallToolResult, str]:
+    result = await mcp_client_session.call_tool(tool, arguments=arguments or {})
+    text = "\n".join(cast(TextContent, content).text for content in result.content)
+    return result, text
+
+
+async def _call_tool_json(
+    mcp_client_session: ClientSession,
+    tool: str,
+    arguments: dict[str, object] | None = None,
+) -> tuple[CallToolResult, Any]:
+    result, text = await _call_tool(mcp_client_session, tool, arguments)
+    assert not result.is_error, text
+    return result, json.loads(text)
+
+
+async def _call_tool_json_list(
+    mcp_client_session: ClientSession,
+    tool: str,
+    arguments: dict[str, object] | None = None,
+) -> tuple[CallToolResult, list[Any]]:
+    result = await mcp_client_session.call_tool(tool, arguments=arguments or {})
+    assert not result.is_error, result.content
+    items = [json.loads(cast(TextContent, content).text) for content in result.content]
+    return result, items
 
 
 @pytest.mark.anyio
 async def test_list_tools(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.list_tools()
-    tools = {tool.name for tool in res.tools}
-
-    assert tools == {
+    result = await mcp_client_session.list_tools()
+    assert {tool.name for tool in result.tools} == {
+        "batch_analyze_images",
         "caption",
-        "ocr",
-        "detect_objects",
+        "classify_image",
         "count_objects",
         "dense_region_caption",
-        "query_image",
-        "classify_image",
-        "batch_analyze_images",
-        "process",
-        "spatial_relations",
-        "segment",
+        "detect_objects",
         "estimate_depth",
-        "score_aesthetics",
         "measure_framing",
+        "ocr",
+        "process",
+        "query_image",
+        "score_aesthetics",
+        "segment",
         "server_status",
+        "spatial_relations",
     }
 
 
 @pytest.mark.anyio
 async def test_server_status_reports_managed_memory(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool("server_status", arguments={})
-    status = json.loads(cast(TextContent, res.content[0]).text)
+    _, status = await _call_tool_json(mcp_client_session, "server_status", {})
 
     assert status["managed"] is True
     assert {"LFM2.5-VL ONNX", "SAM 3", "Florence-2"} <= {m["model"] for m in status["models"]}
@@ -113,23 +138,48 @@ async def test_server_status_reports_managed_memory(mcp_client_session: ClientSe
 
 
 @pytest.mark.anyio
-async def test_caption(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "caption",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
+@pytest.mark.parametrize(
+    ("tool", "source_kind", "filename", "extra_args", "expect_substring", "allow_empty_single"),
+    [
+        ("caption", "local", "sample.jpg", {}, None, False),
+        ("caption", "url", "layout_two_column.png", {}, None, False),
+        ("caption", "local", "sample.pdf", {}, None, False),
+        ("caption", "url", "sample.pdf", {}, None, False),
+        ("ocr", "local", "layout_two_column.png", {}, "Alice", False),
+        ("ocr", "url", "layout_two_column.png", {}, None, False),
+        ("ocr", "local", "sample.pdf", {}, None, True),
+        ("ocr", "url", "sample.pdf", {}, None, True),
+        ("process", "local", "sample.jpg", {"prompt": "<CAPTION>"}, None, False),
+        ("process", "url", "sample.jpg", {"prompt": "<CAPTION>"}, None, False),
+        ("process", "local", "sample.pdf", {"prompt": "<CAPTION>"}, None, False),
+        ("process", "url", "sample.pdf", {"prompt": "<CAPTION>"}, None, False),
+    ],
+)
+async def test_tool_input_sources(
+    mcp_client_session: ClientSession,
+    static_file_server: str,
+    tool: str,
+    source_kind: str,
+    filename: str,
+    extra_args: dict[str, object],
+    expect_substring: str | None,
+    allow_empty_single: bool,
+) -> None:
+    src = f"{static_file_server}/{filename}" if source_kind == "url" else str(TEST_DIR / filename)
+    result, text = await _call_tool(mcp_client_session, tool, {"src": src, **extra_args})
+    assert not result.is_error
+    if allow_empty_single:
+        assert len(result.content) == 1
+    else:
+        assert text
+    if expect_substring is not None:
+        assert expect_substring in text
 
 
 @pytest.mark.anyio
 async def test_caption_deep_uses_the_long_captioner(mcp_client_session: ClientSession) -> None:
-    default = await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH})
-    deep = await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "deep": True})
-    default_text = "\n".join(cast(TextContent, c).text for c in default.content)
-    deep_text = "\n".join(cast(TextContent, c).text for c in deep.content)
+    _, default_text = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH})
+    deep, deep_text = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH, "deep": True})
 
     assert not deep.is_error
     assert len(deep_text) > 0
@@ -139,49 +189,13 @@ async def test_caption_deep_uses_the_long_captioner(mcp_client_session: ClientSe
 
 
 @pytest.mark.anyio
-async def test_caption_url(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "caption",
-        arguments={"src": static_file_server + "/layout_two_column.png"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_caption_pdf(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "caption",
-        arguments={"src": SAMPLE_PDF_FILEPATH},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_caption_pdf_from_web(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "caption",
-        arguments={"src": static_file_server + "/sample.pdf"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
 async def test_caption_verify_text_returns_caption_and_text_regions(mcp_client_session: ClientSession) -> None:
     """`verify_text=true` returns the caption plus verbatim OCR spans to cross-check it."""
-    res = await mcp_client_session.call_tool(
+    res, pages = await _call_tool_json_list(
+        mcp_client_session,
         "caption",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "verify_text": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "verify_text": True},
     )
-    pages = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(pages) == 1
@@ -198,32 +212,16 @@ async def test_caption_verify_text_returns_caption_and_text_regions(mcp_client_s
 
 
 @pytest.mark.anyio
-async def test_ocr(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": LAYOUT_TWO_COLUMN_FILEPATH},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert not res.is_error
-    assert len(text) > 0
-    assert "Alice" in text
-
-
-@pytest.mark.anyio
 async def test_ocr_textless_image_returns_no_text(mcp_client_session: ClientSession) -> None:
     """An image with no text must come back empty rather than inventing something.
 
-    `sample.jpg` is a paper flower carrying no text at all. Florence-2's OCR head used
+    `sample.jpg` is a magnolia flower carrying no text at all. Florence-2's OCR head used
     to emit *something* here, which is why this assertion used to read `len(text) > 0`;
     EasyOCR correctly returns nothing. Asserting non-empty text on a text-free image is
     asserting a hallucination, so the expectation is inverted.
     """
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
-    )
-    text = "".join(cast(TextContent, c).text for c in res.content).strip()
+    res, raw_text = await _call_tool(mcp_client_session, "ocr", {"src": SAMPLE_IMAGE_FILEPATH})
+    text = raw_text.strip()
 
     assert not res.is_error
     assert text == ""
@@ -232,9 +230,8 @@ async def test_ocr_textless_image_returns_no_text(mcp_client_session: ClientSess
 @pytest.mark.anyio
 async def test_ocr_tables_returns_the_agreed_grid(mcp_client_session: ClientSession) -> None:
     """`ocr(tables=true)` on tables round 44's s12_grid_basic: both readers agree on 11 x 4, and cells read verbatim."""
-    res = await mcp_client_session.call_tool("ocr", arguments={"src": TABLE_RULED_GRID_FILEPATH, "tables": True})
+    res, page = await _call_tool_json(mcp_client_session, "ocr", {"src": TABLE_RULED_GRID_FILEPATH, "tables": True})
     assert not res.is_error
-    page = json.loads(cast(TextContent, res.content[0]).text)
     [table] = page["tables"]
     assert (table["rows"], table["cols"]) == (11, 4)
     assert table["cells"][0] == ["Category", "Planned", "Actual", "Variance"]
@@ -244,75 +241,35 @@ async def test_ocr_tables_returns_the_agreed_grid(mcp_client_session: ClientSess
 
 @pytest.mark.anyio
 async def test_ocr_tables_on_a_textless_photo_returns_none(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool("ocr", arguments={"src": SAMPLE_IMAGE_FILEPATH, "tables": True})
+    res, page = await _call_tool_json(mcp_client_session, "ocr", {"src": SAMPLE_IMAGE_FILEPATH, "tables": True})
     assert not res.is_error
-    page = json.loads(cast(TextContent, res.content[0]).text)
     assert page["tables"] == [] and page["text"] == ""
 
 
 @pytest.mark.anyio
 async def test_ocr_aggressive_tables_reads_the_grid_and_not_the_photo(mcp_client_session: ClientSession) -> None:
     """`ocr(tables="aggressive")`: Heron finds the grid and Table Transformer reads it 11 x 4; the flower has none."""
-    res = await mcp_client_session.call_tool(
-        "ocr", arguments={"src": TABLE_RULED_GRID_FILEPATH, "tables": "aggressive"}
+    res, page = await _call_tool_json(
+        mcp_client_session, "ocr", {"src": TABLE_RULED_GRID_FILEPATH, "tables": "aggressive"}
     )
     assert not res.is_error
-    page = json.loads(cast(TextContent, res.content[0]).text)
     [table] = page["tables"]
     assert (table["rows"], table["cols"]) == (11, 4)
     assert table["cells"][0] == ["Category", "Planned", "Actual", "Variance"]
     assert page["tables_note"].startswith("Aggressive mode")
-    res = await mcp_client_session.call_tool("ocr", arguments={"src": SAMPLE_IMAGE_FILEPATH, "tables": "aggressive"})
+    res, page = await _call_tool_json(mcp_client_session, "ocr", {"src": SAMPLE_IMAGE_FILEPATH, "tables": "aggressive"})
     assert not res.is_error
-    page = json.loads(cast(TextContent, res.content[0]).text)
     assert page["tables"] == [] and page["text"] == ""
-
-
-@pytest.mark.anyio
-async def test_ocr_url(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": static_file_server + "/layout_two_column.png"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_ocr_pdf(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": SAMPLE_PDF_FILEPATH},
-    )
-
-    # sample.pdf renders the same text-free image as sample.jpg, so this pins the PDF
-    # decode path (one page in, one result out) rather than the transcription itself.
-    assert not res.is_error
-    assert len(res.content) == 1
-
-
-@pytest.mark.anyio
-async def test_ocr_pdf_from_web(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": static_file_server + "/sample.pdf"},
-    )
-
-    # Same rationale as test_ocr_pdf: this covers fetch + decode, not transcription.
-    assert not res.is_error
-    assert len(res.content) == 1
 
 
 @pytest.mark.anyio
 async def test_ocr_with_regions_returns_text_and_boxes(mcp_client_session: ClientSession) -> None:
     """`detail=true` returns each text span alongside its page-coordinate box."""
-    res = await mcp_client_session.call_tool(
+    res, pages = await _call_tool_json_list(
+        mcp_client_session,
         "ocr",
-        arguments={"src": LAYOUT_TWO_COLUMN_FILEPATH, "detail": True},
+        {"src": LAYOUT_TWO_COLUMN_FILEPATH, "detail": True},
     )
-    pages = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(pages) == 1
@@ -335,11 +292,7 @@ async def test_ocr_with_regions_returns_text_and_boxes(mcp_client_session: Clien
 @pytest.mark.anyio
 async def test_ocr_with_regions_false_keeps_string_shape(mcp_client_session: ClientSession) -> None:
     """`detail=false` (default) keeps the original list[str] return shape."""
-    res = await mcp_client_session.call_tool(
-        "ocr",
-        arguments={"src": LAYOUT_TWO_COLUMN_FILEPATH},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
+    res, text = await _call_tool(mcp_client_session, "ocr", {"src": LAYOUT_TWO_COLUMN_FILEPATH})
 
     assert not res.is_error
     assert len(text) > 0
@@ -347,11 +300,11 @@ async def test_ocr_with_regions_false_keeps_string_shape(mcp_client_session: Cli
 
 @pytest.mark.anyio
 async def test_detect_objects(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, regions = await _call_tool_json(
+        mcp_client_session,
         "detect_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "person"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "person"},
     )
-    regions = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "bboxes" in regions
@@ -361,11 +314,11 @@ async def test_detect_objects(mcp_client_session: ClientSession) -> None:
 @pytest.mark.anyio
 async def test_detect_objects_returns_center_points_alongside_boxes(mcp_client_session: ClientSession) -> None:
     """Center points used to be their own tool; they now ride along with the boxes."""
-    res = await mcp_client_session.call_tool(
+    res, regions = await _call_tool_json(
+        mcp_client_session,
         "detect_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "person"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "person"},
     )
-    regions = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "points" in regions
@@ -383,11 +336,11 @@ async def test_detect_objects_generic_noun_on_blank_canvas_finds_nothing(mcp_cli
     near-full-frame box rather than nothing. Only the exact generic vocabulary
     (query_policy.is_generic_query) triggers the guard -- see the specific-noun test below
     for confirmation that this doesn't over-apply."""
-    res = await mcp_client_session.call_tool(
+    res, regions = await _call_tool_json(
+        mcp_client_session,
         "detect_objects",
-        arguments={"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "object"},
+        {"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "object"},
     )
-    regions = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert regions["bboxes"] == []
@@ -399,11 +352,11 @@ async def test_detect_objects_specific_noun_on_blank_canvas_is_unfiltered(
 ) -> None:
     """The generic-query guard must not suppress a specific noun's result, even a
     wrong/spurious one on a blank canvas -- only the exact vague vocabulary is filtered."""
-    res = await mcp_client_session.call_tool(
+    res, regions = await _call_tool_json(
+        mcp_client_session,
         "detect_objects",
-        arguments={"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "the small object on the left"},
+        {"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "the small object on the left"},
     )
-    regions = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "bboxes" in regions
@@ -411,11 +364,11 @@ async def test_detect_objects_specific_noun_on_blank_canvas_is_unfiltered(
 
 @pytest.mark.anyio
 async def test_count_objects(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert isinstance(counted["count"], int)
@@ -444,15 +397,15 @@ async def test_count_objects_adaptive_threshold_suppresses_distractors(mcp_clien
     sprint -- nothing in the shipped test suite exercised adaptive thresholding end to
     end, despite it now being the tool's default.
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": COUNT_CLUTTERED_TARGET_FILEPATH,
             "object_name": "yellow star",
             "verify_silhouette": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["count"] == 1
@@ -465,9 +418,10 @@ async def test_count_objects_adaptive_threshold_false_preserves_old_behaviour(
     """`adaptive_threshold=false` must reproduce the pre-Sprint-3 fixed-threshold count
     on the exact same fixture the adaptive case above fixes -- the escape hatch has to
     actually work, not just exist."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": COUNT_CLUTTERED_TARGET_FILEPATH,
             "object_name": "yellow star",
             "verify_silhouette": False,
@@ -477,7 +431,6 @@ async def test_count_objects_adaptive_threshold_false_preserves_old_behaviour(
             "threshold": 0.15,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["count"] > 1
@@ -490,11 +443,11 @@ async def test_count_objects_returns_pixel_space_boxes(mcp_client_session: Clien
     with Image.open(SAMPLE_IMAGE_FILEPATH) as img:
         width, height = img.size
 
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     # A box still in normalized space would sit inside 0-1 and fail this on any real image.
@@ -509,11 +462,11 @@ async def test_count_objects_returns_pixel_space_boxes(mcp_client_session: Clien
 @pytest.mark.anyio
 async def test_count_objects_adds_a_silhouette_when_it_finds_only_one(mcp_client_session: ClientSession) -> None:
     """A lone detection is the collapse case, so it gets a geometric second opinion."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     if counted["count"] == 1:
@@ -527,11 +480,11 @@ async def test_count_objects_adds_a_silhouette_when_it_finds_only_one(mcp_client
 
 @pytest.mark.anyio
 async def test_count_objects_can_skip_the_silhouette_check(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "verify_silhouette": False},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "verify_silhouette": False},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "silhouette" not in counted
@@ -540,11 +493,11 @@ async def test_count_objects_can_skip_the_silhouette_check(mcp_client_session: C
 @pytest.mark.anyio
 async def test_count_objects_consensus_is_opt_in(mcp_client_session: ClientSession) -> None:
     """`consensus=true` adds the dense-region label tally beside the count."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "consensus": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "consensus": True},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["consensus"]["detector_count"] == counted["count"]
@@ -555,11 +508,11 @@ async def test_count_objects_consensus_is_opt_in(mcp_client_session: ClientSessi
 @pytest.mark.anyio
 async def test_count_objects_can_skip_consensus(mcp_client_session: ClientSession) -> None:
     """The default (`consensus=false`) omits the dense-region tally."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "verify_silhouette": False},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "verify_silhouette": False},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "consensus" not in counted
@@ -576,11 +529,11 @@ async def test_count_objects_generic_noun_on_blank_canvas_finds_nothing(mcp_clie
     on this fixture returns one box spanning nearly the whole frame (score 0.46),
     which would otherwise be counted as a real instance instead of nothing found.
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "object", "verify_silhouette": False},
+        {"src": DETECT_BLANK_CANVAS_FILEPATH, "object_name": "object", "verify_silhouette": False},
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["bboxes"] == []
@@ -593,15 +546,15 @@ async def test_count_objects_specific_noun_on_blank_canvas_is_unfiltered(
 ) -> None:
     """The guard must not over-apply here either -- only the exact generic vocabulary
     is filtered, mirroring detect_objects's own specific-noun regression test."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": DETECT_BLANK_CANVAS_FILEPATH,
             "object_name": "the small object on the left",
             "verify_silhouette": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "bboxes" in counted
@@ -610,11 +563,11 @@ async def test_count_objects_specific_noun_on_blank_canvas_is_unfiltered(
 
 @pytest.mark.anyio
 async def test_batch_analyze_images_requires_object_name_for_count(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "batch_analyze_images",
-        arguments={"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "count"},
+        {"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "count"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert not results[0]["success"]
@@ -623,11 +576,11 @@ async def test_batch_analyze_images_requires_object_name_for_count(mcp_client_se
 
 @pytest.mark.anyio
 async def test_dense_region_caption(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, regions = await _call_tool_json(
+        mcp_client_session,
         "dense_region_caption",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH},
     )
-    regions = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "bboxes" in regions
@@ -637,21 +590,22 @@ async def test_dense_region_caption(mcp_client_session: ClientSession) -> None:
 @pytest.mark.anyio
 async def test_batch_analyze_images_rejects_unknown_operation(mcp_client_session: ClientSession) -> None:
     """`operation` is an enum in the schema, so a bad one fails the call and names the valid ones."""
-    res = await mcp_client_session.call_tool(
+    res, text = await _call_tool(
+        mcp_client_session,
         "batch_analyze_images",
-        arguments={"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "translate"},
+        {"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "translate"},
     )
     assert res.is_error
-    assert "dense_caption" in cast(TextContent, res.content[0]).text
+    assert "dense_caption" in text
 
 
 @pytest.mark.anyio
 async def test_batch_analyze_images_requires_object_name_for_detect(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "batch_analyze_images",
-        arguments={"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "detect"},
+        {"srcs": [SAMPLE_IMAGE_FILEPATH], "operation": "detect"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert not results[0]["success"]
@@ -660,11 +614,11 @@ async def test_batch_analyze_images_requires_object_name_for_detect(mcp_client_s
 
 @pytest.mark.anyio
 async def test_batch_analyze_images(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "batch_analyze_images",
-        arguments={"srcs": [SAMPLE_IMAGE_FILEPATH, SAMPLE_IMAGE_FILEPATH], "operation": "ocr"},
+        {"srcs": [SAMPLE_IMAGE_FILEPATH, SAMPLE_IMAGE_FILEPATH], "operation": "ocr"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 2
@@ -674,11 +628,11 @@ async def test_batch_analyze_images(mcp_client_session: ClientSession) -> None:
 @pytest.mark.anyio
 async def test_batch_analyze_images_reports_failures_per_image(mcp_client_session: ClientSession) -> None:
     missing = str(TEST_DIR / "does-not-exist.jpg")
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "batch_analyze_images",
-        arguments={"srcs": [SAMPLE_IMAGE_FILEPATH, missing], "operation": "ocr"},
+        {"srcs": [SAMPLE_IMAGE_FILEPATH, missing], "operation": "ocr"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     # A bad image must not abort the batch: the good one still reports a result.
     assert not res.is_error
@@ -688,78 +642,29 @@ async def test_batch_analyze_images_reports_failures_per_image(mcp_client_sessio
 
 
 @pytest.mark.anyio
-async def test_process(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "process",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "prompt": "<CAPTION>"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_process_url(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "process",
-        arguments={"src": static_file_server + "/sample.jpg", "prompt": "<CAPTION>"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_process_pdf(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "process",
-        arguments={"src": SAMPLE_PDF_FILEPATH, "prompt": "<CAPTION>"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
-async def test_process_pdf_from_web(mcp_client_session: ClientSession, static_file_server: str) -> None:
-    res = await mcp_client_session.call_tool(
-        "process",
-        arguments={"src": static_file_server + "/sample.pdf", "prompt": "<CAPTION>"},
-    )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
-
-    assert len(text) > 0
-    assert not res.is_error
-
-
-@pytest.mark.anyio
 @pytest.mark.parametrize("prompt", ["<OD>", "<REGION_PROPOSAL>", "<OCR_WITH_REGION>"])
 async def test_process_handles_structured_task_tokens(mcp_client_session: ClientSession, prompt: str) -> None:
     """These three are the exact examples process's own docstring names as valid uses, but a
     structured task token decodes to a dict rather than a string, and calling `.strip()` on
     that crashed here until `Florence2.generate` learned to JSON-encode a non-string result.
     """
-    res = await mcp_client_session.call_tool(
+    res, parsed = await _call_tool_json(
+        mcp_client_session,
         "process",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "prompt": prompt},
+        {"src": SAMPLE_IMAGE_FILEPATH, "prompt": prompt},
     )
-    text = "\n".join(cast(TextContent, c).text for c in res.content)
 
     assert not res.is_error
-    parsed = json.loads(text)
     assert isinstance(parsed, dict)
 
 
 @pytest.mark.anyio
 async def test_score_aesthetics(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -769,36 +674,38 @@ async def test_score_aesthetics(mcp_client_session: ClientSession) -> None:
 
 @pytest.mark.anyio
 async def test_classify_image(mcp_client_session: ClientSession) -> None:
-    """`tests/sample.jpg` is a paper flower: CLIP must pick it over unrelated labels, probabilities summing to 1."""
-    res = await mcp_client_session.call_tool(
+    """`tests/sample.jpg` is a flower: CLIP must pick it over unrelated labels, probabilities summing to 1."""
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "classify_image",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "labels": ["paper flower", "car", "dog", " car ", "city skyline"]},
+        {"src": SAMPLE_IMAGE_FILEPATH, "labels": ["flower", "car", "dog", " car ", "city skyline"]},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
-    assert results[0]["label"] == "paper flower"
-    assert results[0]["ranking"][0]["label"] == "paper flower"
+    assert results[0]["label"] == "flower"
+    assert results[0]["ranking"][0]["label"] == "flower"
     assert len(results[0]["ranking"]) == 4  # " car " is a duplicate of "car"
     assert abs(sum(r["probability"] for r in results[0]["ranking"]) - 1) < 1e-3
 
 
 @pytest.mark.anyio
 async def test_classify_image_needs_two_labels(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
-        "classify_image", arguments={"src": SAMPLE_IMAGE_FILEPATH, "labels": ["flower", "  "]}
+    res, _ = await _call_tool(
+        mcp_client_session,
+        "classify_image",
+        {"src": SAMPLE_IMAGE_FILEPATH, "labels": ["flower", "  "]},
     )
     assert res.is_error
 
 
 @pytest.mark.anyio
 async def test_score_aesthetics_pdf(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_PDF_FILEPATH},
+        {"src": SAMPLE_PDF_FILEPATH},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) >= 1
@@ -808,11 +715,11 @@ async def test_score_aesthetics_pdf(mcp_client_session: ClientSession) -> None:
 @pytest.mark.anyio
 async def test_score_aesthetics_with_style_context(mcp_client_session: ClientSession) -> None:
     """`style_context=true` adds the image's medium (from CLIP zero-shot) to the score."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "style_context": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "style_context": True},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -824,11 +731,11 @@ async def test_score_aesthetics_with_style_context(mcp_client_session: ClientSes
 @pytest.mark.anyio
 async def test_score_aesthetics_style_context_false_omits_style(mcp_client_session: ClientSession) -> None:
     """`style_context=false` (default) keeps the original {score, rating} shape."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert "style" not in results[0]
@@ -837,11 +744,11 @@ async def test_score_aesthetics_style_context_false_omits_style(mcp_client_sessi
 @pytest.mark.anyio
 async def test_score_aesthetics_enrichment(mcp_client_session: ClientSession) -> None:
     """Sprint 13: ensures photographic_aesthetic_applicable is returned with style_context."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "style_context": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "style_context": True},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert "score" in results[0]
@@ -857,11 +764,11 @@ async def test_query_image_check_consistency_returns_agreement_fields(
     mcp_client_session: ClientSession,
 ) -> None:
     """`check_consistency=true` returns answer/control/consistent/confidence per image."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "query_image",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": "What is in this image?", "check_consistency": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "question": "What is in this image?", "check_consistency": True},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -875,11 +782,11 @@ async def test_query_image_default_returns_answer_and_reliability(
     mcp_client_session: ClientSession,
 ) -> None:
     """Without `check_consistency` each image still gets a dict: the answer plus `kind` and `kind_reliability`."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "query_image",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": "What colour is the flower?"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "question": "What colour is the flower?"},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -903,17 +810,15 @@ async def test_measure_framing_says_which_pdf_page_it_assessed(
 ) -> None:
     """On a PDF of more than one page `measure_framing` names the page it assessed; a single image gets no such key."""
     pdf = _two_page_pdf(tmp_path)
-    res = await mcp_client_session.call_tool(
-        "measure_framing", arguments={"src": pdf, "target_subject": "flower", "pages": [2]}
+    res, r = await _call_tool_json(
+        mcp_client_session, "measure_framing", {"src": pdf, "target_subject": "flower", "pages": [2]}
     )
     assert not res.is_error
-    r = json.loads(cast(TextContent, res.content[0]).text)
     assert (r["assessed_page"], r["assessed_page_count"]) == (2, 2)
 
-    res = await mcp_client_session.call_tool(
-        "measure_framing", arguments={"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "flower"}
+    _, r = await _call_tool_json(
+        mcp_client_session, "measure_framing", {"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "flower"}
     )
-    r = json.loads(cast(TextContent, res.content[0]).text)
     assert "assessed_page" not in r
 
 
@@ -921,11 +826,10 @@ async def test_measure_framing_says_which_pdf_page_it_assessed(
 async def test_score_aesthetics_names_the_reference_page(mcp_client_session: ClientSession, tmp_path: Path) -> None:
     """`compare_with` uses the reference's first page; with a multi-page reference each entry says so."""
     pdf = _two_page_pdf(tmp_path)
-    res = await mcp_client_session.call_tool(
-        "score_aesthetics", arguments={"src": SAMPLE_IMAGE_FILEPATH, "compare_with": pdf}
+    res, entries = await _call_tool_json_list(
+        mcp_client_session, "score_aesthetics", {"src": SAMPLE_IMAGE_FILEPATH, "compare_with": pdf}
     )
     assert not res.is_error
-    entries = [json.loads(cast(TextContent, c).text) for c in res.content]
     assert [(e["reference_page"], e["reference_page_count"]) for e in entries] == [(1, 2)]
 
 
@@ -936,19 +840,19 @@ async def test_query_image_include_context_reports_the_ocr_route(
     """`include_context=true` on a text question over a text-free image reports the OCR route with no quoted text,
     and the default response carries no `context_used` (Output_And_Ingestion_Plan step 2)."""
     question = "What does the sign say?"
-    res = await mcp_client_session.call_tool(
-        "query_image", arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": question, "include_context": True}
+    res, (r,) = await _call_tool_json_list(
+        mcp_client_session,
+        "query_image",
+        {"src": SAMPLE_IMAGE_FILEPATH, "question": question, "include_context": True},
     )
-    (r,) = [json.loads(cast(TextContent, c).text) for c in res.content]
     assert not res.is_error
     assert r["context_used"]["route"] == "ocr_text"
     assert r["context_used"]["ocr"] == {"text": "", "words": 0, "excerpted": False}
     assert r["context_used"]["model"] == "LFM2.5-VL-3B"
 
-    res = await mcp_client_session.call_tool(
-        "query_image", arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": question}
+    _, (plain,) = await _call_tool_json_list(
+        mcp_client_session, "query_image", {"src": SAMPLE_IMAGE_FILEPATH, "question": question}
     )
-    (plain,) = [json.loads(cast(TextContent, c).text) for c in res.content]
     assert "context_used" not in plain
     assert {k: v for k, v in r.items() if k != "context_used"} == plain
 
@@ -958,15 +862,15 @@ async def test_query_image_verify_presence_checks_a_yes(
     mcp_client_session: ClientSession,
 ) -> None:
     """`verify_presence=true` on an "Is there X?" question the model answers yes adds `presence` from the real checks."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "query_image",
-        arguments={
+        {
             "src": SAMPLE_IMAGE_FILEPATH,
             "question": "Is there a flower in this image?",
             "verify_presence": True,
         },
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     r = results[0]
@@ -988,11 +892,12 @@ async def test_query_image_text_question_on_textless_image_says_none(
     This is the false-premise case LFM won the round 23 gate on (65.7% vs Moondream2's 13.3%): the question names
     text, so `ocr`'s (empty) reading of the text-free `sample.jpg` goes in front of it.
     """
-    res = await mcp_client_session.call_tool(
+    res, raw_text = await _call_tool(
+        mcp_client_session,
         "query_image",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "question": "What text is written on the vase?"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "question": "What text is written on the vase?"},
     )
-    text = "\n".join(cast(TextContent, c).text for c in res.content).lower()
+    text = raw_text.lower()
 
     assert not res.is_error
     assert "no text" in text or "none" in text
@@ -1003,11 +908,11 @@ async def test_query_image_structured_analysis_returns_anomalies(
     mcp_client_session: ClientSession,
 ) -> None:
     """`structured_analysis=true` returns structured observation/anomaly payloads per image."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "query_image",
-        arguments={"src": DEFECT_TEST6_FILEPATH, "question": "What is in this image?", "structured_analysis": True},
+        {"src": DEFECT_TEST6_FILEPATH, "question": "What is in this image?", "structured_analysis": True},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -1025,11 +930,11 @@ async def test_query_image_structured_analysis_returns_anomalies(
 
 @pytest.mark.anyio
 async def test_measure_framing(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, result = await _call_tool_json(
+        mcp_client_session,
         "measure_framing",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "person", "check_background": True},
+        {"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "person", "check_background": True},
     )
-    result = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "aesthetics" in result
@@ -1041,11 +946,11 @@ async def test_measure_framing(mcp_client_session: ClientSession) -> None:
 
 @pytest.mark.anyio
 async def test_measure_framing_omits_background_by_default(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, result = await _call_tool_json(
+        mcp_client_session,
         "measure_framing",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "person"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "target_subject": "person"},
     )
-    result = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "background" not in result
@@ -1054,11 +959,11 @@ async def test_measure_framing_omits_background_by_default(mcp_client_session: C
 
 @pytest.mark.anyio
 async def test_measure_framing_auto_detects_subject(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, result = await _call_tool_json(
+        mcp_client_session,
         "measure_framing",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH},
     )
-    result = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "aesthetics" in result
@@ -1077,11 +982,11 @@ async def test_measure_framing_reports_note_when_subject_not_found(
     blank_filepath = tmp_path / "blank.jpg"
     Image.new("RGB", (64, 64), color=(128, 128, 128)).save(blank_filepath)
 
-    res = await mcp_client_session.call_tool(
+    res, result = await _call_tool_json(
+        mcp_client_session,
         "measure_framing",
-        arguments={"src": str(blank_filepath)},
+        {"src": str(blank_filepath)},
     )
-    result = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "note" in result
@@ -1097,14 +1002,14 @@ async def test_spatial_relations_discriminates_same_shaped_objects_by_color(
     object to itself. Taking the single best-scoring match per name fixed it -- this
     pins the three distinct locations and the geometrically correct relations between them.
     """
-    res = await mcp_client_session.call_tool(
+    res, data = await _call_tool_json(
+        mcp_client_session,
         "spatial_relations",
-        arguments={
+        {
             "src": SPATIAL_TOUCH_SEPARATE_FILEPATH,
             "objects": ["red circle", "blue circle", "green circle"],
         },
     )
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert len(data["objects"]) == 3
@@ -1128,11 +1033,11 @@ async def test_spatial_relations_discriminates_same_shaped_objects_by_color(
 
 @pytest.mark.anyio
 async def test_spatial_relations_measures_containment(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, data = await _call_tool_json(
+        mcp_client_session,
         "spatial_relations",
-        arguments={"src": SPATIAL_CONTAINMENT_FILEPATH, "objects": ["yellow circle", "purple circle"]},
+        {"src": SPATIAL_CONTAINMENT_FILEPATH, "objects": ["yellow circle", "purple circle"]},
     )
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert len(data["objects"]) == 2
@@ -1145,18 +1050,21 @@ async def test_spatial_relations_measures_containment(mcp_client_session: Client
 async def test_spatial_relations_takes_caller_boxes(mcp_client_session: ClientSession) -> None:
     """`boxes` over the wire, a null entry included: the boxed name is measured where the caller said."""
     src = str(Path(__file__).parent / "spatial_containment.png")
-    res = await mcp_client_session.call_tool(
-        "spatial_relations", {"src": src, "objects": ["first thing", "second thing"], "boxes": [[2, 2, 40, 40], None]}
+    res, data = await _call_tool_json(
+        mcp_client_session,
+        "spatial_relations",
+        {"src": src, "objects": ["first thing", "second thing"], "boxes": [[2, 2, 40, 40], None]},
     )
     assert not res.is_error, res.content
-    data = json.loads(res.content[0].text)  # type: ignore[union-attr]
     boxed = data["objects"][0]
     assert boxed["id"] == "first thing#0" and boxed["box"] == [2, 2, 40, 40]
     assert boxed["box_source"] == "caller" and boxed["score"] is None
     assert all("box_source" not in o for o in data["objects"][1:])
 
-    bad = await mcp_client_session.call_tool(
-        "spatial_relations", {"src": src, "objects": ["a", "b"], "boxes": [[2, 2, 40, 40]]}
+    bad, _ = await _call_tool(
+        mcp_client_session,
+        "spatial_relations",
+        {"src": src, "objects": ["a", "b"], "boxes": [[2, 2, 40, 40]]},
     )
     assert bad.is_error
 
@@ -1167,11 +1075,11 @@ async def test_spatial_relations_masks_are_the_measured_masks(mcp_client_session
     outer's, as the measurement says."""
     from fusion_vision_mcp.masks import rle_decode
 
-    res = await mcp_client_session.call_tool(
+    res, data = await _call_tool_json(
+        mcp_client_session,
         "spatial_relations",
-        arguments={"src": SPATIAL_CONTAINMENT_FILEPATH, "objects": ["yellow circle", "purple circle"], "masks": True},
+        {"src": SPATIAL_CONTAINMENT_FILEPATH, "objects": ["yellow circle", "purple circle"], "masks": True},
     )
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error and data["mask_format"] == "coco_rle"
     a, b = (rle_decode(o["mask"]) for o in data["objects"])
@@ -1186,11 +1094,9 @@ async def test_detect_objects_masks_follow_the_boxes(mcp_client_session: ClientS
     """Track N 1a: a SAM2 mask per box, index-aligned, each mostly inside its box; boxes unchanged."""
     from fusion_vision_mcp.masks import rle_decode
 
-    args = {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "flower"}
-    plain = await mcp_client_session.call_tool("detect_objects", arguments=args)
-    res = await mcp_client_session.call_tool("detect_objects", arguments={**args, "masks": True})
-    base = json.loads("\n".join(cast(TextContent, c).text for c in plain.content))
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+    args: dict[str, object] = {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "flower"}
+    _, base = await _call_tool_json(mcp_client_session, "detect_objects", args)
+    res, data = await _call_tool_json(mcp_client_session, "detect_objects", {**args, "masks": True})
 
     # SAM 3 is gated on Hugging Face: without a login (as in CI) detect_objects falls back to Grounding DINO,
     # and masks are returned on its boxes too. What is under test is the masks, so either photo detector will do.
@@ -1209,9 +1115,12 @@ async def test_estimate_depth_returns_ranks_and_a_map(mcp_client_session: Client
     """Track N item 4: DPT-Hybrid's relative depth, a rank per point and a greyscale map on disk."""
     from PIL import Image as PILImage
 
-    args = {"src": SAMPLE_IMAGE_FILEPATH, "points": [[64, 64], [2, 2]], "boxes": [[40, 40, 88, 88]]}
-    res = await mcp_client_session.call_tool("estimate_depth", arguments=args)
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+    args: dict[str, object] = {
+        "src": SAMPLE_IMAGE_FILEPATH,
+        "points": [[64, 64], [2, 2]],
+        "boxes": [[40, 40, 88, 88]],
+    }
+    res, data = await _call_tool_json(mcp_client_session, "estimate_depth", args)
 
     assert not res.is_error and sorted(p["rank"] for p in data["points"]) == [1, 2]
     assert all(0 <= p["closeness"] <= 1 for p in data["points"]) and data["boxes"][0]["rank"] == 1
@@ -1224,13 +1133,12 @@ async def test_segment_box_outlines_the_flower(mcp_client_session: ClientSession
     """Track N 1b: `segment` with a box and no name returns one SAM2 mask inside that box; one click is refused."""
     from fusion_vision_mcp.masks import rle_decode
 
-    box = [20, 20, 108, 108]
-    res = await mcp_client_session.call_tool("segment", arguments={"src": SAMPLE_IMAGE_FILEPATH, "box": box})
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+    box = [5, 13, 123, 115]
+    res, data = await _call_tool_json(mcp_client_session, "segment", {"src": SAMPLE_IMAGE_FILEPATH, "box": box})
     assert not res.is_error and data["prompt"] == "box" and 0 < data["predicted_iou"] <= 1
     m = rle_decode(data["mask"])
-    assert m.sum() > 0 and m[:, :18].sum() == 0 and m[:18].sum() == 0
-    one = await mcp_client_session.call_tool("segment", arguments={"src": SAMPLE_IMAGE_FILEPATH, "points": [[64, 64]]})
+    assert m.sum() > 0 and m[:, :3].sum() == 0 and m[:11].sum() == 0
+    one, _ = await _call_tool(mcp_client_session, "segment", {"src": SAMPLE_IMAGE_FILEPATH, "points": [[64, 64]]})
     assert one.is_error
 
 
@@ -1240,9 +1148,13 @@ async def test_detect_objects_cutout_is_a_vitmatte_png(mcp_client_session: Clien
     import numpy as np
     from PIL import Image as PILImage
 
-    args = {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "flower", "max_boxes": 1, "cutouts": True}
-    res = await mcp_client_session.call_tool("detect_objects", arguments=args)
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
+    args: dict[str, object] = {
+        "src": SAMPLE_IMAGE_FILEPATH,
+        "object_name": "flower",
+        "max_boxes": 1,
+        "cutouts": True,
+    }
+    res, data = await _call_tool_json(mcp_client_session, "detect_objects", args)
 
     assert not res.is_error and data["cutout_format"] == "png_rgba" and len(data["cutouts"]) == 1
     [cut] = data["cutouts"]
@@ -1264,11 +1176,11 @@ async def test_spatial_relations_generic_noun_on_blank_canvas_finds_nothing(
     on this fixture would come back as a "located" near-full-frame box (score 0.46)
     and be reported as though it were the best-scoring match for that name.
     """
-    res = await mcp_client_session.call_tool(
+    res, data = await _call_tool_json(
+        mcp_client_session,
         "spatial_relations",
-        arguments={"src": DETECT_BLANK_CANVAS_FILEPATH, "objects": ["object"]},
+        {"src": DETECT_BLANK_CANVAS_FILEPATH, "objects": ["object"]},
     )
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert data["objects"] == []
@@ -1289,11 +1201,11 @@ async def test_caption_verify_text_returns_corrections_and_corrected_caption(
     mcp_client_session: ClientSession,
 ) -> None:
     """`verify_text=true` now also returns `corrections` and `caption_corrected`."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "caption",
-        arguments={"src": BANNER_IMAGE_FILEPATH, "verify_text": True},
+        {"src": BANNER_IMAGE_FILEPATH, "verify_text": True},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -1320,10 +1232,9 @@ async def test_caption_verify_text_returns_corrections_and_corrected_caption(
 @pytest.mark.anyio
 async def test_caption_verify_objects_returns_checked_objects(mcp_client_session: ClientSession) -> None:
     """`verify_objects=true` returns the unchanged caption plus the SAM 3 split of the COCO objects it names."""
-    res = await mcp_client_session.call_tool(
-        "caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "verify_objects": True}
+    res, pages = await _call_tool_json_list(
+        mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH, "verify_objects": True}
     )
-    pages = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(pages) == 1
@@ -1337,8 +1248,7 @@ async def test_caption_verify_objects_returns_checked_objects(mcp_client_session
 @pytest.mark.anyio
 async def test_caption_reads_text_by_default(mcp_client_session: ClientSession) -> None:
     """The caption ends with the `ocr` engine's verbatim text, which reads the banner exactly."""
-    res = await mcp_client_session.call_tool("caption", arguments={"src": BANNER_IMAGE_FILEPATH})
-    caption = cast(TextContent, res.content[0]).text
+    res, caption = await _call_tool(mcp_client_session, "caption", {"src": BANNER_IMAGE_FILEPATH})
 
     assert not res.is_error
     assert 'Visible text: "' in caption
@@ -1348,11 +1258,11 @@ async def test_caption_reads_text_by_default(mcp_client_session: ClientSession) 
 @pytest.mark.anyio
 async def test_caption_text_free_image_gets_no_text_line(mcp_client_session: ClientSession) -> None:
     """Negative control: a photo with no text keeps the bare caption, with or without `read_text`."""
-    default = await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH})
-    bare = await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "read_text": False})
+    _, default_text = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH})
+    _, bare_text = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH, "read_text": False})
 
-    assert "Visible text" not in cast(TextContent, default.content[0]).text
-    assert cast(TextContent, default.content[0]).text == cast(TextContent, bare.content[0]).text
+    assert "Visible text" not in default_text
+    assert default_text == bare_text
 
 
 @pytest.mark.anyio
@@ -1361,22 +1271,9 @@ async def test_caption_starts_with_an_image_type_by_default_and_on_deep(mcp_clie
     (Wave 1 CAP-4, 2026-12-04) with the same pick; `image_type=false` does not, and the rest is the same."""
     from fusion_vision_mcp.constants import CAPTION_IMAGE_TYPES
 
-    typed = cast(
-        TextContent,
-        (await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH})).content[0],
-    ).text
-    plain = cast(
-        TextContent,
-        (
-            await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "image_type": False})
-        ).content[0],
-    ).text
-    deep = cast(
-        TextContent,
-        (await mcp_client_session.call_tool("caption", arguments={"src": SAMPLE_IMAGE_FILEPATH, "deep": True})).content[
-            0
-        ],
-    ).text
+    _, typed = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH})
+    _, plain = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH, "image_type": False})
+    _, deep = await _call_tool(mcp_client_session, "caption", {"src": SAMPLE_IMAGE_FILEPATH, "deep": True})
 
     head, rest = typed.split(". ", 1)
     assert head.removeprefix("Image type: ") in CAPTION_IMAGE_TYPES
@@ -1387,10 +1284,10 @@ async def test_caption_starts_with_an_image_type_by_default_and_on_deep(mcp_clie
 
 @pytest.mark.anyio
 async def test_caption_read_text_false_returns_bare_caption(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool("caption", arguments={"src": BANNER_IMAGE_FILEPATH, "read_text": False})
+    res, caption = await _call_tool(mcp_client_session, "caption", {"src": BANNER_IMAGE_FILEPATH, "read_text": False})
 
     assert not res.is_error
-    assert "Visible text" not in cast(TextContent, res.content[0]).text
+    assert "Visible text" not in caption
 
 
 @pytest.mark.anyio
@@ -1399,11 +1296,11 @@ async def test_count_objects_reports_the_outline_without_a_verdict(mcp_client_se
 
     `lfm_check=false` keeps this on the detector's collapsed count: with the LFM steps on, LFM3's boxes re-make the
     count (see `test_count_objects_lfm3_counts_the_sample_flowers_petals`)."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "lfm_check": False},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal", "lfm_check": False},
     )
-    counted = json.loads(cast(TextContent, res.content[0]).text)
 
     assert not res.is_error
     assert counted["count"] == 1
@@ -1419,11 +1316,11 @@ async def test_count_objects_lfm3_counts_the_sample_flowers_petals(mcp_client_se
     On onnxruntime 1.32 (2026-12-21, the user's decision) LFM3 boxes the petals and the reply parses, so C1 counts
     them and the crop check, which only checks counts of 1 or 2, does not run: the petal is kept, which that pin called
     a fix. The exact number is not pinned (14 on 1.32); a return to a single box or to 0 is what this guards against."""
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
+        {"src": SAMPLE_IMAGE_FILEPATH, "object_name": "petal"},
     )
-    counted = json.loads(cast(TextContent, res.content[0]).text)
 
     assert not res.is_error
     assert counted["count_basis"] == "lfm3_boxes" and counted["count"] >= 2
@@ -1435,11 +1332,11 @@ async def test_score_aesthetics_compare_with_returns_relative_shape(
     mcp_client_session: ClientSession,
 ) -> None:
     """compare_with scores both and reports delta + preferred (identical image -> tie)."""
-    res = await mcp_client_session.call_tool(
+    res, results = await _call_tool_json_list(
+        mcp_client_session,
         "score_aesthetics",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "compare_with": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH, "compare_with": SAMPLE_IMAGE_FILEPATH},
     )
-    results = [json.loads(cast(TextContent, c).text) for c in res.content]
 
     assert not res.is_error
     assert len(results) == 1
@@ -1457,11 +1354,11 @@ async def test_measure_framing_compare_with_returns_both(
     mcp_client_session: ClientSession,
 ) -> None:
     """measure_framing compare_with critiques both and reports delta + preferred."""
-    res = await mcp_client_session.call_tool(
+    res, data = await _call_tool_json(
+        mcp_client_session,
         "measure_framing",
-        arguments={"src": SAMPLE_IMAGE_FILEPATH, "compare_with": SAMPLE_IMAGE_FILEPATH},
+        {"src": SAMPLE_IMAGE_FILEPATH, "compare_with": SAMPLE_IMAGE_FILEPATH},
     )
-    data = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert set(data.keys()) >= {"image", "reference", "delta", "preferred"}
@@ -1600,16 +1497,16 @@ async def test_count_objects_auto_routes_clipart_scene_trees(mcp_client_session:
     `verify_silhouette=False` and `consensus=False` are set to avoid loading SAM2 and to
     keep the result focused on the routing decision under test.
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": CLIPART_SCENE_FILEPATH,
             "object_name": "tree",
             "verify_silhouette": False,
             "consensus": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     # Florence-2 must count the 2 trees correctly
@@ -1625,16 +1522,16 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
     The fixture has 3 houses drawn as flat-color rectangles + triangle roofs.  Same routing
     expectation as the tree test above: automatic Florence-2, count == 3.
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": CLIPART_SCENE_FILEPATH,
             "object_name": "house",
             "verify_silhouette": False,
             "consensus": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     # Florence-2 groups the 3 houses into a single envelope box (detector_count 1); since C1 (2026-11-27) LFM3-VL-2B's
@@ -1651,9 +1548,10 @@ async def test_count_objects_explicit_clip_art_true_bypasses_routing(mcp_client_
 
     This confirms the Sprint Plan invariant: 'explicit clip_art stays authoritative'.
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": CLIPART_SCENE_FILEPATH,
             "object_name": "tree",
             "clip_art": True,
@@ -1661,7 +1559,6 @@ async def test_count_objects_explicit_clip_art_true_bypasses_routing(mcp_client_
             "consensus": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["detector"] == "florence2"
@@ -1672,20 +1569,20 @@ async def test_count_objects_explicit_clip_art_true_bypasses_routing(mcp_client_
 async def test_count_objects_real_photo_routes_to_grounding_dino(mcp_client_session: ClientSession) -> None:
     """Sprint 5 regression: sample.jpg (real photograph) must auto-route to Grounding DINO.
 
-    The flower photo has ~384 unique colors/1k px, well above the threshold of 10.
+    The flower photo has ~753 unique colors/1k px, well above the threshold of 10.
     `detector` must confirm Grounding DINO was selected and the result must
     include scores (Grounding DINO provides per-box confidences; Florence-2 does not).
     """
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": SAMPLE_IMAGE_FILEPATH,
             "object_name": "petal",
             "verify_silhouette": False,
             "consensus": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert counted["detector"] == "grounding_dino"
@@ -1703,16 +1600,16 @@ async def test_count_objects_real_photo_routes_to_grounding_dino(mcp_client_sess
 
 @pytest.mark.anyio
 async def test_count_objects_can_skip_the_lfm_check(mcp_client_session: ClientSession) -> None:
-    res = await mcp_client_session.call_tool(
+    res, counted = await _call_tool_json(
+        mcp_client_session,
         "count_objects",
-        arguments={
+        {
             "src": SAMPLE_IMAGE_FILEPATH,
             "object_name": "petal",
             "verify_silhouette": False,
             "lfm_check": False,
         },
     )
-    counted = json.loads("\n".join(cast(TextContent, c).text for c in res.content))
 
     assert not res.is_error
     assert "detector_count" not in counted and "count_check" not in counted
@@ -1724,10 +1621,11 @@ async def test_size_cross_check_picks_the_extreme_circle_from_detect_objects_box
 ) -> None:
     """`query_image`'s size cross-check takes max/min box area over `detect_objects`' detection (SAM 3 on this flat
     image). Three red circles of radius 40, 70 and 120 (x centres 90, 260, 500): the extremes must be the right ones."""
-    res = await mcp_client_session.call_tool(
-        "detect_objects", arguments={"src": SIZE_THREE_CIRCLES_FILEPATH, "object_name": "circle"}
+    res, data = await _call_tool_json(
+        mcp_client_session,
+        "detect_objects",
+        {"src": SIZE_THREE_CIRCLES_FILEPATH, "object_name": "circle"},
     )
-    data = json.loads(chr(10).join(cast(TextContent, c).text for c in res.content))
     assert not res.is_error and len(data["bboxes"]) >= 3, data
 
     def area(b: list[float]) -> float:

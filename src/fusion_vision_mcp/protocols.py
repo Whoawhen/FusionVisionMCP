@@ -28,71 +28,35 @@ __all__ = [
 
 
 class Processor(Protocol):
-    """Represents a protocol for processing image data.
-
-    This class provides an interface for implementing image processing
-    operations, including optical character recognition (OCR) and generating
-    captions based on the content of the images. It is meant to be used as a
-    guideline for defining specific processors that conform to this protocol.
-    """
+    """The Florence-2 operations used by the MCP tools."""
 
     def ocr(self, images: list[Image]) -> list[str]:
-        """Performs optical character recognition (OCR) on a list of images.
-
-        This function takes a list of images and processes each image using OCR
-        to retrieve the text content present within the images. The function
-        returns a list of strings, where each string corresponds to the text
-        extracted from the respective image in the input list.
-        """
+        """Reads plain text from each image."""
         ...
 
     def caption(self, images: list[Image], level: CaptionLevel = CaptionLevel.NORMAL) -> list[str]:
-        """Generates a list of captions for the given images based on the specified captioning level.
-
-        It processes an input list of images and returns the corresponding captions
-        in a text format. The caption level influences the verbosity or granularity
-        of the generated captions.
-        """
+        """Writes a prose caption at the requested detail level for each image."""
         ...
 
     def detect_objects(
-        self, images: list[Image], object_name: str, exclude_full_frame: bool = False
+        self,
+        images: list[Image],
+        object_name: str,
+        exclude_full_frame: bool = False,
     ) -> list[dict[str, Any]]:
-        """Locates instances of the named object, returning bounding boxes, center points and labels."""
+        """Locates a named object in each image and returns pixel boxes, centres and labels."""
         ...
 
     def dense_region_caption(self, images: list[Image]) -> list[dict[str, Any]]:
-        """Generates a caption for every salient region in the image, with bounding boxes."""
+        """Produces dense region boxes and labels for each image."""
         ...
 
     def ocr_with_regions(self, images: list[Image]) -> list[dict[str, Any]]:
-        """OCR returning verbatim text plus the box each span occupies.
-
-        Unlike `ocr` (which returns flat strings), this preserves *where* each text
-        span is, so a caller can locate a phrase or cross-check text a caption quoted.
-        Returns `{quad_boxes, bboxes, labels}` per image; `bboxes` are axis-aligned.
-        """
+        """Reads text together with quadrilateral regions for each image."""
         ...
 
     def generate(self, prompt: str, images: list[Image]) -> list[str]:
-        """Generates text responses for the given images based on a custom prompt.
-
-        This function processes a list of images using the Florence-2 model with
-        a custom prompt string. It allows for flexible image analysis by accepting
-        task-specific prompts that define what information to extract or generate
-        from the images.
-
-        Args:
-            prompt: A task prompt string that specifies the operation to perform
-                on the images (e.g., "<OCR>", "<CAPTION>", or custom task prompts
-                supported by the Florence-2 model).
-            images: A list of PIL Image objects to be processed.
-
-        Returns:
-            A list of strings containing the generated text for each image, where
-            each string corresponds to the model's response for the respective
-            input image.
-        """
+        """Runs Florence-2 with a whole prompt and returns one reply per image."""
         ...
 
 
@@ -256,7 +220,7 @@ class CropEmbedder(Protocol):
 
 @dataclass
 class AppContext:
-    """Context for the FastMCP app."""
+    """The models and services shared by the tools for the lifetime of the server."""
 
     florence2: Processor
     vqa: VqaProcessor
