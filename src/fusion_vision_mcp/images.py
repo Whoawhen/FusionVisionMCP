@@ -306,14 +306,15 @@ def _pdf_pages(source: bytes | Path, pages: Sequence[int] | None, src: object) -
 
 @contextmanager
 def get_images(src: os.PathLike[str] | str, pages: Sequence[int] | None = None) -> Iterator[list[Image]]:
-    """Opens and returns a list of images from a file path or URL.
+    """Provides the images at a path or URL as a context manager.
 
-    A PDF (by extension, Content-Type or its `%PDF-` signature) becomes one image per page; `pages` (1-based) renders
-    only those pages, in the order given. So does a TIFF with several pages. Any other image is one page, so `pages` may
-    only be `[1]` there. Images come as a person sees them (`_as_seen`), so boxes are in the upright image's pixels.
+    PDFs, recognised by extension, content type or `%PDF-` signature, give one image
+    per page. Multi-page TIFF images do the same. `pages` is 1-based and selects pages
+    in the given order; every other image has one page. Images are returned upright
+    and flattened (`_as_seen`), so boxes use the upright image's pixels.
 
-    Raises `access.AccessDenied` for a URL or network share the server was not started to allow, and `ValueError` for a
-    format outside `IMAGE_FORMATS` or an input over the pixel limits.
+    Raises `access.AccessDenied` when a source is not allowed, and `ValueError` for an
+    unsupported format or input outside the size limits.
     """
     if isinstance(src, str) and access.is_url(src):
         body, media_type = access.download(src, _USER_AGENT, MAX_DOWNLOAD_BYTES)

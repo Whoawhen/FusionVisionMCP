@@ -101,20 +101,16 @@ async def app_lifespan(
     memory_budget_gb: float | None = None,
     memory_reserve_gb: float = MEMORY_RESERVE_GB,
 ) -> AsyncIterator[AppContext]:
-    """Context manager for the FastMCP app lifespan.
+    """Builds the shared tool context and keeps it alive for as long as the server runs.
 
-    Each model is wrapped separately, so a request only ever loads the model it
-    actually needs: captioning never pulls in Moondream, and nothing but
-    `spatial_relations` pulls in SAM2. Each is released on its own idle timer.
+    Each model has its own lazy wrapper, so a request loads only the models it needs.
+    `idle_timeout` is in seconds: positive values release a model that long after its
+    last use, while 0 disables the idle timer. The command line's `--memory-mode`
+    sets this value.
 
-    `idle_timeout` is what the CLI's `--memory-mode` resolves to: a positive value
-    releases each model that many seconds after its last use, while 0 leaves them
-    resident for the process's lifetime -- the fastest, most memory-hungry setting.
-
-    Every model also shares one `MemoryManager`, whatever the timeout: before a load it
-    releases least-recently-used idle models when free memory (or `memory_budget_gb`)
-    is short, and refuses the load with a tool error rather than letting the process
-    run out of commit. "Persistent" means no idle timer, not "crash rather than release".
+    All models share one MemoryManager. Before a load it releases idle models, least
+    recently used first, when memory or `memory_budget_gb` is short. If that is not
+    enough, the load is refused with a tool error. These checks also apply at 0.
     """
     vqa: VqaProcessor
     segmenter: Segmenter
@@ -337,9 +333,10 @@ def server(
     allow_urls: bool = False,
     allow_local_network: bool = False,
 ) -> MCPServer:
-    """Creates a new FastMCP server instance with the specified name and model ID.
+    """Builds the MCP server and registers its tools.
 
-    `allow_urls` and `allow_local_network` widen where images may come from, for the whole process (see `access`).
+    `allow_urls` and `allow_local_network` widen where images may come from for the
+    whole process through `access`.
     """
     sources = access.Access(urls=allow_urls, local_network=allow_local_network)
     access.configure(sources)

@@ -336,4 +336,4 @@ def main(
             )
         logger.info(f"Serving MCP over streamable HTTP at http://{host}:{port}/mcp")
         s.run("streamable-http", host=host, port=port)
-    logger.info("Server stopped")
+    logger.info("Server has shut down")
