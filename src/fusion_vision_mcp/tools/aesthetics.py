@@ -100,10 +100,12 @@ def register(mcp: MCPServer) -> None:
         low_score_threshold: Annotated[
             float,
             Field(
+                ge=0.0,
+                le=10.0,
                 description=(
                     "Default 0 (off). When the aesthetic score is below this, a small model writes a two-sentence "
                     "`critique`. It is a weak opinion; pass 10 to get it on every image."
-                )
+                ),
             ),
         ] = 0.0,
         style_context: Annotated[

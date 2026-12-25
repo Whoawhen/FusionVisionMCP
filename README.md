@@ -147,7 +147,8 @@ Ask your assistant, in its chat:
 2. *"Use fusionvision's caption tool on /path/to/FusionVisionMCP/tests/sample.jpg."*
 
 **The first call to each tool is slow.** It downloads that tool's weights (several GB for `caption`), then loads
-them, which can take several minutes. Later calls take seconds. You should get back something like:
+them, which can take several minutes. Later calls take seconds. A client with a tool time limit may stop that first call:
+see [Slow or refused calls](docs/troubleshooting.md#slow-or-refused-calls). You should get back something like:
 
 ```text
 Image type: product packaging. A pink and white magnolia flower in full bloom against a blurred green background.

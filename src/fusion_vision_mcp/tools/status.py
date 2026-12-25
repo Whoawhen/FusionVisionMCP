@@ -14,7 +14,7 @@ def register(mcp: MCPServer) -> None:
     @mcp.tool(annotations=LOCAL_STATUS)
     def server_status(ctx: Context[AppContext]) -> dict[str, Any]:
         """Report which models are loaded, what memory they hold and what is free, heavy calls running now, and recent loads,
-        releases and refusals with their reasons.
+        failed loads, releases and refusals with their reasons.
 
         Call it when a vision call was unexpectedly slow (usually a model being reloaded) or was refused for lack of memory.
         The server frees idle models by itself, so a refusal means the loaded ones were in use: wait and retry. Loads no model

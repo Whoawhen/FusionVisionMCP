@@ -1,4 +1,7 @@
+"""Saves annotated images, cutouts and depth maps to a temp folder, and deletes the old ones."""
+
 import os
+import stat
 import tempfile
 import time
 import uuid
@@ -17,16 +20,36 @@ CANDIDATE_COLOUR = "#ffb000"
 
 
 def _temp_dir() -> str:
-    return os.path.join(tempfile.gettempdir(), ".fusion_vision_temp")
+    """Where the files go. On Linux and macOS the name holds the user id, since users can share `/tmp`."""
+    getuid = getattr(os, "getuid", None)  # Windows has none, and its temp folder is already per user
+    name = ".fusion_vision_temp" if getuid is None else f".fusion_vision_temp_{getuid()}"
+    return os.path.join(tempfile.gettempdir(), name)
 
 
-#: The files this module writes and prunes: annotated images and `detect_objects(cutouts=true)`'s cutouts.
+def _ready_temp_dir() -> str:
+    """`_temp_dir()`, created if needed (private to this user) and with its old files pruned.
+
+    The name is predictable, so on a shared `/tmp` someone else could have made it first: a folder that is a link or
+    belongs to another user is refused with an `OSError`.
+    """
+    temp_dir = _temp_dir()
+    os.makedirs(temp_dir, mode=0o700, exist_ok=True)
+    getuid = getattr(os, "getuid", None)
+    if getuid is not None:
+        found = os.lstat(temp_dir)
+        if not stat.S_ISDIR(found.st_mode) or found.st_uid != getuid():
+            raise OSError(f"The temp folder {temp_dir} belongs to another user or is a link. Remove it and try again.")
+    prune_annotated(temp_dir)
+    return temp_dir
+
+
+#: The files this module writes and prunes: annotated images, cutouts and depth maps.
 _PRUNED: tuple[tuple[str, str], ...] = (("annotated_", ".jpg"), ("cutout_", ".png"), ("depth_", ".png"))
 
 
 def prune_annotated(temp_dir: str, now: float | None = None, keep_seconds: float = ANNOTATED_KEEP_SECONDS) -> int:
-    """Delete `annotated_*.jpg` and `cutout_*.png` files older than `keep_seconds` from `temp_dir`; returns how many
-    went."""
+    """Delete `annotated_*.jpg`, `cutout_*.png`, and `depth_*.png` files older than `keep_seconds` from `temp_dir`;
+    returns how many went."""
     now = time.time() if now is None else now
     removed = 0
     try:
@@ -72,9 +95,7 @@ def save_annotated_image(
     "candidate"). A label goes above its box, or inside it when the box touches the top edge. Files older than
     `ANNOTATED_KEEP_SECONDS` are pruned first.
     """
-    temp_dir = _temp_dir()
-    os.makedirs(temp_dir, exist_ok=True)
-    prune_annotated(temp_dir)
+    temp_dir = _ready_temp_dir()
 
     # Convert rather than copy: the output is saved as JPEG, which cannot encode an
     # alpha channel, so an RGBA source (any transparent PNG -- `get_images` does not
@@ -113,9 +134,7 @@ def save_annotated_image(
 
 def save_cutout(rgba: Image.Image) -> str:
     """Save an RGBA cutout as PNG in the same temp directory (pruned on the same 24-hour rule); returns its path."""
-    temp_dir = _temp_dir()
-    os.makedirs(temp_dir, exist_ok=True)
-    prune_annotated(temp_dir)
+    temp_dir = _ready_temp_dir()
     filepath = os.path.abspath(os.path.join(temp_dir, f"cutout_{uuid.uuid4().hex[:8]}.png"))
     rgba.save(filepath, "PNG")
     return filepath
@@ -124,9 +143,7 @@ def save_cutout(rgba: Image.Image) -> str:
 def save_depth_map(gray: Image.Image) -> str:
     """Save `estimate_depth`'s greyscale depth map (white = nearest) as PNG in the same temp directory, pruned on the
     same 24-hour rule; returns its path."""
-    temp_dir = _temp_dir()
-    os.makedirs(temp_dir, exist_ok=True)
-    prune_annotated(temp_dir)
+    temp_dir = _ready_temp_dir()
     filepath = os.path.abspath(os.path.join(temp_dir, f"depth_{uuid.uuid4().hex[:8]}.png"))
     gray.save(filepath, "PNG")
     return filepath

@@ -56,6 +56,8 @@ async def test_a_client_is_told_why(tmp_path: Path) -> None:
         (ModelMemoryError("not enough memory for SAM 3"), True),
         (RuntimeError("internal detail"), False),
         (KeyError("internal detail"), False),
+        (ImportError("cannot import name 'internal_detail'"), False),
+        (ModuleNotFoundError("No module named 'internal_detail'", name="internal_detail"), False),
     ],
 )
 async def test_only_expected_errors_carry_their_text(error: Exception, shown: bool) -> None:
@@ -68,3 +70,26 @@ async def test_only_expected_errors_carry_their_text(error: Exception, shown: bo
     with pytest.raises(ToolError) as caught:
         await mcp.call_tool("fails", {})
     assert (str(error) in str(caught.value)) is shown
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("module", "extra"),
+    [
+        ("torch", "--extra cu130"),
+        ("rapidocr.utils.process_img", "--extra ocr-specialist"),
+        ("onnxruntime", "--extra iqa"),
+    ],
+)
+async def test_a_missing_extra_says_what_to_install(module: str, extra: str) -> None:
+    mcp = MCPServer("test")
+
+    @_PresentableResults(mcp).tool()
+    def fails() -> dict[str, int]:
+        raise ModuleNotFoundError(f"No module named {module!r}", name=module)
+
+    with pytest.raises(ToolError) as caught:
+        await mcp.call_tool("fails", {})
+    text = str(caught.value)
+    assert module.partition(".")[0] in text and extra in text
+    assert "uv sync --extra cpu --extra ocr-specialist --extra iqa" in text

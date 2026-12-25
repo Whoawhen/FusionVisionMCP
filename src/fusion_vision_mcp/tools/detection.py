@@ -1,5 +1,5 @@
-"""Detection and measurement tools: `detect_objects`, `dense_region_caption`,
-`count_objects` and `spatial_relations`."""
+"""Detection and measurement tools: `detect_objects`, `dense_region_caption`, `count_objects`, `segment`,
+`estimate_depth` and `spatial_relations`."""
 
 import math
 from typing import Annotated, Any, Final, Literal, cast
@@ -288,11 +288,13 @@ def register(mcp: MCPServer) -> None:
         threshold: Annotated[
             float,
             Field(
+                ge=0.0,
+                le=1.0,
                 description=(
                     "Photo detector's score floor. The default, 0.425, was tuned for exact counts on real photos. "
                     "Raise it (e.g. 0.5) when look-alike distractors are being counted; raising it can also drop "
                     "real objects. Any other value turns off the model checks described under `lfm_check`."
-                )
+                ),
             ),
         ] = COUNT_BOX_THRESHOLD,
         adaptive_threshold: Annotated[

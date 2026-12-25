@@ -240,6 +240,7 @@ class PagingMonitor:
         self._failed = False
 
     def read(self) -> PagingReading | None:
+        """The current reading, or None where the platform has none or a first Windows sample was only just taken."""
         if sys.platform == "win32":  # pragma: no cover - platform specific
             return self._read_windows()
         return read_psi()
@@ -357,20 +358,28 @@ class MemoryManager:
         self._burst_peak: PagingReading | None = None
         # What happened lately, newest last, for `status()`: loads, releases and why, refusals.
         self._events: deque[dict[str, str]] = deque(maxlen=EVENT_LOG_SIZE)
+        self._events_lock = threading.Lock()
 
     def register(self, cache: IdleReleased[Any]) -> None:
         self._caches.append(cache)
 
     def record(self, event: str, model: str, detail: str) -> None:
-        """Note an event for `status()`; thread-safe (deque appends are atomic)."""
-        self._events.append(
-            {
-                "time": datetime.now(UTC).astimezone().isoformat(timespec="seconds"),
-                "event": event,
-                "model": model,
-                "detail": detail,
-            }
-        )
+        """Note an event for `status()`; thread-safe.
+
+        Only the newest `load_failed` of each model is kept: a model that cannot load (a gated one without access) fails
+        again on every call, and would push everything else out of the log.
+        """
+        entry = {
+            "time": datetime.now(UTC).astimezone().isoformat(timespec="seconds"),
+            "event": event,
+            "model": model,
+            "detail": detail,
+        }
+        with self._events_lock:
+            if event == "load_failed":
+                for old in [e for e in self._events if e["event"] == event and e["model"] == model]:
+                    self._events.remove(old)
+            self._events.append(entry)
 
     def status(self) -> dict[str, Any]:
         """What is loaded, what it holds, live free memory, running heavy calls and recent events.
@@ -380,6 +389,8 @@ class MemoryManager:
         """
         now = time.monotonic()
         machine = self._read_status()
+        with self._events_lock:
+            events = list(self._events)
         with self._calls:
             running = list(self._reserved.values())
         models = []
@@ -416,7 +427,7 @@ class MemoryManager:
                 "high_checks_in_a_row": self._paging_high_checks,
                 "last_burst_s_ago": None if self._burst_at is None else round(time.monotonic() - self._burst_at),
             },
-            "recent_events": list(self._events),
+            "recent_events": events,
         }
 
     def estimate(self, name: str) -> int:
@@ -446,13 +457,21 @@ class MemoryManager:
 
     @contextmanager
     def loading(self, cache: IdleReleased[Any]) -> Iterator[None]:
-        """Bracket one model load: make room first, measure what it took afterwards."""
+        """Bracket one model load: make room first, measure what it took afterwards, and record a failure.
+
+        PP-OCR, EasyOCR and MUSIQ load their weights inside their first call, so their failures do not pass through here.
+        """
         with self._load_lock:
             need = self.estimate(cache.name)
             self._make_room(cache, need)
             before = self._read_process()
             started = time.monotonic()
-            yield
+            try:
+                yield
+            except Exception as exc:
+                first_line = (str(exc).strip().splitlines() or [""])[0]
+                self.record("load_failed", cache.name, f"{type(exc).__name__}: {first_line}"[:200])
+                raise
             after = self._read_process()
             self.record("loaded", cache.name, f"in {time.monotonic() - started:.1f}s")
             if before is not None and after is not None:

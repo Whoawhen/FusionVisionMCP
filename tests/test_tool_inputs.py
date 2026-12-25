@@ -1,6 +1,7 @@
 """Arguments a tool must refuse or act on, checked without models: blank names and questions, options that do not
 combine, a check that could not run, and one-page tools rendering one page of a PDF."""
 
+import inspect
 import math
 from io import BytesIO
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Any
 import numpy as np
 import pytest
 from PIL import Image
+from pydantic import TypeAdapter, ValidationError
 
 from fusion_vision_mcp import images as images_module
 from fusion_vision_mcp.analysis import _dispatch
@@ -146,3 +148,46 @@ def test_a_blank_subject_is_no_subject(png: str, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(aesthetics, "_framing_one", framing)
     _tools()["measure_framing"](png, target_subject="  ")
     assert asked == [""]
+
+
+@pytest.mark.parametrize(
+    ("operation", "missing"), [("detect", "object_name"), ("count", "object_name"), ("query", "question")]
+)
+def test_batch_names_a_missing_argument_for_each_image_without_opening_any(
+    monkeypatch: pytest.MonkeyPatch, operation: str, missing: str
+) -> None:
+    opened: list[Any] = []
+    monkeypatch.setattr(vqa, "get_images", lambda *a, **k: opened.append(a))
+    out = _tools()["batch_analyze_images"](["a.png", "b.png"], operation, question=" ", object_name=" ")
+    assert [(r["src"], r["success"]) for r in out] == [("a.png", False), ("b.png", False)]
+    assert all(r["error"] == f"{missing} is required for the '{operation}' operation" for r in out)
+    assert opened == []
+
+
+def test_batch_says_what_to_install_for_a_missing_extra(monkeypatch: pytest.MonkeyPatch, png: str) -> None:
+    def no_ocr(*a: Any, **k: Any) -> Any:
+        raise ModuleNotFoundError("No module named 'rapidocr'", name="rapidocr")
+
+    monkeypatch.setattr(vqa, "_dispatch", no_ocr)
+    (row,) = _tools()["batch_analyze_images"]([png], "ocr")
+    assert not row["success"] and "--extra ocr-specialist" in row["error"]
+
+
+@pytest.mark.parametrize(
+    ("tool", "argument", "low", "high"),
+    [("count_objects", "threshold", 0.0, 1.0), ("measure_framing", "low_score_threshold", 0.0, 10.0)],
+)
+def test_a_number_outside_its_range_is_refused(tool: str, argument: str, low: float, high: float) -> None:
+    signatures: dict[str, inspect.Signature] = {}
+
+    class _Mcp:
+        def tool(self, *a: Any, **k: Any) -> Any:
+            return lambda fn: signatures.setdefault(fn.__name__, inspect.signature(fn))
+
+    for module in (detection, aesthetics):
+        module.register(_Mcp())  # type: ignore[arg-type]
+    accepts: TypeAdapter[float] = TypeAdapter(signatures[tool].parameters[argument].annotation)
+    assert [accepts.validate_python(v) for v in (low, high)] == [low, high]
+    for outside in (low - 0.01, high + 0.01):
+        with pytest.raises(ValidationError):
+            accepts.validate_python(outside)

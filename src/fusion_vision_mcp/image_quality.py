@@ -1,3 +1,5 @@
+"""Technical image quality scoring with MUSIQ on ONNX Runtime."""
+
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +22,7 @@ class ImageQuality:
 
     def __init__(self, model_id: str = DEFAULT_IQA_MODEL):
         if not HAS_ONNX:
-            raise ImportError(
-                "Technical IQA requires `onnxruntime` and `huggingface_hub`. "
-                "Install them with: pip install onnxruntime huggingface-hub"
-            )
+            raise ModuleNotFoundError("Technical IQA requires `onnxruntime`.", name="onnxruntime")
         self.model_id = model_id
         self._session: Any = None
         self._input_name: str = ""
@@ -42,17 +41,14 @@ class ImageQuality:
             model_path = hf_hub_download(self.model_id, "musiq_model.onnx", revision=rev, local_dir=local_dir)
             hf_hub_download(self.model_id, "musiq_model.onnx.data", revision=rev, local_dir=local_dir)
         except Exception as exc:
-            raise RuntimeError(
+            raise OSError(
                 f"Could not obtain the MUSIQ ONNX weights from {self.model_id!r}. "
                 "Technical IQA needs them downloaded once; check network access or the "
                 "HuggingFace cache."
             ) from exc
 
-        # Prefer an accelerator when this build of onnxruntime has one, rather than
-        # pinning CPU unconditionally.
-        available = ort.get_available_providers()
-        providers = [p for p in ("CUDAExecutionProvider", "CPUExecutionProvider") if p in available]
-        self._session = ort.InferenceSession(model_path, providers=providers or None)
+        # Always the CPU, whatever `--device` says: the project installs the CPU build of onnxruntime.
+        self._session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
         assert self._session is not None
         self._input_name = self._session.get_inputs()[0].name
 

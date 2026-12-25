@@ -1,6 +1,8 @@
 """CLIP-backed aesthetic scoring: rates how pleasing an image is to look at, independent of content."""
 
 import hashlib
+import os
+import tempfile
 from pathlib import Path
 from typing import Any, Final
 
@@ -33,16 +35,25 @@ def _load_head_state_dict() -> dict[str, torch.Tensor]:
     """Downloads (and locally caches) the aesthetic head's weights, verifying their checksum.
 
     `torch.load(..., weights_only=True)` restricts unpickling to tensor data, since this
-    file is fetched from the network rather than shipped with the package.
+    file is fetched from the network rather than shipped with the package. Cached files
+    are checksum-verified before loading and written atomically so an interrupted download
+    cannot leave a corrupt checkpoint behind.
     """
     path = _cache_path()
-    if not path.exists():
+    if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != _HEAD_SHA256:
         response = requests.get(_HEAD_URL, timeout=(5.0, 30.0))
         response.raise_for_status()
         digest = hashlib.sha256(response.content).hexdigest()
         if digest != _HEAD_SHA256:
             raise ValueError(f"aesthetic head checksum mismatch: expected {_HEAD_SHA256}, got {digest}")
-        path.write_bytes(response.content)
+        fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".aesthetic_head_", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(response.content)
+            os.replace(tmp_name, path)
+        except BaseException:
+            Path(tmp_name).unlink(missing_ok=True)
+            raise
 
     state_dict: dict[str, torch.Tensor] = torch.load(path, map_location="cpu", weights_only=True)
     return state_dict
