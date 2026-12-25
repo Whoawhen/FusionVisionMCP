@@ -34,11 +34,11 @@ generation, and running vision inference alongside those testing loops would hav
 What was sitting idle was CPU and system RAM. This MCP server was created to leverage that available computer
 resource.
 
-It isn't a replacement for Claude's own vision. Building it meant finding where small local models fall short and
-improving what I could, resulting in a capable CPU-based solution built to provide computer vision data to your calling
-model. The result is a provider for routine CV work that uses far less of your allowance, with images that stay on your
-machine, a measured reliability with each result, and some outputs a chat model doesn't return, such as object outlines
-and measured contact, gaps and containment.
+Building it meant finding where small local models fall short and improving what I could, resulting in a capable
+CPU-based solution built to provide computer vision data to your calling model. Although it isn't a replacement for
+Claude, ChatGPT, or Gemini's own vision, the result is a provider for routine CV work that uses far less of your
+allowance, with images that stay on your machine, a measured reliability with each result, and some outputs a chat model
+doesn't return, such as object outlines and measured contact, gaps and containment.
 
 ---
 
