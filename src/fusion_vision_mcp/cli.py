@@ -257,7 +257,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
     show_default=True,
     help="Port the streamable-http server listens on.",
 )
-@click.version_option()
+@click.version_option(package_name="fusion-vision-mcp")
 def main(
     model: str,
     caption_model: str,
