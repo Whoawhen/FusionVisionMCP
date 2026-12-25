@@ -46,6 +46,7 @@ doesn't return, such as object outlines and measured contact, gaps and containme
 
 ### 1. Check you have what it needs
 
+- **Windows or Linux.** macOS should work but has not been tested ([details](docs/troubleshooting.md#install)).
 - **Python 3.12+**, **Git**, and **[uv](https://docs.astral.sh/uv/getting-started/installation/)**. `uv` is
   required; `pip` installs the wrong PyTorch build here ([why](docs/troubleshooting.md#install)).
 - **RAM: 16 GB minimum, 32 GB recommended.** Models load only when a tool needs them, but the largest one (the

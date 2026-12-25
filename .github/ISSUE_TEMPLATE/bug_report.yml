@@ -1,0 +1,66 @@
+name: Report a problem
+description: Something failed, crashed or gave a clearly wrong result
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at [troubleshooting](https://github.com/Whoawhen/FusionVisionMCP/blob/main/docs/troubleshooting.md) first: it covers slow first calls, memory errors, refused URLs and SAM 3 access.
+
+        **Security problem?** Don't report it here. Use [private reporting](https://github.com/Whoawhen/FusionVisionMCP/security/advisories/new).
+
+        Everything you post here is public. Leave out private images, file paths and access tokens.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+      description: Name the tool (such as `ocr` or `count_objects`) and paste the exact error or result.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen again?
+      description: What you asked for, with any arguments. Attach the image only if you are happy for it to be public.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From `uv run fusion-vision-mcp --version`, or the version of the bundle you installed.
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS (not tested by this project)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options:
+        - From source, with uv (the README's Quick start)
+        - Claude Desktop bundle (.mcpb)
+        - Shared server (streamable-http)
+        - Another way
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: Claude Code, Claude Desktop, Cline, Cursor, ...
+  - type: textarea
+    id: status
+    attributes:
+      label: server_status output
+      description: Ask your assistant to call `server_status` and paste the reply. It shows memory and loaded models. If the server does not start, paste its log instead.
+      render: text

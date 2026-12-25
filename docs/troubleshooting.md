@@ -28,7 +28,8 @@ of unused NVIDIA libraries. Use `uv`.
 **`--extra cu130` installed, but the server runs on CPU.** Your driver must support CUDA 13. Check with `nvidia-smi`.
 `--device cuda` pins the server to the GPU instead of auto-detecting.
 
-**macOS.** Use `--extra cpu`; it installs PyTorch's normal macOS build, which uses Apple Silicon (MPS) automatically.
+**macOS has not been tested.** Use `--extra cpu`: it installs PyTorch's normal macOS build, and models that can will use
+Apple Silicon (MPS). If that causes errors, add `--device cpu`. Reports of what works are welcome.
 
 ## Connecting
 
