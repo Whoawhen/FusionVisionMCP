@@ -1,6 +1,6 @@
 """Text tools: `ocr`, `caption` and the raw `process` escape hatch.
 
-Split out of `server()`, which held all eleven tool definitions inline. Each module
+Split out of `server()`, which held every tool definition inline. Each module
 here exposes `register(mcp)`; `tools.register_all` calls them in the order the tools
 should appear to a client.
 """

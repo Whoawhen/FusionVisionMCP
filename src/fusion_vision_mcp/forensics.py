@@ -1,3 +1,5 @@
+"""Looks for signs of AI generators in an image's metadata."""
+
 import json
 import logging
 import re

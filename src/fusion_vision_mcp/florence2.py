@@ -1,3 +1,5 @@
+"""Florence-2 wrapper: runs task prompts and parses the answers into captions, boxes and labels."""
+
 import json
 from typing import Any
 
@@ -144,6 +146,7 @@ class Florence2:
                     x1, y1, x2, y2 = box
                     width = max(0.0, float(x2) - float(x1))
                     height = max(0.0, float(y2) - float(y1))
+                    # Must match `query_policy.FULL_FRAME_AREA_RATIO`.
                     if (width * height) / image_area >= 0.98:
                         continue
                     kept_bboxes.append(box)
