@@ -3,6 +3,11 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## v0.9.2 · 2026-12-25
+
+- `fusion-vision-mcp --version` prints this project's version. It used to print the version of a library it uses, so if
+  you reported a problem with "1.9.8", that was why. The vision tools have not changed.
+
 ## v0.9.1 · 2026-12-24
 
 Documentation only. The server works exactly as in v0.9.0, so there is no need to update.
