@@ -3,6 +3,14 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## v0.9.1 · 2026-12-24
+
+Documentation only. The server works exactly as in v0.9.0, so there is no need to update.
+
+- [CREDITS.md](CREDITS.md) names the models and projects this is built on.
+- The README says that macOS has not been tested.
+- There is a form for reporting problems, and a sponsor button.
+
 ## v0.9.0 · 2026-12-24
 
 Everything since v0.8.2.

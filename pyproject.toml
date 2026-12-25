@@ -4,7 +4,7 @@ requires = [ "hatchling" ]
 
 [project]
 name = "fusion-vision-mcp"
-version = "0.9.0"
+version = "0.9.1"
 description = """\
     A local MCP server for computer vision: OCR, captioning, visual question answering, object detection and counting, \
     segmentation, spatial measurement, relative depth and aesthetic scoring, on LFM2.5-VL, LFM3-VL, SAM 3, SAM2, \
@@ -159,7 +159,7 @@ ini_options.testpaths = [ "tests" ]
 ini_options.addopts = "--strict-markers"
 
 [tool.bumpversion]
-current_version = "0.9.0"
+current_version = "0.9.1"
 commit = true
 files = [
     { replace = 'version = "{new_version}"', filename = "pyproject.toml", search = 'version = "{current_version}"' },
