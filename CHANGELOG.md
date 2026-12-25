@@ -3,6 +3,12 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## Unreleased
+
+- The Florence-2 code was written anew, and the sample picture replaced with one made for this project. On the test images
+  every answer is the same as in v0.9.2, at the same speed. This replaces the parts that came from mcp-florence2, so its
+  notice is gone from the licence and the credits. Earlier versions keep it.
+
 ## v0.9.2 · 2026-12-25
 
 - `fusion-vision-mcp --version` prints this project's version. It used to print the version of a library it uses, so if
