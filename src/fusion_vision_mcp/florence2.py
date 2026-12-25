@@ -1,5 +1,6 @@
 #  florence2.py
 #
+#  Copyright (c) 2026 Whoawhen
 #  Copyright (c) 2025-2026 Junpei Kawamoto
 #
 #  This software is released under the MIT License.

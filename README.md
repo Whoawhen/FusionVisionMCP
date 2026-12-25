@@ -295,9 +295,7 @@ The first start downloads the Python packages and can take several minutes.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Originally derived from [jkawamoto/mcp-florence2](https://github.com/jkawamoto/mcp-florence2)
-(MIT). This is no longer a fork, but parts of `florence2.py` are still that project's code, so its copyright notice
-travels with them.
+MIT; see [LICENSE](LICENSE). The models and projects this is built on: [CREDITS.md](CREDITS.md).
 
 Model weights are downloaded from their publishers on first use, not redistributed, and keep their own licences
 (LFM2.5-VL and LFM3-VL: LFM Open License v1.0, which restricts commercial use by organisations with $10 million or more in

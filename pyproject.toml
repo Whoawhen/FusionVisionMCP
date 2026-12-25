@@ -12,7 +12,6 @@ description = """\
     """
 readme = "README.md"
 authors = [
-    { name = "Junpei Kawamoto", email = "kawamoto.junpei.s64@kyoto-u.jp" },
     { name = "Whoawhen", email = "warrens951@gmail.com" },
 ]
 requires-python = ">=3.12"
