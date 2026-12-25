@@ -1,3 +1,5 @@
+"""`query_image(structured_analysis=true)`: turns detections, metadata and text readings into observations and anomalies."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,6 +20,8 @@ if TYPE_CHECKING:
 
 @dataclass
 class Observation:
+    """One claim about the image, with its source and evidence."""
+
     #: True only where the claim survived the full structural chain: box dedup, strict
     #: association to one person, and a violated anatomical ratio. Bare global tallies
     #: (detection coverage) and raw VQA claims report False. The value is carried by the
@@ -48,6 +52,8 @@ class Observation:
 
 @dataclass
 class Anomaly:
+    """A possible defect, with the observations behind it."""
+
     description: str
     observations: list[Observation]
     #: The defect probe's own numbers (`probability`, `threshold`, and its operating figures), only on its anomalies.

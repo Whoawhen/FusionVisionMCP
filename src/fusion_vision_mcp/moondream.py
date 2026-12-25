@@ -1,3 +1,5 @@
+"""Moondream2 wrapper: answers questions about images and captions them."""
+
 import sys
 from collections.abc import Callable
 from typing import Any

@@ -1,3 +1,5 @@
+"""EasyOCR wrapper: text, boxes and confidences for one image."""
+
 from typing import Any
 
 import numpy as np

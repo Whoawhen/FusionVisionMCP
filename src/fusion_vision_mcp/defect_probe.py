@@ -44,6 +44,7 @@ from typing import Any
 
 @cache
 def load_probe() -> dict[str, Any]:
+    """Load and cache the packaged DINOv2 linear defect-probe weights and thresholds."""
     probe: dict[str, Any] = json.loads(files("fusion_vision_mcp").joinpath("data/defect_probe.json").read_text("utf-8"))
     return probe
 

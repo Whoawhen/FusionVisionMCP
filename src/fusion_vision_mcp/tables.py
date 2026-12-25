@@ -133,6 +133,7 @@ class TableTransformer:
         self._str = _load(TATR_STR_MODEL, TATR_STR_REVISION)
 
     def tables(self, image: Image) -> list[dict[str, Any]]:
+        """Each table found on the page, with its structure."""
         page = image.convert("RGB")
         out = []
         for lab, sc, b in _predict(self._det, page, TATR_DET_SIZE):

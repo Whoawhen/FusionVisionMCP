@@ -51,6 +51,8 @@ class AccessDenied(ValueError):
 
 @dataclass(frozen=True)
 class Access:
+    """Process-wide policy for which non-local image/PDF sources the server is allowed to open."""
+
     urls: bool = False
     local_network: bool = False
 
@@ -75,10 +77,12 @@ def configure(access: Access) -> None:
 
 
 def current() -> Access:
+    """Return the active source-access policy configured for this server process."""
     return _current
 
 
 def is_url(src: object) -> bool:
+    """Return True if `src` is an http:// or https:// URL string."""
     return isinstance(src, str) and src.lower().startswith(("http://", "https://"))
 
 

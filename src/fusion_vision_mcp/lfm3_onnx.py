@@ -191,6 +191,7 @@ class CachedDecoder:
             binding.bind_ortvalue_input(name, ort_val)
         for name in self.outputs:
             past_name = _cache_input_name(name)
+            # A shared slot is written in place; any other is a new array, put in the cache after the run.
             if past_name in self.shared:
                 binding.bind_ortvalue_output(name, self.cache[past_name])
             else:
@@ -367,6 +368,7 @@ class Lfm3OnnxBoxCounter:
         seen = np.unique(np.array(prompt_ids, dtype=np.int64))
         generated: list[int] = []
 
+        # Only this first step gets the image; later steps pass empty features.
         logits = decoder.step(prompt_ids, image_features=image_features, video_features=no_vid, logits_to_keep=keep_one)
         in_think = enable_thinking
         think_tokens = 0
@@ -383,6 +385,7 @@ class Lfm3OnnxBoxCounter:
                 if self._matches_close_think(generated, 0):
                     in_think = False
                 elif think_tokens >= think_limit:
+                    # Out of thinking tokens: add the closing-think tokens, so the answer starts now.
                     generated.extend(self.close_inject_ids)
                     seen = np.unique(np.append(seen, np.array(self.close_inject_ids, dtype=np.int64)))
                     in_think = False

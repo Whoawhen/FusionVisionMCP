@@ -213,6 +213,7 @@ def repair_replacement_chars(caption: str, ocr_text: str = "") -> str:
     words = {w.lower(): w for w in _OCR_WORD.findall(ocr_text)}
 
     def mend(match: re.Match[str]) -> str:
+        """The token with its U+FFFD characters filled in from the one OCR word that fits, else dropped."""
         token = match.group(0)
         if REPLACEMENT_CHAR not in token:
             return token
