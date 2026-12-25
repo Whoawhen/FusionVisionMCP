@@ -21,9 +21,3 @@ FusionVisionMCP is written and maintained by [Whoawhen](https://github.com/Whoaw
 ## Software
 
 RapidOCR, EasyOCR, img2table, OpenCV, PyTorch, ONNX Runtime, Hugging Face Transformers and the MCP Python SDK.
-
-## Code from other projects
-
-**[mcp-florence2](https://github.com/jkawamoto/mcp-florence2)** by Junpei Kawamoto (MIT, Copyright (c) 2025-2026 Junpei
-Kawamoto): the Florence-2 server this project started from. Parts of `florence2.py` and `__main__.py`, the idle-loading
-pattern in `idle.py`, and the test files `sample.jpg` and `sample.pdf` come from it.
