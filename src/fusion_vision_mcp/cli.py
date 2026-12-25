@@ -1,3 +1,5 @@
+"""The `fusion-vision-mcp` command: its options, and starting the server."""
+
 import logging
 import threading
 from typing import Final, Literal
@@ -193,9 +195,11 @@ def resolve_memory_mode(memory_mode: str) -> float:
     "--device",
     default=None,
     help=(
-        "Torch device all models load onto, e.g. 'cpu', 'cuda', 'cuda:1', 'mps'. "
+        "Device for the PyTorch models, e.g. 'cpu', 'cuda', 'cuda:1', 'mps'. "
         "Auto-detected (MPS, then CUDA, then CPU) when unset -- set this to pin the server to a "
-        "specific accelerator, force CPU on a shared GPU box, or target a non-default GPU index."
+        "specific accelerator, force CPU on a shared GPU box, or target a non-default GPU index. "
+        "Some models always use the CPU: the ONNX ones (default LFM2.5-VL, LFM3-VL, PP-OCRv6, MUSIQ), DPT-Hybrid, "
+        "ViTMatte, Table Transformer and Heron."
     ),
 )
 @click.option(
@@ -317,7 +321,10 @@ def main(
         allow_local_network=allow_local_network,
     )
 
-    logger.info(f"Starting server with {model} + {moondream_model}@{moondream_revision} (Press CTRL+D to quit)")
+    if idle_timeout is not None:
+        logger.warning(f"--idle-timeout is the old name for --memory-mode; use --memory-mode {idle_timeout:g} instead")
+    how_to_stop = "the client stops the server" if transport == "stdio" else "press Ctrl+C to stop"
+    logger.info(f"Starting server with caption model {caption_model} and VQA model {vqa_model} ({how_to_stop})")
     if idle_minutes > 0:
         logger.info(f"Models will be released after {idle_minutes:g} minutes of inactivity")
     else:

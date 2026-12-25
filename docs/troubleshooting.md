@@ -29,7 +29,9 @@ of unused NVIDIA libraries. Use `uv`.
 `--device cuda` pins the server to the GPU instead of auto-detecting.
 
 **macOS has not been tested.** Use `--extra cpu`: it installs PyTorch's normal macOS build, and models that can will use
-Apple Silicon (MPS). If that causes errors, add `--device cpu`. Reports of what works are welcome.
+Apple Silicon (MPS). If that causes errors, add `--device cpu`. Without the `psutil` package the server cannot read free
+memory on a Mac, so it cannot release or refuse models when memory runs short; `--memory-budget` still works. Reports of
+what works are welcome.
 
 ## Connecting
 

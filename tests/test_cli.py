@@ -45,3 +45,25 @@ def test_an_idle_time_the_timer_cannot_wait_for_is_refused(option: str, minutes:
     """The release timer died on these, so models were never released."""
     result = CliRunner().invoke(main, [option, minutes])
     assert result.exit_code == 2 and option in result.output
+
+
+@pytest.mark.parametrize(
+    ("options", "stop", "warned"),
+    [
+        (["--caption-model", "florence2"], "the client stops the server", False),
+        (["--transport", "streamable-http", "--idle-timeout", "30"], "press Ctrl+C to stop", True),
+    ],
+)
+def test_the_startup_lines_match_the_options(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, options: list[str], stop: str, warned: bool
+) -> None:
+    from types import SimpleNamespace
+
+    from fusion_vision_mcp import cli
+
+    monkeypatch.setattr(cli, "server", lambda *a, **k: SimpleNamespace(run=lambda *a, **k: None))
+    with caplog.at_level("INFO", logger="fusion_vision_mcp.cli"):
+        assert CliRunner().invoke(main, options).exit_code == 0
+    start = next(m for m in caplog.messages if m.startswith("Starting server"))
+    assert stop in start and ("florence2" in start) is not warned
+    assert any("use --memory-mode 30 instead" in m for m in caplog.messages) is warned

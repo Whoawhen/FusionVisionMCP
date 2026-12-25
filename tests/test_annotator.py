@@ -4,6 +4,7 @@ Pure PIL: no model is downloaded and nothing is inferred, so these run in the fa
 suite alongside the geometry and layout tests.
 """
 
+import os
 from pathlib import Path
 
 import pytest
@@ -130,16 +131,42 @@ def test_top_and_candidate_boxes_differ_in_colour() -> None:
 
 
 def test_old_annotated_files_are_pruned(tmp_path: Path) -> None:
-    import os
 
     from fusion_vision_mcp.annotator import ANNOTATED_KEEP_SECONDS, prune_annotated
 
-    old, new, other = tmp_path / "annotated_old.jpg", tmp_path / "annotated_new.jpg", tmp_path / "keep.txt"
-    for f in (old, new, other):
+    old = tmp_path / "annotated_old.jpg"
+    old_depth = tmp_path / "depth_old.png"
+    new = tmp_path / "annotated_new.jpg"
+    other = tmp_path / "keep.txt"
+    for f in (old, old_depth, new, other):
         f.write_bytes(b"x")
     now = 1_000_000_000.0
     os.utime(old, (now - ANNOTATED_KEEP_SECONDS - 60,) * 2)
+    os.utime(old_depth, (now - ANNOTATED_KEEP_SECONDS - 60,) * 2)
     os.utime(new, (now - 60,) * 2)
     os.utime(other, (now - 10 * ANNOTATED_KEEP_SECONDS,) * 2)
-    assert prune_annotated(str(tmp_path), now=now) == 1
-    assert not old.exists() and new.exists() and other.exists()
+    assert prune_annotated(str(tmp_path), now=now) == 2
+    assert not old.exists() and not old_depth.exists() and new.exists() and other.exists()
+
+
+def test_the_temp_folder_is_named_per_user_where_users_share_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fusion_vision_mcp import annotator
+
+    monkeypatch.setattr(annotator.os, "getuid", lambda: 1234, raising=False)
+    assert os.path.basename(annotator._temp_dir()) == ".fusion_vision_temp_1234"
+    monkeypatch.delattr(annotator.os, "getuid")
+    assert os.path.basename(annotator._temp_dir()) == ".fusion_vision_temp"
+
+
+def test_a_temp_folder_of_another_user_is_refused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from fusion_vision_mcp import annotator
+
+    folder = tmp_path / "out"
+    folder.mkdir()
+    owner = os.lstat(folder).st_uid
+    monkeypatch.setattr(annotator, "_temp_dir", lambda: str(folder))
+    monkeypatch.setattr(annotator.os, "getuid", lambda: owner, raising=False)
+    assert annotator._ready_temp_dir() == str(folder)
+    monkeypatch.setattr(annotator.os, "getuid", lambda: owner + 1, raising=False)
+    with pytest.raises(OSError, match="belongs to another user"):
+        annotator._ready_temp_dir()

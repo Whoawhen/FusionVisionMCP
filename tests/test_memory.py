@@ -451,6 +451,48 @@ def test_status_reports_models_memory_and_events() -> None:
     assert "to make room for loading c" in status["recent_events"][2]["detail"]
 
 
+def test_status_records_failed_model_loads() -> None:
+    manager = MemoryManager(read_status=lambda: MemoryStatus(available_ram=10 * GB, available_commit=None))
+
+    def _boom() -> object:
+        raise OSError("401 gated repository facebook/sam3")
+
+    cache = IdleReleased(_boom, timeout=0, name="SAM 3", manager=manager)
+    with pytest.raises(OSError, match="gated"):
+        cache.get()
+
+    events = manager.status()["recent_events"]
+    assert len(events) == 1
+    assert events[0]["event"] == "load_failed"
+    assert events[0]["model"] == "SAM 3"
+    assert events[0]["detail"] == "OSError: 401 gated repository facebook/sam3"
+
+
+def test_repeated_failures_keep_one_event_and_a_later_load_works() -> None:
+    manager = MemoryManager(read_status=lambda: MemoryStatus(available_ram=100 * GB, available_commit=None))
+    errors: list[Exception] = [OSError(f"try {n}\nmore text") for n in range(30)]
+
+    def load() -> object:
+        if errors:
+            raise errors.pop(0)
+        return object()
+
+    gated = IdleReleased(load, timeout=0, name="SAM 3", manager=manager)
+    other = IdleReleased(object, timeout=0, name="other", manager=manager)
+    other.get()
+    for _ in range(30):
+        expected = errors[0]
+        with pytest.raises(OSError) as caught:
+            gated.get()
+        assert caught.value is expected
+    events = manager.status()["recent_events"]
+    assert [(e["event"], e["model"]) for e in events] == [("loaded", "other"), ("load_failed", "SAM 3")]
+    assert events[1]["detail"] == "OSError: try 29"
+
+    gated.get()
+    assert manager.status()["recent_events"][-1]["event"] == "loaded"
+
+
 def test_status_records_refusals_and_running_heavy_calls() -> None:
     manager, heavy, other, _ = heavy_setup(commit_gb=2.5)
 

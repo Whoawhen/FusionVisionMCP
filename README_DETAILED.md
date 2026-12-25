@@ -334,7 +334,7 @@ Add these to the server's arguments in your client's config. `fusion-vision-mcp 
 | `--memory-budget` | none | Cap, in GB, on the total size of loaded models |
 | `--memory-reserve` | `2` | GB every load must leave free for other programs |
 | `--idle-timeout` | none | Old name for `--memory-mode`, in minutes |
-| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps` |
+| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps`, for the PyTorch models. These always use the CPU: the ONNX models (default LFM2.5-VL, LFM3-VL, PP-OCRv6, MUSIQ), DPT-Hybrid, ViTMatte, Table Transformer and Heron |
 
 **Models and languages**
 

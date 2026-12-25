@@ -112,6 +112,7 @@ from fusion_vision_mcp.constants import (
 from fusion_vision_mcp.cutouts import CUTOUT_FORMAT
 from fusion_vision_mcp.detection_policy import execute_detection
 from fusion_vision_mcp.images import crop_region
+from fusion_vision_mcp.install_advice import install_advice
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.memory import MODEL_UNAVAILABLE
@@ -546,7 +547,7 @@ def _enrich_aesthetics(app: AppContext, image: Image, result: dict[str, Any], st
             # Report the failure rather than omitting the field: an absent key is
             # indistinguishable from "IQA not configured", which hides a broken backend.
             logger.warning("Technical IQA scoring failed", exc_info=True)
-            result["technical_quality_error"] = str(exc)
+            result["technical_quality_error"] = install_advice(exc) or str(exc)
 
 
 #: Below this absolute delta, two scores are a tie (noise, not a preference).
@@ -2086,8 +2087,19 @@ def caption_with_text(caption_text: str, line: str, kind: str) -> str:
     return f"{kind} {caption_text}" if kind else caption_text
 
 
+def missing_argument(operation: str, *, question: str, object_name: str) -> str | None:
+    """Why a `batch_analyze_images` call cannot run: the argument its operation needs is blank. None when it can."""
+    if operation in ("detect", "count") and not object_name.strip():
+        return f"object_name is required for the {operation!r} operation"
+    if operation == "query" and not question.strip():
+        return "question is required for the 'query' operation"
+    return None
+
+
 def _dispatch(app: AppContext, operation: str, images: list[Image], *, question: str, object_name: str) -> Any:
     """Routes a `batch_analyze_images` operation to the right processor call."""
+    if missing := missing_argument(operation, question=question, object_name=object_name):
+        raise ValueError(missing)
     if operation == "caption":
         # The `caption` tool's default pipeline (since 2026-12-02; Florence-2 alone before).
         return [caption_with_text(*parts) for parts in zip(*caption_parts(app, images), strict=True)]
@@ -2095,8 +2107,6 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         # Must match the `ocr` tool exactly -- see `ocr_pages`.
         return [page["text"] for page in ocr_pages(app, images, ascii_map=True)]
     if operation == "detect":
-        if not object_name.strip():
-            raise ValueError("object_name is required for the 'detect' operation")
         # Same policy as the `detect_objects` tool, or a batch returns different boxes.
         detections = execute_detection(
             app,
@@ -2114,8 +2124,6 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
     if operation == "dense_caption":
         return dense_regions(app, images)
     if operation == "query":
-        if not question.strip():
-            raise ValueError("question is required for the 'query' operation")
         # `query_image`'s default shape (since Output_And_Ingestion_Plan step 6, 2026-12-07; bare strings before).
         used: list[dict[str, Any]] = []
         signals: list[dict[str, Any]] = []
@@ -2126,8 +2134,6 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             for a, u, c in zip(answers, used, confidences, strict=True)
         ]
     if operation == "count":
-        if not object_name.strip():
-            raise ValueError("object_name is required for the 'count' operation")
         # The `count_objects` tool at its defaults (since 2026-12-02; Grounding DINO's tally alone before), without the
         # silhouette check: batching is the throughput path, and the check would pull SAM2 in behind the caller's back
         # once per collapsed image. So no `silhouette`, `consensus` or `estimates` fields.

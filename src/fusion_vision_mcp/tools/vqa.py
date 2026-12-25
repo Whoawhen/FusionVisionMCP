@@ -16,6 +16,7 @@ from fusion_vision_mcp.analysis import (
     clean_labels,
     defect_probe_figures,
     defect_status,
+    missing_argument,
     text_question_readings,
     vqa_answers,
 )
@@ -25,6 +26,7 @@ from fusion_vision_mcp.analysis import (
 from fusion_vision_mcp.forensics import analyze_metadata_anomalies
 from fusion_vision_mcp.images import get_images
 from fusion_vision_mcp.inspection import Anomaly, Observation, analyze_inspection
+from fusion_vision_mcp.install_advice import install_advice
 from fusion_vision_mcp.params import MAX_QUESTION_CHARS, READ_ONLY, ImagePath, Operation, Pages, require_text
 from fusion_vision_mcp.protocols import AppContext
 from fusion_vision_mcp.vqa_confidence import answer_confidences
@@ -348,6 +350,10 @@ def register(mcp: MCPServer) -> None:
         Returns one entry per image in the order given: {src, success, result}, or {src, success: false, error} when that
         image failed. A failure does not stop the rest. The time is the tool's time for each image.
         """
+        # The same for every image, so no file is opened for it. Still one entry per image, as the result promises.
+        if missing := missing_argument(operation, question=question, object_name=object_name):
+            return [{"src": str(src), "success": False, "error": missing} for src in srcs]
+
         results = []
         for src in srcs:
             try:
@@ -361,5 +367,5 @@ def register(mcp: MCPServer) -> None:
                     )
                 results.append({"src": str(src), "success": True, "result": result})
             except Exception as e:  # noqa: BLE001 - reported per-image, batch must continue
-                results.append({"src": str(src), "success": False, "error": str(e)})
+                results.append({"src": str(src), "success": False, "error": install_advice(e) or str(e)})
         return results
