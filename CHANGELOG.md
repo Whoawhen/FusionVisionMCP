@@ -3,6 +3,21 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## v0.9.4 · 2026-12-26
+
+The models are the same, and so are their answers.
+
+- **On Linux and macOS, saved pictures go to a private folder.** Annotated images, cutouts and depth maps used to go to a
+  shared temp folder with a predictable name, where other users of the computer might have been able to read them. On such
+  a computer, update, then delete the old `.fusion_vision_temp` folder in the system's temp folder. Windows already keeps
+  one temp folder per user.
+- When an optional package is missing, the error says what to install.
+- `server_status` also lists models that failed to load, with the reason.
+- `score_aesthetics` checks its cached weights file every time it loads it, and downloads a damaged one again.
+- `batch_analyze_images` reports a missing question or object name without opening the images.
+- `count_objects`' `threshold` must be between 0 and 1, and `measure_framing`'s `low_score_threshold` between 0 and 10.
+- MUSIQ, the technical quality model, always runs on the CPU. The help for `--device` lists the other models that do.
+
 ## v0.9.3 · 2026-12-25
 
 - The Florence-2 code was written anew, and the sample picture replaced with one made for this project. On the test images

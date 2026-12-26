@@ -8,13 +8,13 @@
     "url": "https://github.com/Whoawhen/FusionVisionMCP",
     "source": "github"
   },
-  "version": "0.9.3",
+  "version": "0.9.4",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Whoawhen/FusionVisionMCP/releases/download/v0.9.3/fusion-vision-mcp.mcpb",
+      "identifier": "https://github.com/Whoawhen/FusionVisionMCP/releases/download/v0.9.4/fusion-vision-mcp.mcpb",
       "fileSha256": "",
-      "version": "0.9.3",
+      "version": "0.9.4",
       "transport": {
         "type": "stdio"
       }
