@@ -5,6 +5,12 @@ tuned on.
 
 ## Unreleased
 
+- **`ocr` and `caption` work on Linux servers without a desktop.** They failed with `ImportError: libGL.so.1`, because
+  the OpenCV build installed needed a desktop graphics library. The server now installs the build that doesn't.
+- **Add `--no-sync` to the command in your client's config**, right after `run`: `uv --directory ... run --no-sync
+  fusion-vision-mcp ...`. Without it, `uv run` undid the `--extra cpu` choice, and on Linux downloaded about 2.5 GB of
+  NVIDIA libraries when the server first started. If that happened to you, repeat the `uv sync` command from the README
+  to remove them.
 - **`count_objects` counts overlapping objects better.** Lines of a chart that share one box, or objects drawn over each
   other, are no longer merged. Exact counts on photos went from 54% to 55% and on charts from 51% to 54%, on images used
   before. Now and then it counts an object twice.

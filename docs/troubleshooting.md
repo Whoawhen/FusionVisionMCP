@@ -25,6 +25,13 @@ uv sync --extra cpu --extra ocr-specialist --extra iqa
 `[tool.uv.sources]`. `pip` ignores that setting and installs the default build, which on Linux pulls in about 2 GB
 of unused NVIDIA libraries. Use `uv`.
 
+**On Linux, `uv` downloads NVIDIA libraries after a CPU install.** A `uv run` without `--no-sync` reinstalls packages
+without your extras, and PyTorch's default Linux build needs those libraries. Add `--no-sync` after `run` in your
+client's config, then repeat the `uv sync` command above: it puts the CPU build back and removes them.
+
+**`ImportError: libGL.so.1` on Linux.** Versions up to 0.9.4 installed an OpenCV build that needs a desktop graphics
+library, so `ocr` and `caption` failed on servers without one. Update, then repeat the `uv sync` command.
+
 **`--extra cu130` installed, but the server runs on CPU.** Your driver must support CUDA 13. Check with `nvidia-smi`.
 `--device cuda` pins the server to the GPU instead of auto-detecting.
 
@@ -40,11 +47,12 @@ what works are welcome.
 1. Run the exact command from your config in a terminal, from a folder *other* than the checkout, with `--help`
    added:
    ```bash
-   uv --directory /path/to/FusionVisionMCP run fusion-vision-mcp --help
+   uv --directory /path/to/FusionVisionMCP run --no-sync fusion-vision-mcp --help
    ```
-   If that fails, the path is wrong or the install is incomplete.
+   If that fails, the path is wrong or the install is incomplete: `--no-sync` never installs anything, so run
+   [the `uv sync` command](../README.md#2-install) first.
 2. The usual cause is a config without `--directory`. Clients start servers from their own folder, so
-   `uv run fusion-vision-mcp` alone can't find the project.
+   `uv run --no-sync fusion-vision-mcp` alone can't find the project.
 3. On Windows, backslashes in JSON must be doubled (`C:\\AI\\FusionVisionMCP`), or use forward slashes.
 4. Restart the client, or reload its MCP servers, after changing its config.
 
@@ -129,7 +137,7 @@ These only apply to working on the server from an editable install.
 - **Reinstalling fails with "Access is denied" on Windows.** A running MCP client holds `fusion-vision-mcp.exe` open.
   Stop the clients' servers (or end the `fusion-vision-mcp` processes) first.
 - **`uv tool install` gives two OpenCV builds.** `uv tool install` ignores `[tool.uv] override-dependencies`; pass
-  `--overrides scripts/tool_overrides.txt`. Only `opencv_contrib_python` should be in the tool's site-packages.
+  `--overrides scripts/tool_overrides.txt`. Only `opencv_contrib_python_headless` should be in the tool's site-packages.
 - **`ModuleNotFoundError: No module named '_libvips'`.** The `pyvips` dependency must read `pyvips[binary]`, which
   ships libvips inside the wheel.
 - **Running the tests:** see [tests/README.md](../tests/README.md).

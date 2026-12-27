@@ -1,4 +1,6 @@
 # `uv tool install` ignores [tool.uv] override-dependencies, so the reinstall passes these with --overrides.
-# Keep in step with pyproject.toml: opencv-contrib-python must be the only cv2 (img2table needs cv2.ximgproc).
+# Keep in step with pyproject.toml: opencv-contrib-python-headless must be the only cv2 (img2table needs
+# cv2.ximgproc, and the desktop builds need libGL.so.1, which a Linux server doesn't have).
+opencv-contrib-python; sys_platform == "never"
 opencv-python; sys_platform == "never"
 opencv-python-headless; sys_platform == "never"

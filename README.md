@@ -73,8 +73,11 @@ scoring; leave them in.
 Check it starts (this loads no models, so it is quick):
 
 ```bash
-uv run fusion-vision-mcp --help
+uv run --no-sync fusion-vision-mcp --help
 ```
+
+Keep `--no-sync` in every `uv run` command here. Without it, `uv run` reinstalls packages without the extras you chose,
+which on Linux replaces the CPU build of PyTorch with about 2.5 GB of NVIDIA libraries.
 
 **To update later**, run `git pull`, repeat the `uv sync` command above, and restart your client. Read the top of
 [CHANGELOG.md](CHANGELOG.md) first: it lists what to check.
@@ -112,7 +115,7 @@ backslashes in JSON.
 **Claude Code:**
 
 ```bash
-claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run fusion-vision-mcp --memory-mode standard
+claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run --no-sync fusion-vision-mcp --memory-mode standard
 ```
 
 **Claude Desktop, Cline, Cursor, VS Code and other JSON-configured clients** (in the client's MCP settings file):
@@ -122,7 +125,7 @@ claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run fusio
   "mcpServers": {
     "fusionvision": {
       "command": "uv",
-      "args": ["--directory", "/path/to/FusionVisionMCP", "run", "fusion-vision-mcp", "--memory-mode", "standard"]
+      "args": ["--directory", "/path/to/FusionVisionMCP", "run", "--no-sync", "fusion-vision-mcp", "--memory-mode", "standard"]
     }
   }
 }
@@ -133,7 +136,7 @@ Restart the client (or reload its MCP servers) after editing the file.
 To turn on an option from step 3, add it to the end of the command. For example, to allow websites:
 
 ```bash
-claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run fusion-vision-mcp --memory-mode standard --allow-urls
+claude mcp add fusionvision -- uv --directory /path/to/FusionVisionMCP run --no-sync fusion-vision-mcp --memory-mode standard --allow-urls
 ```
 
 In JSON, it is one more item at the end of `args`: `"--memory-mode", "standard", "--allow-urls"]`.

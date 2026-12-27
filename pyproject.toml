@@ -73,9 +73,10 @@ optional-dependencies.ocr-specialist = [
     "easyocr>=1.7.2",
     # `ocr(tables=true)` (tables.py): img2table's ruled tables, kept where Table Transformer agrees. Pinned to the
     # version tables round 44 measured; it needs OpenCV's contrib modules (cv2.ximgproc), so the contrib build is the
-    # one `cv2` here, at the version the round ran on (the headless build's, so OCR is unchanged).
+    # one `cv2` here, at the version the round ran on. Headless: the desktop build needs libGL.so.1, which a Linux
+    # server doesn't have, and `import cv2` failed there (a clean Ubuntu 24.04, 2026-12-27).
     "img2table==2",
-    "opencv-contrib-python==5.0.0.93",
+    "opencv-contrib-python-headless==5.0.0.93",
     # PP-OCRv6 English on ONNX Runtime: the `ocr` engine. 3.x is the first line with the
     # English PP-OCRv6 recognizer; see ppocr_engine.py.
     "rapidocr>=3.9",
@@ -96,11 +97,12 @@ dev = [
 ]
 
 [tool.uv]
-# easyocr needs opencv-python-headless, rapidocr opencv-python and img2table opencv-contrib-python. All three
+# easyocr needs opencv-python-headless, rapidocr opencv-python and img2table opencv-contrib-python. All of them
 # install the same `cv2` package, so whichever lands last silently overwrites the others. This keeps only
-# opencv-contrib-python (since 2026-12-17; the headless build before): it holds everything the other two do, plus
-# the cv2.ximgproc img2table uses, and it is pinned to the version the headless build was.
+# opencv-contrib-python-headless, named in `ocr-specialist`: it has the cv2.ximgproc img2table uses, and it needs no
+# desktop graphics library. Keep scripts/tool_overrides.txt in step (tests/test_install.py checks both).
 override-dependencies = [
+    "opencv-contrib-python; sys_platform == 'never'",
     "opencv-python-headless; sys_platform == 'never'",
     "opencv-python; sys_platform == 'never'",
 ]
@@ -121,6 +123,8 @@ index = [
     { name = "pytorch-cpu", url = "https://download.pytorch.org/whl/cpu", explicit = true },
     { name = "pytorch-cu130", url = "https://download.pytorch.org/whl/cu130", explicit = true },
 ]
+# Never installed, but `uv lock` tried to build them from source to read their metadata, and failed on Windows.
+no-build-package = [ "opencv-contrib-python", "opencv-python", "opencv-python-headless" ]
 # One or the other, never both. Declaring the conflict is what lets a single
 # uv.lock hold both resolutions. It also means `uv sync --all-extras` fails by
 # design -- CI names the extras they want instead.

@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   test:
+    env:
+      UV_NO_SYNC: '1' # a bare `uv run` drops the extras and swaps the CPU PyTorch for the CUDA one
     runs-on: ubuntu-24.04 # pinned 2026-10-16: ubuntu-latest moves to 26 on 2026-10-19; move deliberately
     steps:
       - name: Checkout
@@ -23,6 +25,16 @@ jobs:
           python-version-file: pyproject.toml
       - name: Install the project (CPU build; cpu/cu130 are conflicting extras, so --all-extras is invalid)
         run: uv sync --extra cpu --extra iqa --extra ocr-specialist --dev
+      - name: Check the install (one OpenCV, not linked to libGL, which this runner has and a plain server does not; no CUDA)
+        run: |
+          uv run python -c "import cv2; cv2.ximgproc"
+          packages=$(uv pip list --format=freeze)
+          echo "$packages" | grep -iE '^(opencv|torch|nvidia|triton)'
+          [ "$(echo "$packages" | grep -i '^opencv' | cut -d= -f1)" = "opencv-contrib-python-headless" ]
+          ! echo "$packages" | grep -iE '^(nvidia|triton)' || exit 1
+          lib=$(find .venv -path '*/cv2/cv2*.so')
+          linked=$(ldd "$lib")
+          ! echo "$linked" | grep -iE 'libGL\.so' || exit 1
       - name: Start memory sampler (RAM, swap, pages swapped in/out every 15 s; does the 16 GB runner page?)
         run: |
           nohup bash -c 'while true; do

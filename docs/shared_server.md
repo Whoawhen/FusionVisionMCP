@@ -14,8 +14,8 @@ serves all of them, and one memory manager sees every call.
 [Install](../README.md#2-install) the server first, then start it from the checkout:
 
 ```shell
-uv run fusion-vision-mcp --transport streamable-http            # http://127.0.0.1:8765/mcp
-uv run fusion-vision-mcp --transport streamable-http --port 9000 --memory-mode aggressive
+uv run --no-sync fusion-vision-mcp --transport streamable-http  # http://127.0.0.1:8765/mcp
+uv run --no-sync fusion-vision-mcp --transport streamable-http --port 9000 --memory-mode aggressive
 ```
 
 The server opens only files on this computer unless you add `--allow-urls` or `--allow-local-network`. The choice
