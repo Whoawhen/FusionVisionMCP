@@ -22,8 +22,8 @@ _REPLAY = Path(__file__).parent / "c1_lfm3_replay.json"
 
 def test_replay_matches_the_gates_cached_counts() -> None:
     """25 cached LFM3 replies from VisionBench rounds 33 (photos) and 35 (flat), picked to cover a parse failure,
-    envelope/nested drops, a 36-box crowd, zeros and LFM3-says-none. The full sets (231 + 300) replayed identically
-    when this shipped; this fixture keeps a slice of that."""
+    overlapping boxes, a 36-box crowd, zeros and LFM3-says-none. The full sets (231 + 300) are re-scored by VisionBench
+    `lfm3_same_label_gate.py`; this fixture keeps a slice of that."""
     rows = json.loads(_REPLAY.read_text(encoding="utf-8"))
     assert len(rows) >= 20 and any(r["box_count"] is None for r in rows) and any(r["shipped"] == 0 for r in rows)
     for r in rows:
@@ -52,6 +52,26 @@ def test_no_array_is_a_parse_failure_and_an_empty_array_is_zero() -> None:
 def test_inverted_and_empty_boxes_are_dropped() -> None:
     raw = json.dumps([{"bbox_2d": [500, 500, 400, 600]}, {"bbox_2d": [10, 10, 10, 50]}, {"bbox_2d": [0, 0, 100, 100]}])
     assert parse_norm_boxes(raw, 100, 100)["filtered_bboxes"] == [[0, 0, 10, 10]]
+
+
+def _boxes(*items: tuple[list[int], str]) -> str:
+    return json.dumps([{"bbox_2d": box, "label": label} for box, label in items])
+
+
+def test_a_box_repeated_under_the_same_label_is_counted_once() -> None:
+    out = parse_norm_boxes(_boxes(([0, 0, 100, 100], "Cat"), ([0, 0, 100, 101], " cat ")), 1000, 1000)
+    assert out["filtered_count"] == 1 and out["duplicates_dropped"] == 1 and out["raw_count"] == 2
+
+
+def test_chart_lines_that_share_the_plot_box_are_counted_by_label() -> None:
+    """LFM3 names each line by its legend and boxes the whole plot for all of them."""
+    out = parse_norm_boxes(_boxes(*[([50, 50, 950, 950], f"series {i}") for i in range(7)]), 1000, 1000)
+    assert out["filtered_count"] == 7 and out["duplicates_dropped"] == 0
+
+
+def test_overlapping_and_nested_boxes_are_separate_objects() -> None:
+    raw = _boxes(([0, 0, 400, 400], "leg"), ([0, 0, 400, 300], "leg"), ([50, 50, 150, 150], "leg"))
+    assert parse_norm_boxes(raw, 1000, 1000)["filtered_count"] == 3
 
 
 def test_fusion_keeps_zero_and_falls_back_on_an_unparsed_reply() -> None:
@@ -173,7 +193,7 @@ def test_count_reliability_follows_the_path_that_made_the_count() -> None:
     from fusion_vision_mcp.analysis import count_reliability
 
     photo = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "lfm3_boxes"})
-    assert photo is not None and photo["exact_pct"] == 78.9 and "LFM3" in photo["basis"]
+    assert photo is not None and photo["exact_pct"] == 83.3 and "LFM3" in photo["basis"]
     flat = count_reliability({"count": 5, "detector": "florence2", "count_basis": "lfm3_boxes"})
     assert flat is not None and flat["reported"] == "4+" and "flat-image" in flat["basis"]
     today = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "detector"})
@@ -220,7 +240,7 @@ def test_flat_agreement_compares_lfm25_with_the_fused_count() -> None:
 def test_flat_disagreement_carries_the_disagree_figure() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), _Lfm25(count="2"))
     assert out["count_agreement"]["agree"] is False
-    assert out["count_agreement"]["exact"][0]["pct"] == 44.9
+    assert out["count_agreement"]["exact"][0]["pct"] == 50.7
 
 
 def test_flat_agreement_is_omitted_when_lfm3_cannot_load() -> None:
@@ -232,7 +252,7 @@ def test_photo_agreement_uses_round_33_against_the_fused_count() -> None:
     result = {**_gd(2), "candidates_below": []}
     out = _finish(result, _Counter(_THREE), _Lfm25(count="three"))
     assert out["count"] == 3 and out["count_agreement"]["agree"] is True
-    assert out["count_agreement"]["exact"] == [{"pct": 85.6, "n": 97}]
+    assert out["count_agreement"]["exact"] == [{"pct": 83.3, "n": 102}]
 
 
 def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> None:

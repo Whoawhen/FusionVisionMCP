@@ -90,12 +90,13 @@ VQA_COUNT_QUESTION: Final[str] = "How many {name}? Answer with one number."
 
 #: `count_objects`' LFM3 box count (Counting_Improvement_Plan_2 step C1, arm `gate_shipped0_lfm3_boxes`, 2026-11-27):
 #: when today's count (detector + `lfm_check`) is 1 or more, LFM3-VL-2B (ONNX, `q8`) is asked for boxes and the count
-#: becomes the boxes left after the envelope and nested-box filters; a zero is never sent. VisionBench
+#: becomes the boxes left without same-label duplicates (`lfm3_boxes`); a zero is never sent. VisionBench
 #: `plan_c1_confirm_gate.py` (photos, round 33, n=231: exact 44.6% -> 55.4%, +10.8, CI +6.5 to +15.6) and
 #: `plan_c1_flat_confirm.py` (flat, round 35, n=300: 62.0% -> 78.0%, +16.0, CI +11.0 to +21.3; absent objects 88.0%
 #: both), on onnxruntime 1.30. Re-run live on onnxruntime 1.32 (2026-12-21, `results/*_ort132.json`), the figures the
 #: tool quotes: photos 44.6% -> 54.1% (+9.5, CI +5.2 to +13.9), flat 62.0% -> 78.7% (+16.7, CI +11.7 to +21.7), absent
-#: on flat images 88.0% both. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
+#: on flat images 88.0% both. Those used the envelope and nested-box filters; the same-label rule that replaced them
+#: (2026-12-27, `lfm3_same_label_gate.py`, the same replies) gives photos 55.4%, flat 79.3%, absent 88.0%. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
 #: `plan_c0_controls.py` and `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a
 #: fresh gate.
 LFM3_ONNX_MODEL: Final[str] = "LiquidAI/LFM3-VL-2B-ONNX"
@@ -798,20 +799,20 @@ COUNT_RELIABILITY_BASIS: Final[str] = (
     "fresh photo counts of objects that were present, by the count reported; 4+ pools every count of 4 or more"
 )
 #: The same, for a count C1 replaced with LFM3's boxes (`count_basis: "lfm3_boxes"`). VisionBench
-#: `benchmarks/plan_c1_reliability.py` -> `results/plan_c1_reliability.json`, from the C1 gates' cached rows, on objects
+#: `benchmarks/lfm3_same_label_gate.py` -> `results/lfm3_same_label_gate.json`, from the C1 gates' cached rows, on objects
 #: that were present (truth >= 1), the population the round 26 table uses: photos round 33, flat round 35. A count C1
 #: did not replace (0, an unparsed reply, LFM3 unavailable) keeps the round 26 table on photos and none on flat images.
 COUNT_RELIABILITY_LFM3: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"1": (78.9, 57), "2": (60.0, 35), "3": (66.7, 18), "4+": (59.4, 32)},
-    "florence2": {"1": (82.7, 81), "2": (96.4, 28), "3": (81.2, 16), "4+": (60.9, 64)},
+    "grounding_dino": {"1": (83.3, 54), "2": (62.9, 35), "3": (66.7, 18), "4+": (54.3, 35)},
+    "florence2": {"1": (85.9, 78), "2": (96.4, 28), "3": (81.2, 16), "4+": (65.2, 66)},
 }
 COUNT_RELIABILITY_LFM3_BASIS: Final[dict[str, str]] = {
     "grounding_dino": (
-        "fresh photo counts made by LFM3's boxes, objects that were present, by the count reported; "
+        "photo counts made by LFM3's boxes, objects that were present, by the count reported; "
         "4+ pools every count of 4 or more"
     ),
     "florence2": (
-        "fresh flat-image counts made by LFM3's boxes, objects that were present, by the count reported; "
+        "flat-image counts made by LFM3's boxes, objects that were present, by the count reported; "
         "4+ pools every count of 4 or more"
     ),
 }
@@ -828,13 +829,14 @@ COUNT_AGREEMENT_EXACT: Final[dict[str, tuple[tuple[float, int], tuple[float, int
 #: `results/plan_c2_fused_agreement.json`, the original C2 rule committed before the run, each path judged on its own):
 #: LFM2.5-VL's count against the fused count, on objects that were present. Photos round 33: agree exact 85.6% (n 97),
 #: disagree 29.8% (n 47). Flat round 35: 87.8% (n 131), 44.9% (n 69). Both passed ("passed on one set" each).
+#: Re-scored 2026-12-27 with the same-label box rule (`lfm3_same_label_gate.py`, the same rounds, so images seen before).
 COUNT_AGREEMENT_FUSED: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"agree": (85.6, 97), "disagree": (29.8, 47)},
-    "florence2": {"agree": (87.8, 131), "disagree": (44.9, 69)},
+    "grounding_dino": {"agree": (83.3, 102), "disagree": (31.0, 42)},
+    "florence2": {"agree": (87.8, 131), "disagree": (50.7, 69)},
 }
 COUNT_AGREEMENT_FUSED_BASIS: Final[str] = (
     "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; "
-    "fresh images, objects that were present"
+    "objects that were present"
 )
 COUNT_AGREEMENT_BASIS: Final[str] = (
     "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; two "

@@ -175,9 +175,9 @@ Boxes cannot show whether two things touch, because they overlap as soon as one 
 
 Counts a named object. Use this for "how many", not `detect_objects`.
 
-**How far to trust it.** Exact on 54% of new photo counts and 79% of flat-image counts (clip art, charts, screenshots).
-`count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact about 86% of the
-time; when it differed, 30% on photos and 45% on flat images.
+**How far to trust it.** Exact on 55% of photo counts and 79% of flat-image counts (clip art, charts, screenshots).
+`count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact about 85% of the
+time; when it differed, 31% on photos and 51% on flat images.
 
 | Argument | Default | |
 | --- | --- | --- |

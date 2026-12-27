@@ -16,8 +16,8 @@
     "h": 1280,
     "answer": "[\n  {\"bbox_2d\": [166, 292, 831, 383], \"label\": \"mountain\"},\n  {\"bbox_2d\": [290, 288, 576, 388], \"label\": \"mountain\"},\n  {\"bbox_2d\": [511, 293, 706, 388], \"label\": \"mountain\"},\n  {\"bbox_2d\": [637, 296, 838, 383], \"label\": \"mountain\"}\n]",
     "shipped": 1,
-    "box_count": 3,
-    "fused": 3
+    "box_count": 4,
+    "fused": 4
   },
   {
     "set": "f35",
@@ -46,8 +46,8 @@
     "h": 769,
     "answer": "[\n  {\"bbox_2d\": [206, 386, 375, 722], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [208, 662, 546, 833], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [352, 506, 545, 706], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [372, 362, 793, 823], \"label\": \"ribbon\"},\n  {\"bbox_2d\": [557, 481, 794, 826], \"label\": \"ribbon\"}\n]",
     "shipped": 1,
-    "box_count": 4,
-    "fused": 4
+    "box_count": 5,
+    "fused": 5
   },
   {
     "set": "f35",
@@ -56,8 +56,8 @@
     "h": 2048,
     "answer": "[{\"bbox_2d\": [0, 68, 300, 840], \"label\": \"leg\"}, {\"bbox_2d\": [100, 0, 420, 440], \"label\": \"leg\"}, {\"bbox_2d\": [220, 0, 490, 480], \"label\": \"leg\"}, {\"bbox_2d\": [330, 222, 485, 470], \"label\": \"leg\"}, {\"bbox_2d\": [410, 460, 630, 998], \"label\": \"leg\"}, {\"bbox_2d\": [620, 215, 780, 470], \"label\": \"leg\"}, {\"bbox_2d\": [610, 220, 910, 840], \"label\": \"leg\"}, {\"bbox_2d\": [670, 0, 930, 998], \"label\": \"leg\"}, {\"bbox_2d\": [750, 0, 999, 838], \"label\": \"leg\"}]",
     "shipped": 4,
-    "box_count": 7,
-    "fused": 7
+    "box_count": 9,
+    "fused": 9
   },
   {
     "set": "f35",
@@ -106,8 +106,8 @@
     "h": 828,
     "answer": "[{\"bbox_2d\": [55, 196, 252, 442], \"label\": \"Attacker... ...fled\"}, {\"bbox_2d\": [28, 442, 252, 655], \"label\": \"...killed self\"}, {\"bbox_2d\": [222, 542, 355, 795], \"label\": \"...subdued attacker\"}, {\"bbox_2d\": [295, 595, 368, 768], \"label\": \"*\"}, {\"bbox_2d\": [305, 552, 368, 672], \"label\": \"Bystander ...shot attacker *\"}, {\"bbox_2d\": [305, 652, 368, 795], \"label\": \"5.1\"}, {\"bbox_2d\": [545, 262, 795, 655], \"label\": \"Police... ...shot attacker\"}, {\"bbox_2d\": [545, 442, 735, 752], \"label\": \"7.6% ...subdued attacker\"}, {\"bbox_2d\": [545, 152, 705, 442], \"label\": \"8.8%\"}, {\"bbox_2d\": [545, 152, 655, 352], \"label\": \"Attacker killed self ...surrendered\"}]",
     "shipped": 3,
-    "box_count": 9,
-    "fused": 9
+    "box_count": 10,
+    "fused": 10
   },
   {
     "set": "f35",
@@ -126,8 +126,8 @@
     "h": 768,
     "answer": "[{\"bbox_2d\": [0, 0, 631, 783], \"label\": \"orange\"}, {\"bbox_2d\": [30, 31, 999, 988], \"label\": \"orange\"}]",
     "shipped": 1,
-    "box_count": 1,
-    "fused": 1
+    "box_count": 2,
+    "fused": 2
   },
   {
     "set": "r33",
@@ -136,8 +136,8 @@
     "h": 683,
     "answer": "[{\"bbox_2d\": [0, 0, 521, 961], \"label\": \"palm tree\"}, {\"bbox_2d\": [182, 0, 999, 999], \"label\": \"palm tree\"}, {\"bbox_2d\": [568, 691, 895, 999], \"label\": \"palm tree\"}]",
     "shipped": 1,
-    "box_count": 2,
-    "fused": 2
+    "box_count": 3,
+    "fused": 3
   },
   {
     "set": "r33",
@@ -216,8 +216,8 @@
     "h": 768,
     "answer": "[{\"bbox_2d\": [0, 556, 703, 997], \"label\": \"table\"}, {\"bbox_2d\": [285, 567, 807, 997], \"label\": \"table\"}, {\"bbox_2d\": [122, 533, 902, 892], \"label\": \"table\"}, {\"bbox_2d\": [415, 509, 957, 791], \"label\": \"table\"}]",
     "shipped": 1,
-    "box_count": 1,
-    "fused": 1
+    "box_count": 4,
+    "fused": 4
   },
   {
     "set": "r33",
@@ -236,8 +236,8 @@
     "h": 723,
     "answer": "[{\"bbox_2d\": [24, 537, 457, 942], \"label\": \"goat\"}, {\"bbox_2d\": [515, 503, 992, 956], \"label\": \"goat\"}, {\"bbox_2d\": [587, 492, 801, 857], \"label\": \"goat\"}]",
     "shipped": 2,
-    "box_count": 2,
-    "fused": 2
+    "box_count": 3,
+    "fused": 3
   },
   {
     "set": "r33",
@@ -246,7 +246,7 @@
     "h": 680,
     "answer": "[{\"bbox_2d\": [158, 107, 287, 278], \"label\": \"trousers\"}, {\"bbox_2d\": [218, 122, 290, 281], \"label\": \"trousers\"}, {\"bbox_2d\": [332, 196, 398, 292], \"label\": \"trousers\"}, {\"bbox_2d\": [362, 217, 421, 315], \"label\": \"trousers\"}, {\"bbox_2d\": [383, 252, 442, 331], \"label\": \"trousers\"}, {\"bbox_2d\": [462, 321, 535, 421], \"label\": \"trousers\"}, {\"bbox_2d\": [515, 333, 585, 477], \"label\": \"trousers\"}, {\"bbox_2d\": [418, 432, 665, 701], \"label\": \"trousers\"}, {\"bbox_2d\": [532, 465, 815, 906], \"label\": \"trousers\"}, {\"bbox_2d\": [822, 775, 930, 998], \"label\": \"trousers\"}]",
     "shipped": 4,
-    "box_count": 9,
-    "fused": 9
+    "box_count": 10,
+    "fused": 10
   }
 ]

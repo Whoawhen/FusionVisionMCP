@@ -1,9 +1,11 @@
 """Reading LFM3-VL-2B's box reply, and C1's fusion rule, for `count_objects` (Counting_Improvement_Plan_2 step C1).
 
-Ported verbatim from VisionBench at `d2a30f4`: `extract_json_array` and `parse_norm_boxes` from
-`benchmarks/plan_c0_controls.py`, `fuse_count` (arm `gate_shipped0_lfm3_boxes` only) from
-`benchmarks/plan_c1_gated_fusion.py`. Pure Python + `geometry`, so torch-free and on the eager import path. The gates
-measured exactly this code: change it and the figures in `constants` no longer describe it.
+`extract_json_array`, the box parsing and `fuse_count` (arm `gate_shipped0_lfm3_boxes`) are ported from VisionBench at
+`d2a30f4` (`benchmarks/plan_c0_controls.py`, `benchmarks/plan_c1_gated_fusion.py`). The filter on the parsed boxes is
+this project's own since 2026-12-27 (`_same_label_duplicates`; VisionBench `benchmarks/lfm3_same_label_gate.py`): the
+port used the envelope and nested-box filters built for Grounding DINO and Florence-2, which turned the 7 lines of a
+chart into 1. Pure Python + `geometry`, so torch-free and on the eager import path. The gates measured exactly this
+code: change it and the figures in `constants` no longer describe it.
 """
 
 from __future__ import annotations
@@ -12,7 +14,10 @@ import json
 import re
 from typing import Any
 
-from fusion_vision_mcp.geometry import envelope_indices, nested_indices
+from fusion_vision_mcp.geometry import box_iou
+
+#: Two boxes with the same label and this IoU or more are one object listed twice.
+_DUPLICATE_IOU = 0.90
 
 
 def extract_json_array(raw_text: str) -> tuple[list[Any] | None, bool]:
@@ -35,6 +40,20 @@ def extract_json_array(raw_text: str) -> tuple[list[Any] | None, bool]:
     return parsed, True
 
 
+def _same_label_duplicates(bboxes: list[list[int]], labels: list[str]) -> set[int]:
+    """Indices of boxes that repeat an earlier kept box: same label (trimmed, lower-case) and IoU >= `_DUPLICATE_IOU`.
+
+    LFM3 names each line of a chart by its legend and gives them all the same plot-sized box, so the label has to
+    match too. Such boxes count the lines without locating them.
+    """
+    names = [label.strip().lower() for label in labels]
+    kept: list[int] = []
+    for i, box in enumerate(bboxes):
+        if not any(names[i] == names[k] and box_iou(box, bboxes[k]) >= _DUPLICATE_IOU for k in kept):
+            kept.append(i)
+    return set(range(len(bboxes))) - set(kept)
+
+
 def parse_norm_boxes(
     raw_text: str,
     width: int,
@@ -42,7 +61,7 @@ def parse_norm_boxes(
     *,
     coord_order: str = "xyxy",
 ) -> dict[str, Any]:
-    """Parse normalized [0, 1000] JSON boxes -> pixel boxes + post-geometry filtered boxes."""
+    """Parse normalized [0, 1000] JSON boxes -> pixel boxes, and those left without same-label duplicates."""
     arr, ok = extract_json_array(raw_text)
     if not ok or arr is None:
         return {
@@ -52,8 +71,7 @@ def parse_norm_boxes(
             "raw_bboxes": [],
             "filtered_bboxes": [],
             "labels": [],
-            "envelope_dropped": 0,
-            "nested_dropped": 0,
+            "duplicates_dropped": 0,
         }
 
     raw_bboxes: list[list[int]] = []
@@ -87,10 +105,8 @@ def parse_norm_boxes(
         raw_bboxes.append([px1, py1, px2, py2])
         labels.append(label)
 
-    env = envelope_indices(raw_bboxes)
-    kept_after_env = [b for i, b in enumerate(raw_bboxes) if i not in env]
-    nest = nested_indices(kept_after_env, scores=None)
-    filtered = [b for i, b in enumerate(kept_after_env) if i not in nest]
+    duplicates = _same_label_duplicates(raw_bboxes, labels)
+    filtered = [b for i, b in enumerate(raw_bboxes) if i not in duplicates]
     return {
         "parse_ok": True,
         "raw_count": len(raw_bboxes),
@@ -98,8 +114,7 @@ def parse_norm_boxes(
         "raw_bboxes": raw_bboxes,
         "filtered_bboxes": filtered,
         "labels": labels,
-        "envelope_dropped": len(env),
-        "nested_dropped": len(nest),
+        "duplicates_dropped": len(duplicates),
     }
 
 

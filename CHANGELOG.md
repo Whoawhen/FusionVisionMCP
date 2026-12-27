@@ -3,6 +3,12 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## Unreleased
+
+- **`count_objects` counts overlapping objects better.** Lines of a chart that share one box, or objects drawn over each
+  other, are no longer merged. Exact counts on photos went from 54% to 55% and on charts from 51% to 54%, on images used
+  before. Now and then it counts an object twice.
+
 ## v0.9.4 · 2026-12-26
 
 The models are the same, and so are their answers.

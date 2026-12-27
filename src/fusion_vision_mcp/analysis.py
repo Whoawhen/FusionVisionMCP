@@ -954,7 +954,7 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
     """C1 (`gate_shipped0_lfm3_boxes`): replace a count of 1 or more with LFM3-VL-2B's filtered box count, in place.
 
     A count of 0 is returned unchanged and LFM3 is not asked. Otherwise the reply is parsed (`lfm3_boxes`) and, when it
-    parses, `count` becomes the boxes left after the envelope and nested-box filters, `bboxes` those boxes (pixels),
+    parses, `count` becomes the boxes left without same-label duplicates, `bboxes` those boxes (pixels),
     `scores` None, `count_basis` "lfm3_boxes" and `count_model` the model; the boxes it replaced go to `detector_boxes`.
     `detector_count` stays the detector's. An unparsed reply keeps today's count and boxes, as the gates did. If LFM3
     cannot load, today's count stands and `box_check.skipped` says why: never a tool error.
@@ -975,7 +975,7 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
         "reply": reply["answer"],
         "parse_ok": parsed["parse_ok"],
         "boxes_returned": parsed["raw_count"],
-        "boxes_dropped": parsed["envelope_dropped"] + parsed["nested_dropped"],
+        "boxes_dropped": parsed["duplicates_dropped"],
         "hit_token_cap": bool(reply.get("hit_token_cap")),
     }
     result["box_check"] = check

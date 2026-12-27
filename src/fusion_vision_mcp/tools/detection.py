@@ -342,9 +342,9 @@ def register(mcp: MCPServer) -> None:
     ) -> list[dict[str, Any]]:
         """Count how many of a named object an image shows. Use this, not `detect_objects`, for "how many".
 
-        How far to trust it: exact on 54% of fresh photo counts and 79% of flat-image counts (clip art, charts, screenshots).
-        `count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact about 86%
-        of the time; when it differed, 30% (photos) or 45% (flat). Re-check a count that disagrees.
+        How far to trust it: exact on 55% of photo counts and 79% of flat-image counts (clip art, charts, screenshots).
+        `count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact about 85%
+        of the time; when it differed, 31% (photos) or 51% (flat). Re-check a count that disagrees.
 
         - Crowds: report `crowd_range` rather than `count` when it is present; it held the true count for about 80% of crowds.
           If you expect only one or a few objects, its presence suggests `count` is too high.
