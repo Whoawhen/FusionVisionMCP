@@ -966,7 +966,7 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
     try:
         reply = counter.box_reply(image, object_name)
     except MODEL_UNAVAILABLE as exc:
-        logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects keeps today's count")
+        logger.warning(f"LFM3-VL unavailable ({exc}); count_objects keeps today's count")
         result["box_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
         return
     parsed = parse_norm_boxes(reply["answer"], image.width, image.height, coord_order="xyxy")
@@ -1069,7 +1069,7 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
         try:
             reply = counter.crop_check_reply(crop, object_name)
         except MODEL_UNAVAILABLE as exc:
-            logger.warning(f"LFM3-VL ONNX unavailable ({exc}); count_objects skips the crop check")
+            logger.warning(f"LFM3-VL unavailable ({exc}); count_objects skips the crop check")
             result["crop_check"] = {"skipped": f"LFM3-VL unavailable ({exc}); the count before it stands"}
             return
         denied, alt = _parse_denial(reply["answer"])

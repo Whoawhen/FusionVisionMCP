@@ -8,6 +8,11 @@ tuned on.
 - **`count_objects` counts overlapping objects better.** Lines of a chart that share one box, or objects drawn over each
   other, are no longer merged. Exact counts on photos went from 54% to 55% and on charts from 51% to 54%, on images used
   before. Now and then it counts an object twice.
+- **Counting is about 2 seconds faster per image.** The model that re-counts, LFM3-VL-2B, now runs on Intel's OpenVINO on
+  64-bit Intel and AMD computers with Windows or Linux, about 1.6 times as fast as before. Other computers use the same
+  model as before. The first count after updating downloads 2.2 GB. The old copy, `models--LiquidAI--LFM3-VL-2B-ONNX` in
+  the Hugging Face cache, is then not needed.
+- OpenVINO comes with a package that reports usage to Intel. The server blocks it from loading, so nothing is sent.
 
 ## v0.9.4 · 2026-12-26
 

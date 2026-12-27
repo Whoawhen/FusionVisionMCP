@@ -7,6 +7,7 @@ FusionVisionMCP is written and maintained by [Whoawhen](https://github.com/Whoaw
 | Model | Publisher |
 | --- | --- |
 | [LFM2.5-VL-3B](https://huggingface.co/LiquidAI/LFM2.5-VL-3B-ONNX), [LFM3-VL-2B](https://huggingface.co/LiquidAI/LFM3-VL-2B-ONNX) | Liquid AI |
+| [LFM3-VL-2B for OpenVINO](https://huggingface.co/OpenVINO/LFM3-VL-2B-int8-ov) | Intel, from Liquid AI's model |
 | [SAM 3](https://huggingface.co/facebook/sam3), [SAM 2.1](https://huggingface.co/facebook/sam2.1-hiera-small), [DINOv2](https://huggingface.co/facebook/dinov2-large) | Meta |
 | [Grounding DINO](https://huggingface.co/IDEA-Research/grounding-dino-tiny) | IDEA Research |
 | [Florence-2](https://huggingface.co/florence-community/Florence-2-large), [Table Transformer](https://huggingface.co/microsoft/table-transformer-detection) | Microsoft |
@@ -20,4 +21,4 @@ FusionVisionMCP is written and maintained by [Whoawhen](https://github.com/Whoaw
 
 ## Software
 
-RapidOCR, EasyOCR, img2table, OpenCV, PyTorch, ONNX Runtime, Hugging Face Transformers and the MCP Python SDK.
+RapidOCR, EasyOCR, img2table, OpenCV, PyTorch, ONNX Runtime, OpenVINO, Hugging Face Transformers and the MCP Python SDK.

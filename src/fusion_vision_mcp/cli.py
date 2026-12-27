@@ -198,7 +198,7 @@ def resolve_memory_mode(memory_mode: str) -> float:
         "Device for the PyTorch models, e.g. 'cpu', 'cuda', 'cuda:1', 'mps'. "
         "Auto-detected (MPS, then CUDA, then CPU) when unset -- set this to pin the server to a "
         "specific accelerator, force CPU on a shared GPU box, or target a non-default GPU index. "
-        "Some models always use the CPU: the ONNX ones (default LFM2.5-VL, LFM3-VL, PP-OCRv6, MUSIQ), DPT-Hybrid, "
+        "Some models always use the CPU: the ONNX ones (default LFM2.5-VL, PP-OCRv6, MUSIQ), LFM3-VL, DPT-Hybrid, "
         "ViTMatte, Table Transformer and Heron."
     ),
 )

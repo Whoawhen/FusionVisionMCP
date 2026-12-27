@@ -1,18 +1,18 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version >= '3.15' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version == '3.14.*' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version >= '3.15' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version == '3.14.*' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 conflicts = [[
@@ -56,7 +56,7 @@ version = "4.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "idna" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/61/cc/a381afa6efea9f496eff839d4a6a1aed3bfafc7b3ab4b0d1b243a12573dd/anyio-4.14.2.tar.gz", hash = "sha256:cfa139f3ed1a23ee8f88a145ddb5ac7605b8bbfd8592baacd7ce3d8bb4313c7f", size = 260176, upload-time = "2026-07-12T20:29:07.082Z" }
 wheels = [
@@ -165,8 +165,8 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "httpx2" },
-    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "pydantic-settings" },
     { name = "questionary" },
     { name = "rich" },
@@ -193,7 +193,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser", marker = "implementation_name != 'PyPy' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -348,7 +348,7 @@ name = "click"
 version = "8.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/76/d4/81420972a676e8ffea40450d8c8c92943e7218a78fe9b64359836cc9876b/click-8.4.2.tar.gz", hash = "sha256:9a6cea6e60b17ebe0a44c5cc636d94f09bd66142c1cd7d8b4cd731c4917a15f6", size = 338000, upload-time = "2026-06-24T17:45:15.148Z" }
 wheels = [
@@ -369,7 +369,7 @@ name = "colorlog"
 version = "6.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8c/55/ba79756cb90c8d69d599d57785398ac87bba7b19c80e87f4e8a562197c93/colorlog-6.12.0.tar.gz", hash = "sha256:2a7924c1dadf18b22a0eb8b06d1c7b01d5341707ec1641eb6fcc4fde0c3e8e5f", size = 18151, upload-time = "2026-07-23T13:40:40.71Z" }
 wheels = [
@@ -381,7 +381,7 @@ name = "cryptography"
 version = "50.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "cffi", marker = "platform_python_implementation != 'PyPy'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/de/41/6cbdcf9142d00fe82836fbb51e503e58088575cf7a0fe1dbff6695bf0840/cryptography-50.0.0.tar.gz", hash = "sha256:eeac2acb5a20ed25e0ad6d1df9891a520b78b404266b6d11778f25d5d691a6c9", size = 880201, upload-time = "2026-07-31T14:25:10.11Z" }
 wheels = [
@@ -466,43 +466,43 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cuda-runtime", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cufft = [
-    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cufft", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cufile = [
-    { name = "nvidia-cufile", marker = "(platform_machine != 'aarch64' and platform_machine != 'x86_64' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'aarch64' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (platform_machine == 'x86_64' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform != 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cufile", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cuda-cupti", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 curand = [
-    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-curand", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cusolver = [
-    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cublas", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-cusolver", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cusparse", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-nvjitlink", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cuda-nvrtc", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu') or (platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform == 'win32' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-nvtx", marker = "(platform_machine == 'aarch64' or platform_machine == 'x86_64') and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' or platform_machine == 'AMD64' and sys_platform == 'win32' and extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 
 [[package]]
@@ -521,7 +521,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ninja" },
     { name = "numpy" },
-    { name = "opencv-python-headless", marker = "sys_platform == 'never' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "opencv-python-headless", marker = "sys_platform == 'never'" },
     { name = "pillow" },
     { name = "pyclipper" },
     { name = "python-bidi" },
@@ -529,10 +529,10 @@ dependencies = [
     { name = "scikit-image" },
     { name = "scipy" },
     { name = "shapely" },
-    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "torch", version = "2.14.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
-    { name = "torchvision", version = "0.29.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "torchvision", version = "0.29.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "torchvision", version = "0.29.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "torchvision", version = "0.29.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
@@ -584,9 +584,10 @@ dependencies = [
     { name = "mcp" },
     { name = "numpy" },
     { name = "onnxruntime" },
+    { name = "openvino-genai", marker = "platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform != 'darwin')" },
     { name = "pillow" },
-    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "pypdfium2" },
     { name = "pyspellchecker" },
     { name = "pyvips", extra = ["binary"] },
@@ -642,6 +643,7 @@ requires-dist = [
     { name = "onnxruntime", specifier = ">=1.32" },
     { name = "onnxruntime", marker = "extra == 'iqa'", specifier = ">=1.32" },
     { name = "opencv-contrib-python", marker = "extra == 'ocr-specialist'", specifier = "==5.0.0.93" },
+    { name = "openvino-genai", marker = "platform_machine == 'AMD64' or (platform_machine == 'x86_64' and sys_platform != 'darwin')", specifier = ">=2026.5.1,<2026.6" },
     { name = "pillow", specifier = ">=13" },
     { name = "pydantic", specifier = ">=2.11.9" },
     { name = "pypdfium2", specifier = ">=4.30" },
@@ -725,12 +727,12 @@ name = "httpx2"
 version = "2.18.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "anyio", marker = "sys_platform != 'emscripten' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "httpcore2", marker = "sys_platform != 'emscripten' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "anyio", marker = "sys_platform != 'emscripten'" },
+    { name = "httpcore2", marker = "sys_platform != 'emscripten'" },
+    { name = "httpx2-jsfetch", marker = "sys_platform == 'emscripten'" },
     { name = "idna" },
-    { name = "truststore", marker = "sys_platform != 'emscripten' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "truststore", marker = "sys_platform != 'emscripten'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/87/14/df83a1a4c537d28c33ad5aaa023e3bfb8d30ba362b11786c13e3424dcf82/httpx2-2.18.2.tar.gz", hash = "sha256:2efbda213d2f2d3dc92516b7269b18f038fde2abdaaec9a57f14fa169fee22db", size = 107336, upload-time = "2026-12-23T19:01:53.317Z" }
 wheels = [
@@ -754,7 +756,7 @@ dependencies = [
     { name = "click" },
     { name = "filelock" },
     { name = "fsspec" },
-    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "hf-xet", marker = "platform_machine == 'AMD64' or platform_machine == 'ARM64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'" },
     { name = "httpx2" },
     { name = "packaging" },
     { name = "pyyaml" },
@@ -1076,17 +1078,17 @@ dependencies = [
     { name = "jsonschema" },
     { name = "mcp-types" },
     { name = "opentelemetry-api" },
-    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "python-multipart" },
-    { name = "pywin32", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "sse-starlette" },
     { name = "starlette" },
     { name = "typing-extensions" },
-    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "uvicorn", marker = "sys_platform != 'emscripten' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
+    { name = "uvicorn", marker = "sys_platform != 'emscripten'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b4/15/6cf6ac2bd3132052f1339f366a5684940083a291834ce973bd6cead7c083/mcp-2.4.1.tar.gz", hash = "sha256:9617ceb4193b1f6600c38749a71a5ec707fbc1201f8ae5bff2d951252eb5030d", size = 5019459, upload-time = "2026-12-23T00:59:14.592Z" }
 wheels = [
@@ -1098,8 +1100,8 @@ name = "mcp-types"
 version = "2.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7b/c6/7826eabde68c0a74093477d0f07d81b418ceaa49812a5e19d8745c017af9/mcp_types-2.4.1.tar.gz", hash = "sha256:330e190ecf6bf41386cf101fd275545f68479887c2c44d622658d749b367295a", size = 66594, upload-time = "2026-12-23T00:59:16.183Z" }
@@ -1131,7 +1133,7 @@ version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ast-serialize" },
-    { name = "librt", marker = "platform_python_implementation != 'PyPy' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "librt", marker = "platform_python_implementation != 'PyPy'" },
     { name = "mypy-extensions" },
     { name = "pathspec" },
     { name = "typing-extensions" },
@@ -1288,7 +1290,7 @@ name = "nvidia-cublas"
 version = "13.1.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cuda-nvrtc", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
+    { name = "nvidia-cuda-nvrtc", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/a1/0bd24ee8c8d03adac032fd2909426a00c88f8c57961b1277ded97f91119f/nvidia_cublas-13.1.1.3-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:b7a210458267ac818974c53038fbec2e969d5c99f305ab15c72522fa9f001dd5", size = 542848918, upload-time = "2026-04-08T18:46:22.985Z" },
@@ -1331,7 +1333,7 @@ name = "nvidia-cudnn-cu13"
 version = "9.24.0.43"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
+    { name = "nvidia-cublas", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/30/7c257e3d5cb4fecb147b93895c66e29c93f8e76d74b45bb418ff0587c4ec/nvidia_cudnn_cu13-9.24.0.43-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:a6812a554a1ff0413e9c52b84c26c050380649ab9615f9c16bded368ce9f421f", size = 650976863, upload-time = "2026-07-02T16:23:39.248Z" },
@@ -1344,7 +1346,7 @@ name = "nvidia-cufft"
 version = "12.0.0.61"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
+    { name = "nvidia-nvjitlink", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8b/ae/f417a75c0259e85c1d2f83ca4e960289a5f814ed0cea74d18c353d3e989d/nvidia_cufft-12.0.0.61-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:2708c852ef8cd89d1d2068bdbece0aa188813a0c934db3779b9b1faa8442e5f5", size = 214053554, upload-time = "2025-09-04T08:31:38.196Z" },
@@ -1376,9 +1378,9 @@ name = "nvidia-cusolver"
 version = "12.0.4.66"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
-    { name = "nvidia-cusparse", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
-    { name = "nvidia-nvjitlink", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
+    { name = "nvidia-cublas", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-cusparse", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nvjitlink", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c8/c3/b30c9e935fc01e3da443ec0116ed1b2a009bb867f5324d3f2d7e533e776b/nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:02c2457eaa9e39de20f880f4bd8820e6a1cfb9f9a34f820eb12a155aa5bc92d2", size = 223467760, upload-time = "2025-09-04T08:33:04.222Z" },
@@ -1391,7 +1393,7 @@ name = "nvidia-cusparse"
 version = "12.6.3.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink", marker = "extra == 'extra-17-fusion-vision-mcp-cu130' or extra != 'extra-17-fusion-vision-mcp-cpu'" },
+    { name = "nvidia-nvjitlink", marker = "extra != 'extra-17-fusion-vision-mcp-cpu' or extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f8/94/5c26f33738ae35276672f12615a64bd008ed5be6d1ebcb23579285d960a9/nvidia_cusparse-12.6.3.3-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:80bcc4662f23f1054ee334a15c72b8940402975e0eab63178fc7e670aa59472c", size = 162155568, upload-time = "2025-09-04T08:33:42.864Z" },
@@ -1516,38 +1518,18 @@ name = "opencv-python"
 version = "5.0.0.93"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", marker = "sys_platform != 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "numpy" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/79/4c/a438d23e09ce2033c09f7b784ad2fbdb0adf529e434101ed28f142226f98/opencv_python-5.0.0.93.tar.gz", hash = "sha256:66aac3e5b5faa48d4025816592f3af19e4bfc2c68dec067bae2dbb4ca10aa9e2", size = 81802749, upload-time = "2026-07-02T06:59:53.815Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/75/76f6ade78f6102c61034f828e2a22616708df2c9504bc8d6af9dd8f73dc5/opencv_python-5.0.0.93-cp37-abi3-macosx_13_0_arm64.whl", hash = "sha256:198a75138241810206a17c829dbcc40a7cb1841cda538ca86cbbfc6c7d95f898", size = 48322443, upload-time = "2026-07-02T05:50:25.466Z" },
-    { url = "https://files.pythonhosted.org/packages/15/8c/bc1bda6aae69a32e9d84fc34153ba104cd25226861eb4aea33b2cea4860d/opencv_python-5.0.0.93-cp37-abi3-macosx_14_0_x86_64.whl", hash = "sha256:6bbc32f59e1b1a7db7b39c81f63d00625f041d333037fd8702f6da52cc39108b", size = 34782755, upload-time = "2026-07-02T05:51:30.556Z" },
-    { url = "https://files.pythonhosted.org/packages/f4/8a/b04776ec45d2dea08a1b176f1829201db3515d4ed16c35f8fcc9fa7beb16/opencv_python-5.0.0.93-cp37-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:e2b4272e736836f66c2d176e43ab8101f3a00d45654916399f52e150c58981ac", size = 50614064, upload-time = "2026-07-02T06:53:22.604Z" },
-    { url = "https://files.pythonhosted.org/packages/95/54/eb47866b94f2b5b42dde17644b78055ef1ee05aae59962c7290e55270803/opencv_python-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f8b6d0a212253dd26ad338c812f1f23ca118fdf05a9c8c6b9444f161aa8c5881", size = 71064711, upload-time = "2026-07-02T06:54:13.148Z" },
-    { url = "https://files.pythonhosted.org/packages/93/da/962579f1e703cbf8c5422fd1f576467dcb3b5b0b0b81c1471c979764353a/opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:08d5d91d967b58d6db86073b2ad3eaef88ca4ebdfd45c9059bf59f5ded0c7ad2", size = 49798576, upload-time = "2026-07-02T06:54:33.781Z" },
-    { url = "https://files.pythonhosted.org/packages/cf/4c/c73f828fdbcd37eaf21d08fa852544a3ca7c2dbb3ea76873d64f2ea413d1/opencv_python-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:c8de2dec111122a02e8beb28e16c31904992dfd6186560b142a92c71403c1039", size = 73783032, upload-time = "2026-07-02T06:55:03.415Z" },
-    { url = "https://files.pythonhosted.org/packages/e2/4b/edaf83b996ca5a1a3d8ccad485706b9c6d4742b13b9c4586bf1c1e7d9423/opencv_python-5.0.0.93-cp37-abi3-win32.whl", hash = "sha256:4b4b1a34c79bf8d3738e3cfe9a9e67b51a79663f6b692cbdad8c31f570da4157", size = 35564734, upload-time = "2026-07-02T05:49:57.704Z" },
-    { url = "https://files.pythonhosted.org/packages/21/f0/9fa6e85cb10c8eb36a0222d27e50fe381b86ce49a55446bf39f491727564/opencv_python-5.0.0.93-cp37-abi3-win_amd64.whl", hash = "sha256:f90ba04b8f73bc5c3814037699739f0156f597338a98f05956c684e7c3ca10d2", size = 44000345, upload-time = "2026-07-02T05:49:54.971Z" },
-]
 
 [[package]]
 name = "opencv-python-headless"
 version = "5.0.0.93"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy", marker = "sys_platform != 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "numpy" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1d/99/76b7c80252aa83c1af16393454aafd125a0287101afe8deb0a6821af0e30/opencv_python_headless-5.0.0.93.tar.gz", hash = "sha256:b82f9831daab90b725c7c1ee1b36cb5732c367096ac76d119e64e14eb70d5f3c", size = 81817738, upload-time = "2026-07-02T07:01:06.039Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/53/7c/8c8097891c509d98cd128493835c95631c80be6a8f37ed9d25716c2e16f1/opencv_python_headless-5.0.0.93-cp37-abi3-macosx_13_0_arm64.whl", hash = "sha256:030ca5e0837a2963ab36ef896baa9767eb8d2b83353fb28af5a521e40dd8756f", size = 48322581, upload-time = "2026-07-02T05:50:34.207Z" },
-    { url = "https://files.pythonhosted.org/packages/90/8c/eab2ad388c3cbab2a350c10c2ef19ce6bd099240afc31789032c996bab52/opencv_python_headless-5.0.0.93-cp37-abi3-macosx_14_0_x86_64.whl", hash = "sha256:1e55af3abfb462eeeabe5c775f12bdb36216d8a93a3583d69e6bd6e1d6ba7d00", size = 34782894, upload-time = "2026-07-02T05:51:39.856Z" },
-    { url = "https://files.pythonhosted.org/packages/ec/78/afca939f40ffe2b2380bfa86f812b2f7d4acc5a27b27dc41b49cad7ce7b4/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:10818d91510e05c04568ae12b5cd120779c70c01bf897b001a6221fe430df80f", size = 36521085, upload-time = "2026-07-02T06:55:24.429Z" },
-    { url = "https://files.pythonhosted.org/packages/2b/97/8170e9819764c47e436c130d3ff6cfb73b58f923eae9d3a03d8982b04aec/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:09a872a157c1376ab922a69bbf22f9a95bcc7b658a9d8b436a60212b02b2eeb4", size = 56563598, upload-time = "2026-07-02T06:55:47.355Z" },
-    { url = "https://files.pythonhosted.org/packages/3a/98/1a28a7101e31801042b3098871a74b76c61581d328ef40774ff4edb53a56/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:840bd717c21e5c11cadadc022a823315ea417f961213d06b4df010e019eb16f4", size = 39648433, upload-time = "2026-07-02T06:56:04.255Z" },
-    { url = "https://files.pythonhosted.org/packages/9b/21/f6ef335f6e65724aa78b8d792b48d40a48c381715f1e62f5a5049e09d07e/opencv_python_headless-5.0.0.93-cp37-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:ed709fdf9aa0bd1f2ed8549e71d19449b03a675bb581eb292285f6861953be37", size = 61204038, upload-time = "2026-07-02T06:56:41.823Z" },
-    { url = "https://files.pythonhosted.org/packages/d0/8f/b8756467ea991449a293797f6b3fa80fcfdd29598a0a60d1cd5715b96e61/opencv_python_headless-5.0.0.93-cp37-abi3-win32.whl", hash = "sha256:c6bcd96b185975ea240d22cfdb15a1f6d080cc95264cfbe2621f21bb144d89b9", size = 35411237, upload-time = "2026-07-02T05:50:12.901Z" },
-    { url = "https://files.pythonhosted.org/packages/b8/88/763b967f7efd7226b82c9fae16d560cba049b1f0c036647e65c610fd636e/opencv_python_headless-5.0.0.93-cp37-abi3-win_amd64.whl", hash = "sha256:829717b6a95554f273e49e357cee3b3a2a26b6f4842fbc1bed2b45bdd8f87e0e", size = 43825962, upload-time = "2026-07-02T05:50:09.627Z" },
-]
 
 [[package]]
 name = "opentelemetry-api"
@@ -1559,6 +1541,72 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ce/34/4c10355ecd42186c1b6585ec1bb8515e7ea2b62aa271664feb60f723e9e1/opentelemetry_api-1.46.2.tar.gz", hash = "sha256:8d740299afccbd592fce4e3b37cb48f5f4719ed1ace5415b6e5db9654725ad16", size = 86882, upload-time = "2026-12-17T10:11:16.518Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/df/7a/5fb1f2575720f2eede57a24fa0b30a44b12e38d3ca1ca1268a4df2b6475b/opentelemetry_api-1.46.2-py3-none-any.whl", hash = "sha256:fabde235081afc2c5a5203d5df75e15297720295c423a6258ac729b60d6ac15e", size = 66146, upload-time = "2026-12-17T10:10:55.957Z" },
+]
+
+[[package]]
+name = "openvino"
+version = "2026.5.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+    { name = "openvino-telemetry" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f3/ff/3a5d14755dd0ff549544f1119981d47d4bf1f26a7dac54f79be0b1c4a283/openvino-2026.5.1-23908-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:e5861b1d6cc8ad199fe47700a5fe30b181d33363c8ad01663ee76f414b558d00", size = 60610081, upload-time = "2026-12-09T15:02:34.381Z" },
+    { url = "https://files.pythonhosted.org/packages/ae/4f/8f8da7581d2e96dff8f372cc5fc452799a407789e7a0922abf4e702a2896/openvino-2026.5.1-23908-cp312-cp312-win_amd64.whl", hash = "sha256:4820625a8b4e1070738ada559b0007200e6942fd73694102cef897397a1aa969", size = 87603817, upload-time = "2026-12-09T15:02:49.809Z" },
+    { url = "https://files.pythonhosted.org/packages/96/64/af9e527e236ab98e420230743bded3dcb059e6d11f244e928982a4b1689a/openvino-2026.5.1-23908-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:8a237a208e312063189f97240c7f706382c6e5044ea5d30a0fc1c0ffe7df2d06", size = 60611128, upload-time = "2026-12-09T15:03:06.36Z" },
+    { url = "https://files.pythonhosted.org/packages/07/45/5d3717a5400f50923584d3ee2c4a18bc637965d2ce535e71f9e29cce94b2/openvino-2026.5.1-23908-cp313-cp313-win_amd64.whl", hash = "sha256:1640e3b5c5c9b43c74ad75b6bd04da657b1302f3bab6cdb46372b3a362bb6b6d", size = 87603846, upload-time = "2026-12-09T15:03:24.195Z" },
+    { url = "https://files.pythonhosted.org/packages/84/2b/cf1ae84b3c967e322924f6188c28ce1664f19a0b09cac62675c649e3077e/openvino-2026.5.1-23908-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:709dbaabd833f09168af59236409db0862e2a825b028de3c0bcdc5f48a4a1ac8", size = 60613001, upload-time = "2026-12-09T15:03:38.904Z" },
+    { url = "https://files.pythonhosted.org/packages/46/e0/22e38189a99b222740fc43e64bd2ddb8f53d42be131b5a9f74b153e0ad80/openvino-2026.5.1-23908-cp314-cp314-win_amd64.whl", hash = "sha256:77ffbdfc64d50c2fe8a003d2b138a2d65b937f542bf8fcaa7f7a0fb5d8d7f592", size = 87605469, upload-time = "2026-12-09T15:03:57.278Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/09/0b4808395a2cab2447e9bb13d4f36f0163d46711a21341b3816ce178041c/openvino-2026.5.1-23908-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:a603dabd766b5f5feb2e95932a5e04726bb953e8dbab1de63ef5e1ec8cf49c8c", size = 60657364, upload-time = "2026-12-09T15:04:10.85Z" },
+    { url = "https://files.pythonhosted.org/packages/da/3d/ca51eab75cbd8bdd30321d1d600b70b97568f1b279f17b122724389ec0f2/openvino-2026.5.1-23908-cp314-cp314t-win_amd64.whl", hash = "sha256:b2a957a4740d15d6021fc3ce8ef8f4f6f5f03b6bb5527069f377fe5f103bc016", size = 87771283, upload-time = "2026-12-09T15:04:28.778Z" },
+    { url = "https://files.pythonhosted.org/packages/33/a4/8b4688c07c25ac43cf013aea3d0d96a7bd775cf982e999aace5ce3891683/openvino-2026.5.1-23908-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:ee778c817e408d29066f42c3d2b2cb98d770e3d1b3e00dcfe20d9f6f71434431", size = 60612001, upload-time = "2026-12-09T15:04:40.698Z" },
+    { url = "https://files.pythonhosted.org/packages/40/bf/c440f1a455b730a9b2165a008f8ce083cd562f7f0e04e48fa72e2f2200d8/openvino-2026.5.1-23908-cp315-cp315-win_amd64.whl", hash = "sha256:06546af15841186970f91d3f816b1dde4f3b0b58eb2d85f6030ff654316d69c2", size = 87605110, upload-time = "2026-12-09T15:04:54.94Z" },
+    { url = "https://files.pythonhosted.org/packages/74/f0/d2f8ee32bf07ee02b809babd25c96276f639eb082e5a24fbf6f3d3e092d6/openvino-2026.5.1-23908-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:f9faaf28ac94892b60e5cc6c1ee9597744ee4b49ccf4b14859d92bcd2fc26b4f", size = 60664635, upload-time = "2026-12-09T15:05:07.389Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/75/ffb886a58fb177d3363d3d2f465fa51cd7d85858d4a40cfabdc849587b08/openvino-2026.5.1-23908-cp315-cp315t-win_amd64.whl", hash = "sha256:199efe46eb8dd85451abd7c440c0416cce9cb9882dc9ce618a56edbd0d7d01fa", size = 87771788, upload-time = "2026-12-09T15:05:21.091Z" },
+]
+
+[[package]]
+name = "openvino-genai"
+version = "2026.5.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "openvino-tokenizers" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c0/cc/9505665b3ce9485ba7b148b32a52b59e28423a6d48d7d8b31fdb5f59b4a8/openvino_genai-2026.5.1.0-2906-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:4d1e409ffbc0bf5013011ae21cec1c709c64827739160f13e20bb9d40d3ea164", size = 7838963, upload-time = "2026-12-09T15:08:40.308Z" },
+    { url = "https://files.pythonhosted.org/packages/6a/2b/6ed6f2cddefbd40cce2ca36fa7bf6ba2f9f505116ce26c2e7f6087b71cee/openvino_genai-2026.5.1.0-2906-cp312-cp312-win_amd64.whl", hash = "sha256:d13075bbe54acee19f07a4349ba60b9146f467a51851f5f34285667b7a0b16fd", size = 4601968, upload-time = "2026-12-09T15:08:44.366Z" },
+    { url = "https://files.pythonhosted.org/packages/52/96/5bf35abe50e185c28891de81219764094542808fb90bd9562b5ea1ed54ec/openvino_genai-2026.5.1.0-2906-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:77765cfd4710f6e2658d64dec2b3b09a82ac18b8ff4032a332fbc3b700c9dd77", size = 7838983, upload-time = "2026-12-09T15:08:48.919Z" },
+    { url = "https://files.pythonhosted.org/packages/02/13/be3c594d25f127fd5c6da35f1913a3131e0a7f37ac966e26c62e55ba4850/openvino_genai-2026.5.1.0-2906-cp313-cp313-win_amd64.whl", hash = "sha256:6fed06c07fd4254aef96986277a8c2eea34e3947f5937fb66661f6a905f101d9", size = 4602032, upload-time = "2026-12-09T15:08:53.071Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/72/08fdffd6939b9907281a29a329e9257d1bc50745611f91ae43da086ba163/openvino_genai-2026.5.1.0-2906-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:d363761d874bc5e7db0aa23ab5c8e5647f9c7c19f95b8cbc87de320e5333bc8e", size = 7840049, upload-time = "2026-12-09T15:08:57.803Z" },
+    { url = "https://files.pythonhosted.org/packages/88/5c/9e68192ab0c57ac5660f9217f76be6d87b1ba093b2d1e7063b2e94f53114/openvino_genai-2026.5.1.0-2906-cp314-cp314-win_amd64.whl", hash = "sha256:0013ee8d7b448d52a61ba3092a59b92e4977b5b8405ed3f4a8dff035ae855604", size = 4603738, upload-time = "2026-12-09T15:09:02.158Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/6a/80c67b23c1627fdba91daf631e0fb379b922b9322531071e7c0aa8716410/openvino_genai-2026.5.1.0-2906-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:c2e802feef2640a78548a12ebb924c7a0fcfe12ebe9a624d6fbccdeda7cdb8c0", size = 7857554, upload-time = "2026-12-09T15:09:07.677Z" },
+    { url = "https://files.pythonhosted.org/packages/a1/bc/5e81a4f23aefe7afa0d9f884b6f63eb747d85f850e5445204e1b3695f0c4/openvino_genai-2026.5.1.0-2906-cp314-cp314t-win_amd64.whl", hash = "sha256:7236f4b39a0be527f810f1fa2179e2492a5d0e718cabd8d98ace1adf86c59952", size = 4603810, upload-time = "2026-12-09T15:09:12.488Z" },
+    { url = "https://files.pythonhosted.org/packages/c1/09/41e28a7f087c3296a4d002871f2203fde17924fdafd70a96e95c99dfce88/openvino_genai-2026.5.1.0-2906-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:b0700e2884b99ed89bc0cf73e6d38b5c974812a61b634adc1ca0c6662d135102", size = 7840052, upload-time = "2026-12-09T15:09:16.531Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/cd/524c12ac77484b8fea3008fe2cb3d9027ec00c9005b4cec544ecd89bfd89/openvino_genai-2026.5.1.0-2906-cp315-cp315-win_amd64.whl", hash = "sha256:e9d67d64ad89f5a35a1407af4cb52426ecbaeccc2d2390d9e59671355655b7e4", size = 4603682, upload-time = "2026-12-09T15:09:20.403Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/2d/7ab6f4580537b34a24b32b6009327b342a88081f2f057da9067a6a0af8a3/openvino_genai-2026.5.1.0-2906-cp315-cp315t-manylinux_2_28_x86_64.whl", hash = "sha256:1a739057cceb42f8fe9cccbcdfb11119f986df86df626b3b9bf13901abf7b4b6", size = 7860576, upload-time = "2026-12-09T15:09:25.761Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/75/7bca982569d496c254d57184f109b23307685874e0f85558d7ae8766a05d/openvino_genai-2026.5.1.0-2906-cp315-cp315t-win_amd64.whl", hash = "sha256:c33d0d2b7b16b3cb184b062d969629207c6537ac96857d87805442541e78a10a", size = 4603754, upload-time = "2026-12-09T15:09:30.725Z" },
+]
+
+[[package]]
+name = "openvino-telemetry"
+version = "2026.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a2/bf/76920d5b652e4a7274f4d63e1e12daf2c8265ead36bba02be81563513c0a/openvino_telemetry-2026.5.1.tar.gz", hash = "sha256:52524b9c3b483c2fa78c9d542f4a181f26edeef6a07a21d0690a91e4eb7da1aa", size = 21709, upload-time = "2026-12-02T09:43:45.085Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ce/1b/9d0d1df4de2a1980a79568a7f2609a75c905112b6af3bd184ae5e548696e/openvino_telemetry-2026.5.1-py3-none-any.whl", hash = "sha256:84f5bebf40a70fd442c78fdd7b2c62087cee05594610c538c85917819a6a65cf", size = 28071, upload-time = "2026-12-02T09:43:44.161Z" },
+]
+
+[[package]]
+name = "openvino-tokenizers"
+version = "2026.5.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "openvino" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/a1/75e63c451724bc0cc26f65cb84e1f9de68714ce861e50425746e3e036914/openvino_tokenizers-2026.5.1.0-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:dfd4801accf119134a7edc6706b7f35e62784efabcebc1a98a7577eaba5288d7", size = 1858307, upload-time = "2026-12-09T15:06:14.93Z" },
+    { url = "https://files.pythonhosted.org/packages/72/e0/053b9e6fc9a1f29386729162c4779f867c866863f416de43d8dd565b97b0/openvino_tokenizers-2026.5.1.0-py3-none-win_amd64.whl", hash = "sha256:882d5d4a399a6ab72a8b7c5c0d1afacb4ef59d9d6797e27f86219a628e9947e7", size = 1561115, upload-time = "2026-12-09T15:06:17.878Z" },
 ]
 
 [[package]]
@@ -1774,19 +1822,19 @@ version = "2.13.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "annotated-types", marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic-core", version = "2.46.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "annotated-types" },
+    { name = "pydantic-core", version = "2.46.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "typing-extensions" },
+    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/18/a5/b60d21ac674192f8ab0ba4e9fd860690f9b4a6e51ca5df118733b487d8d6/pydantic-2.13.4.tar.gz", hash = "sha256:c40756b57adaa8b1efeeced5c196f3f3b7c435f90e84ea7f443901bec8099ef6", size = 844775, upload-time = "2026-05-06T13:43:05.343Z" }
 wheels = [
@@ -1804,10 +1852,10 @@ resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "annotated-types", marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic-core", version = "2.50.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-extensions", marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "annotated-types" },
+    { name = "pydantic-core", version = "2.50.5", source = { registry = "https://pypi.org/simple" } },
+    { name = "typing-extensions" },
+    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8e/25/3ec212432a6031b65f043eaca9c820ddf87c0d0aa330023e64f79fcb5db6/pydantic-2.14.4.tar.gz", hash = "sha256:7c19f1d46f8accf55a4617a6116e1ade64840870f397b846a2c53fb9019414ba", size = 927354, upload-time = "2026-11-19T12:57:39.767Z" }
 wheels = [
@@ -1820,16 +1868,16 @@ version = "2.46.4"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9d/56/921726b776ace8d8f5db44c4ef961006580d91dc52b803c489fafd1aa249/pydantic_core-2.46.4.tar.gz", hash = "sha256:62f875393d7f270851f20523dd2e29f082bcc82292d66db2b64ea71f64b6e1c1", size = 471464, upload-time = "2026-05-06T13:37:06.98Z" }
 wheels = [
@@ -1910,7 +1958,7 @@ resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fb/63/0ceb815a7762576027ce388544c573d440574f95afb1302a2496b96db548/pydantic_core-2.50.5.tar.gz", hash = "sha256:1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d", size = 523285, upload-time = "2026-11-19T12:56:38.067Z" }
 wheels = [
@@ -2019,11 +2067,11 @@ name = "pydantic-settings"
 version = "2.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "pydantic", version = "2.13.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "pydantic", version = "2.14.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
     { name = "python-dotenv" },
-    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-inspection", version = "0.4.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
+    { name = "typing-inspection", version = "0.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.15'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/5c/b5/8f48e906c3e0205276e8bd8cb7512217a87b2685304d64be27cad5b3019f/pydantic_settings-2.14.2.tar.gz", hash = "sha256:c19dd64b19097f1de80184f0cc7b0272a13ae6e170cbf240a3e27e381ed14a5f", size = 237700, upload-time = "2026-06-19T13:44:56.324Z" }
 wheels = [
@@ -2096,7 +2144,7 @@ name = "pytest"
 version = "9.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -2321,7 +2369,7 @@ dependencies = [
     { name = "colorlog" },
     { name = "numpy" },
     { name = "omegaconf" },
-    { name = "opencv-python", marker = "sys_platform == 'never' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "opencv-python", marker = "sys_platform == 'never'" },
     { name = "pillow" },
     { name = "pyclipper" },
     { name = "pyyaml" },
@@ -2341,7 +2389,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
     { name = "rpds-py" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
@@ -2470,7 +2518,7 @@ version = "1.9.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "rich" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f7/ea/21e4867ea0ef881ffd4c0550fc21a061435e50d6324bcd034396633cbc18/rich_click-1.9.8.tar.gz", hash = "sha256:4008f921da88b5d91646c134ec881c1500e5a6b3f093e90e8f29400e09608371", size = 75363, upload-time = "2026-05-28T19:54:59.144Z" }
@@ -2813,7 +2861,7 @@ version = "1.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0f/3c/76d2fd1f1357ed0f0108d8a5aa233dcf16e2946a8559c84912fe08e01ac7/starlette-1.4.1.tar.gz", hash = "sha256:b7332de6e9375593a29ba9eee1e6ecfeb3eb2043e2e19a13b4b71da73ff35540", size = 2709041, upload-time = "2026-08-05T15:17:26.23Z" }
 wheels = [
@@ -2852,10 +2900,10 @@ dependencies = [
     { name = "huggingface-hub" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "torch", version = "2.14.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "torch", version = "2.14.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
-    { name = "torchvision", version = "0.29.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "torchvision", version = "0.29.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "torchvision", version = "0.29.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "torchvision", version = "0.29.0+cu130", source = { registry = "https://download.pytorch.org/whl/cu130" }, marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
@@ -2913,27 +2961,27 @@ version = "2.14.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
     { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "filelock", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "fsspec", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "jinja2", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "networkx", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "filelock", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "fsspec", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "jinja2", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "networkx", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "setuptools", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "sympy", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "setuptools", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "sympy", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "typing-extensions", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/17/76/bb4770f56cf6d8971671dbcbb7493e5a6a15ad2825f4e359b02c27c38297/torch-2.14.0-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:c1f844f1c750e87df4b68bc3afbc0e2b0c7ef19d7b8f666e48bdcf6a0c4f0056", size = 127303200, upload-time = "2026-09-02T13:43:20.311Z" },
@@ -3009,19 +3057,19 @@ resolution-markers = [
     "python_full_version < '3.14'",
 ]
 dependencies = [
-    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (python_full_version >= '3.15' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform != 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "(sys_platform == 'linux' or extra == 'extra-17-fusion-vision-mcp-cpu') and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "filelock", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "fsspec", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "jinja2", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "networkx", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
-    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "nvidia-cudnn-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-17-fusion-vision-mcp-cpu') and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-cusparselt-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-17-fusion-vision-mcp-cpu') and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nccl-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-17-fusion-vision-mcp-cpu') and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "nvidia-nvshmem-cu13", marker = "(sys_platform == 'linux' or extra == 'extra-17-fusion-vision-mcp-cpu') and extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "setuptools", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
     { name = "sympy", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
-    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (python_full_version >= '3.15' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (sys_platform != 'linux' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "triton", marker = "(python_full_version < '3.15' and sys_platform == 'linux' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
     { name = "typing-extensions", marker = "extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
@@ -3051,16 +3099,16 @@ version = "0.29.0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "numpy", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "pillow", marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
-    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu') or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130') or (extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "numpy", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "pillow", marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
+    { name = "torch", version = "2.14.0", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra != 'extra-17-fusion-vision-mcp-cpu') and extra != 'extra-17-fusion-vision-mcp-cu130' or extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/d2/9daad500db2ab880eca0f0a569afd73e1afdd49f22c94560c85546dd87c2/torchvision-0.29.0-cp312-cp312-macosx_14_0_arm64.whl", hash = "sha256:994687b818cac0e6d34cb407a41458e2c3262cb7db927465841c9522ba7ebb92", size = 1813740, upload-time = "2026-09-02T13:47:03.933Z" },
@@ -3156,7 +3204,7 @@ name = "tqdm"
 version = "4.70.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/21/3b/6c24bec5be5e743ffd99576daa5cc077722fc7d5bbc00bd133fa0c698dc6/tqdm-4.70.0.tar.gz", hash = "sha256:55b0b0dbd97462d06ebee91e4dac24ed4d4702be82b24f07e6c1d27e08cea220", size = 795438, upload-time = "2026-07-27T11:33:15.271Z" }
 wheels = [
@@ -3213,7 +3261,7 @@ version = "0.27.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
-    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "colorama", marker = "sys_platform == 'win32'" },
     { name = "rich" },
     { name = "shellingham" },
 ]
@@ -3249,16 +3297,16 @@ version = "0.4.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
-    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version == '3.14.*' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform != 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
+    "python_full_version < '3.14' and sys_platform == 'darwin' and extra == 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
     "python_full_version < '3.14' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version < '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/55/e3/70399cb7dd41c10ac53367ae42139cf4b1ca5f36bb3dc6c9d33acdb43655/typing_inspection-0.4.2.tar.gz", hash = "sha256:ba561c48a67c5958007083d386c3295464928b01faa735ab8547c5692e87f464", size = 75949, upload-time = "2025-10-01T02:14:41.687Z" }
 wheels = [
@@ -3276,7 +3324,7 @@ resolution-markers = [
     "python_full_version >= '3.15' and extra != 'extra-17-fusion-vision-mcp-cpu' and extra != 'extra-17-fusion-vision-mcp-cu130'",
 ]
 dependencies = [
-    { name = "typing-extensions", marker = "python_full_version >= '3.15' or (extra == 'extra-17-fusion-vision-mcp-cpu' and extra == 'extra-17-fusion-vision-mcp-cu130')" },
+    { name = "typing-extensions" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
 wheels = [

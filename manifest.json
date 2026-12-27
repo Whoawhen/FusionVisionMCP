@@ -97,7 +97,7 @@
     },
     {
       "name": "count_objects",
-      "description": "Count a named object: exact on 55% of photo counts and 79% of flat-image counts, with a second model's agreement and a range for crowds."
+      "description": "Count a named object: exact on 56% of photo counts and 81% of flat-image counts, with a second model's agreement and a range for crowds."
     },
     {
       "name": "batch_analyze_images",

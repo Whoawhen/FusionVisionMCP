@@ -96,7 +96,8 @@ VQA_COUNT_QUESTION: Final[str] = "How many {name}? Answer with one number."
 #: both), on onnxruntime 1.30. Re-run live on onnxruntime 1.32 (2026-12-21, `results/*_ort132.json`), the figures the
 #: tool quotes: photos 44.6% -> 54.1% (+9.5, CI +5.2 to +13.9), flat 62.0% -> 78.7% (+16.7, CI +11.7 to +21.7), absent
 #: on flat images 88.0% both. Those used the envelope and nested-box filters; the same-label rule that replaced them
-#: (2026-12-27, `lfm3_same_label_gate.py`, the same replies) gives photos 55.4%, flat 79.3%, absent 88.0%. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
+#: (2026-12-27, `lfm3_same_label_gate.py`, the same replies) gives photos 55.4%, flat 79.3%, absent 88.0%, and
+#: on OpenVINO (`lfm3_openvino`) photos 55.8%, flat 80.7%, absent 88.0%: the figures quoted now. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
 #: `plan_c0_controls.py` and `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a
 #: fresh gate.
 LFM3_ONNX_MODEL: Final[str] = "LiquidAI/LFM3-VL-2B-ONNX"
@@ -111,6 +112,11 @@ LFM3_ONNX_META_FILES: Final[tuple[str, ...]] = (
     "tokenizer_config.json",
     "chat_template.jinja",
 )
+#: The engine `count_objects` uses where OpenVINO is installed (`lfm3_openvino`, 2026-12-27): Intel's int8 export of the
+#: same model. The ONNX one above is the fallback. The repository's Python files are left out: nothing runs them.
+LFM3_OPENVINO_MODEL: Final[str] = "OpenVINO/LFM3-VL-2B-int8-ov"
+LFM3_OPENVINO_REVISION: Final[str] = "af833bde22e1022b4af06245647f1cd3429fd395"
+LFM3_OPENVINO_FILES: Final[tuple[str, ...]] = ("*.xml", "*.bin", "*.json", "chat_template.jinja")
 #: Speed plan Q4 (2026-12-16, VisionBench `speed_q4_threads.py`): 12 threads gave the same 20/20 box replies as 18
 #: and ran 7% faster (paired median x0.928; 24 was x1.104). LFM2.5-VL ONNX (`CAPTION_ONNX_THREADS`) was flat from 12 to 24.
 LFM3_ONNX_THREADS: Final[int] = 12
@@ -644,6 +650,9 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # different sizes): 4.5 with memory patterns off. With them on it had grown to 5.4 (one call: 4.5), which is why
     # they are off (`lfm3_onnx`). Was 5.0, from `lfm3_stage0.py memory`.
     "LFM3-VL ONNX": 4.5,
+    # 2026-12-27, this table's rule over 10 box calls: the peak is the working set, which includes the mapped weights
+    # file (4.2 measured). Windows can reclaim those pages; the memory it holds privately is the 2.6 below.
+    "LFM3-VL OpenVINO": 4.7,
     "SAM2": 1.5,
     "SAM 3": 3.8,  # bf16 since speed plan Q3 (2026-12-16): 3.6 measured plus the cached encoding (S2); was 7.3 in fp32
     "Aesthetic": 2.0,
@@ -670,6 +679,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Moondream": 4.1,
     "LFM2.5-VL": 6.6,
     "LFM2.5-VL ONNX": 7.7,
+    "LFM3-VL OpenVINO": 2.6,
     "LFM3-VL ONNX": 4.0,  # M2: 3.96 after 20 calls (4.74 with memory patterns on); was 4.4
     "SAM2": 0.3,
     "SAM 3": 2.4,  # bf16 since Q3: 2.3 measured plus the cached encoding; was 3.8 in fp32
@@ -802,9 +812,10 @@ COUNT_RELIABILITY_BASIS: Final[str] = (
 #: `benchmarks/lfm3_same_label_gate.py` -> `results/lfm3_same_label_gate.json`, from the C1 gates' cached rows, on objects
 #: that were present (truth >= 1), the population the round 26 table uses: photos round 33, flat round 35. A count C1
 #: did not replace (0, an unparsed reply, LFM3 unavailable) keeps the round 26 table on photos and none on flat images.
+#: Since 2026-12-27 on OpenVINO's replies (`ov_new`); the ONNX fallback's are `ort_new` in the same file.
 COUNT_RELIABILITY_LFM3: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"1": (83.3, 54), "2": (62.9, 35), "3": (66.7, 18), "4+": (54.3, 35)},
-    "florence2": {"1": (85.9, 78), "2": (96.4, 28), "3": (81.2, 16), "4+": (65.2, 66)},
+    "grounding_dino": {"1": (84.9, 53), "2": (63.9, 36), "3": (61.1, 18), "4+": (57.1, 35)},
+    "florence2": {"1": (84.8, 79), "2": (93.1, 29), "3": (80.0, 15), "4+": (73.8, 65)},
 }
 COUNT_RELIABILITY_LFM3_BASIS: Final[dict[str, str]] = {
     "grounding_dino": (
@@ -829,10 +840,11 @@ COUNT_AGREEMENT_EXACT: Final[dict[str, tuple[tuple[float, int], tuple[float, int
 #: `results/plan_c2_fused_agreement.json`, the original C2 rule committed before the run, each path judged on its own):
 #: LFM2.5-VL's count against the fused count, on objects that were present. Photos round 33: agree exact 85.6% (n 97),
 #: disagree 29.8% (n 47). Flat round 35: 87.8% (n 131), 44.9% (n 69). Both passed ("passed on one set" each).
-#: Re-scored 2026-12-27 with the same-label box rule (`lfm3_same_label_gate.py`, the same rounds, so images seen before).
+#: Re-scored 2026-12-27 with the same-label box rule (`lfm3_same_label_gate.py`, the same rounds, so images seen before),
+#: on OpenVINO's replies (`ov_new`). The ONNX fallback (`ort_new`) is within 4 points on each.
 COUNT_AGREEMENT_FUSED: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"agree": (83.3, 102), "disagree": (31.0, 42)},
-    "florence2": {"agree": (87.8, 131), "disagree": (50.7, 69)},
+    "grounding_dino": {"agree": (84.7, 98), "disagree": (34.8, 46)},
+    "florence2": {"agree": (90.6, 128), "disagree": (52.8, 72)},
 }
 COUNT_AGREEMENT_FUSED_BASIS: Final[str] = (
     "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; "

@@ -193,7 +193,7 @@ def test_count_reliability_follows_the_path_that_made_the_count() -> None:
     from fusion_vision_mcp.analysis import count_reliability
 
     photo = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "lfm3_boxes"})
-    assert photo is not None and photo["exact_pct"] == 83.3 and "LFM3" in photo["basis"]
+    assert photo is not None and photo["exact_pct"] == 84.9 and "LFM3" in photo["basis"]
     flat = count_reliability({"count": 5, "detector": "florence2", "count_basis": "lfm3_boxes"})
     assert flat is not None and flat["reported"] == "4+" and "flat-image" in flat["basis"]
     today = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "detector"})
@@ -233,14 +233,14 @@ def test_flat_agreement_compares_lfm25_with_the_fused_count() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), lfm25)
     agreement = out["count_agreement"]
     assert out["count"] == 3 and agreement["agree"] is True and agreement["reported_count"] == 3
-    assert agreement["exact"] == [{"pct": 87.8, "n": 131}]
+    assert agreement["exact"] == [{"pct": 90.6, "n": 128}]
     assert sum(p.startswith("How many") for p in lfm25.asked) == 1
 
 
 def test_flat_disagreement_carries_the_disagree_figure() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), _Lfm25(count="2"))
     assert out["count_agreement"]["agree"] is False
-    assert out["count_agreement"]["exact"][0]["pct"] == 50.7
+    assert out["count_agreement"]["exact"][0]["pct"] == 52.8
 
 
 def test_flat_agreement_is_omitted_when_lfm3_cannot_load() -> None:
@@ -252,7 +252,7 @@ def test_photo_agreement_uses_round_33_against_the_fused_count() -> None:
     result = {**_gd(2), "candidates_below": []}
     out = _finish(result, _Counter(_THREE), _Lfm25(count="three"))
     assert out["count"] == 3 and out["count_agreement"]["agree"] is True
-    assert out["count_agreement"]["exact"] == [{"pct": 83.3, "n": 102}]
+    assert out["count_agreement"]["exact"] == [{"pct": 84.7, "n": 98}]
 
 
 def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> None:

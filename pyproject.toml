@@ -34,6 +34,9 @@ dependencies = [
     # blob store (`hub/blobs/<2 hex>/<hash>`) puts in another folder than its `.onnx` file, so on any cache with
     # symlinks (Linux, macOS, CI) every LFM ONNX load failed (onnxruntime#33950, fixed in 1.32.0).
     "onnxruntime>=1.32",
+    # LFM3-VL's engine in `count_objects` (lfm3_openvino.py), measured on 2026.5.1. The cap: another version can change
+    # the replies, and `start_chat` is going away. x86-64 only, where it was measured; elsewhere lfm3_onnx.py counts.
+    "openvino-genai>=2026.5.1,<2026.6; platform_machine=='AMD64' or (platform_machine=='x86_64' and sys_platform!='darwin')",
     # 13: earlier versions have memory-corruption bugs a crafted image can reach (security review, 2026-12-24).
     "pillow>=13",
     "pydantic>=2.11.9",
@@ -144,6 +147,8 @@ overrides = [
         "img2table",
         "img2table.*",
         "onnxruntime",
+        "openvino",
+        "openvino_genai",
         "pypdfium2",
         "rapidocr",
         "rapidocr.*",

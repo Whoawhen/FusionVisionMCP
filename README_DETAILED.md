@@ -175,9 +175,9 @@ Boxes cannot show whether two things touch, because they overlap as soon as one 
 
 Counts a named object. Use this for "how many", not `detect_objects`.
 
-**How far to trust it.** Exact on 55% of photo counts and 79% of flat-image counts (clip art, charts, screenshots).
-`count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact about 85% of the
-time; when it differed, 31% on photos and 51% on flat images.
+**How far to trust it.** Exact on 56% of photo counts and 81% of flat-image counts (clip art, charts, screenshots).
+`count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact 85% of the
+time on photos and 91% on flat images; when it differed, 35% and 53%.
 
 | Argument | Default | |
 | --- | --- | --- |
@@ -334,7 +334,7 @@ Add these to the server's arguments in your client's config. `fusion-vision-mcp 
 | `--memory-budget` | none | Cap, in GB, on the total size of loaded models |
 | `--memory-reserve` | `2` | GB every load must leave free for other programs |
 | `--idle-timeout` | none | Old name for `--memory-mode`, in minutes |
-| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps`, for the PyTorch models. These always use the CPU: the ONNX models (default LFM2.5-VL, LFM3-VL, PP-OCRv6, MUSIQ), DPT-Hybrid, ViTMatte, Table Transformer and Heron |
+| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps`, for the PyTorch models. These always use the CPU: the ONNX models (default LFM2.5-VL, PP-OCRv6, MUSIQ), LFM3-VL, DPT-Hybrid, ViTMatte, Table Transformer and Heron |
 
 **Models and languages**
 

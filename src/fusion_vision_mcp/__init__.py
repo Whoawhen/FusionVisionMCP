@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.image_quality import ImageQuality
     from fusion_vision_mcp.lfm import LfmCaptioner
     from fusion_vision_mcp.lfm3_onnx import Lfm3OnnxBoxCounter
+    from fusion_vision_mcp.lfm3_openvino import Lfm3OpenVinoBoxCounter
     from fusion_vision_mcp.lfm_onnx import LfmOnnxCaptioner
     from fusion_vision_mcp.moondream import Moondream
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
@@ -144,6 +145,11 @@ async def app_lifespan(
         from fusion_vision_mcp.lfm3_onnx import Lfm3OnnxBoxCounter
 
         return Lfm3OnnxBoxCounter()
+
+    def _make_lfm3_openvino() -> "Lfm3OpenVinoBoxCounter":
+        from fusion_vision_mcp.lfm3_openvino import Lfm3OpenVinoBoxCounter
+
+        return Lfm3OpenVinoBoxCounter()
 
     def _make_table_transformer() -> "TableTransformer":
         from fusion_vision_mcp.tables import TableTransformer
@@ -277,7 +283,11 @@ async def app_lifespan(
     answerer = cast(Answerer, lfm_onnx) if vqa_model == "lfm-onnx" else None
 
     # Only count_objects loads it (~5 GB at peak, CPU), and only for a count of 1 or more (C1).
-    box_counter = cast(BoxCounter, _lazy(_make_lfm3_onnx, "LFM3-VL ONNX"))
+    # OpenVINO is installed on x86-64 Windows and Linux only (`pyproject.toml`); anywhere else the ONNX copy counts.
+    if importlib.util.find_spec("openvino_genai") is not None:
+        box_counter = cast(BoxCounter, _lazy(_make_lfm3_openvino, "LFM3-VL OpenVINO"))
+    else:
+        box_counter = cast(BoxCounter, _lazy(_make_lfm3_onnx, "LFM3-VL ONNX"))
 
     # Only ocr(tables=true) loads it (~1.2 GB), and only on a page where img2table found a ruled table.
     table_finder = cast(TableFinder, _lazy(_make_table_transformer, "Table Transformer"))
