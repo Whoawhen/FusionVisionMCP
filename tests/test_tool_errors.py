@@ -1,6 +1,8 @@
 """What a client reads when a tool refuses something. mcp 2.4 sends the text of a `ToolError` only, so an exception with
 a helpful message is not enough: these go through a real client session. No model is loaded."""
 
+import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any, cast
@@ -107,3 +109,74 @@ async def test_a_package_that_cannot_load_says_why() -> None:
         await mcp.call_tool("fails", {})
     text = str(caught.value)
     assert "`cv2` is installed but could not be loaded: libGL.so.1: cannot open" in text and "/x/" not in text
+
+
+def _winerror_126() -> OSError:
+    error = OSError('[WinError 126] The specified module could not be found. Error loading "c10.dll"')
+    error.winerror = 126  # type: ignore[attr-defined, unused-ignore]
+    return error
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("error", "named"),
+    [
+        (ImportError("DLL load failed while importing _pyclipper: not found.", name="_pyclipper"), "`_pyclipper`"),
+        (_winerror_126(), "c10.dll"),
+    ],
+)
+async def test_a_missing_windows_runtime_is_named(error: Exception, named: str) -> None:
+    mcp = MCPServer("test")
+
+    @_PresentableResults(mcp).tool()
+    def fails() -> dict[str, int]:
+        raise error
+
+    with pytest.raises(ToolError) as caught:
+        await mcp.call_tool("fails", {})
+    assert named in str(caught.value) and "vc_redist.x64.exe" in str(caught.value)
+
+
+def test_a_stray_print_never_reaches_the_client() -> None:
+    """Printed while serving, by a package a tool imports; the client's pipe must stay clean through shutdown."""
+    code = """
+from mcp.server.mcpserver import MCPServer
+import fusion_vision_mcp.cli as cli
+
+def fake(*args, **kwargs):
+    mcp = MCPServer("test")
+    @mcp.tool()
+    def noisy() -> str:
+        print("STRAY WARNING")
+        return "ok"
+    return mcp
+
+cli.server = fake
+cli.main([])
+"""
+    requests = [
+        {
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1"},
+            },
+        },
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/call", "params": {"name": "noisy", "arguments": {}}},
+    ]
+    with subprocess.Popen(
+        [sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    ) as process:
+        assert process.stdin is not None and process.stdout is not None
+        lines = []
+        for request in requests:
+            process.stdin.write(json.dumps({"jsonrpc": "2.0", **request}) + "\n")
+            process.stdin.flush()
+            if "id" in request:
+                lines.append(process.stdout.readline())
+        rest, errors = process.communicate(timeout=60)
+    assert '"ok"' in lines[-1]
+    assert "STRAY" not in "".join(lines) + rest and "STRAY WARNING" in errors

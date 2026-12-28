@@ -346,6 +346,14 @@ class IdleProxy:
             return attr
 
         def _tracked(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return _call(*args, **kwargs)
+            except ImportError:
+                # PP-OCR and EasyOCR import their packages inside the first call. Nothing was loaded, so don't say it was.
+                cache.try_release()
+                raise
+
+        def _call(*args: Any, **kwargs: Any) -> Any:
             start = time.perf_counter()
             with cache.in_use():
                 target = getattr(cache.get(), name)

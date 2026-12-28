@@ -49,6 +49,8 @@ doesn't return, such as object outlines and measured contact, gaps and containme
 - **Windows or Linux.** macOS should work but has not been tested ([details](docs/troubleshooting.md#install)).
 - **Python 3.12+**, **Git**, and **[uv](https://docs.astral.sh/uv/getting-started/installation/)**. `uv` is
   required; `pip` installs the wrong PyTorch build here ([why](docs/troubleshooting.md#install)).
+- **On Windows: the [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe).** Many
+  PCs already have it. Without it no model loads ([details](docs/troubleshooting.md#install)).
 - **RAM: 16 GB minimum, 32 GB recommended.** Models load only when a tool needs them, but the largest one (the
   captioning and question-answering model) peaks near 9 GB by itself.
 - **Disk: about 26 GB** for model weights (about 32 GB if you use `caption(deep=true)`), plus a few GB for the

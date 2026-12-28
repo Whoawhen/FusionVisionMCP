@@ -698,6 +698,7 @@ def test_a_failure_inside_the_first_call_is_recorded() -> None:
         proxy.readtext()
     last = manager.status()["recent_events"][-1]
     assert (last["event"], last["model"]) == ("load_failed", "PP-OCRv6") and "libGL.so.1" in last["detail"]
+    assert manager.loaded() == []  # `server_status` said it was loaded
 
 
 def sized(names: list[str], ram_gb: float) -> tuple[MemoryManager, dict[str, IdleReleased[Model]]]:
@@ -724,6 +725,35 @@ def test_repeated_flat_counts_on_16_gb_keep_the_slowest_model_loaded() -> None:
             IdleProxy(caches[name]).answer()
     released = [e["model"] for e in manager.status()["recent_events"] if e["event"] == "released"]
     assert "LFM2.5-VL ONNX" not in released and released
+
+
+def test_the_watcher_keeps_the_slowest_model_once_out_of_danger() -> None:
+    """A clean 16 GB Linux server, 2026-12-27: a flat count after a photo count, with Florence-2 in use."""
+    manager, caches = sized(["LFM2.5-VL ONNX", "SAM2", "LFM3-VL OpenVINO", "Florence-2"], ram_gb=100)
+    now = time.monotonic()
+    for age, cache in zip((40, 30, 20, 0), caches.values(), strict=True):
+        cache.get()
+        at(cache, age, now)
+
+    def status() -> MemoryStatus:
+        return MemoryStatus(100 * GB, int(14.9 * GB) - sum(manager.resident(n) for n in manager.loaded()))
+
+    manager._read_status = status
+    with caches["Florence-2"].in_use():
+        assert manager.relieve_pressure(now) == ["SAM2", "LFM3-VL OpenVINO"]  # 4.9 GB free, under the 6 GB target
+        assert manager.relieve_pressure(now) == []
+
+
+def test_the_watcher_releases_the_slowest_model_when_nothing_else_helps() -> None:
+    manager, caches = sized(["LFM2.5-VL ONNX", "SAM2"], ram_gb=100)
+    now = time.monotonic()
+    for age, cache in zip((40, 30), caches.values(), strict=True):
+        cache.get()
+        at(cache, age, now)
+    manager._read_status = lambda: MemoryStatus(
+        100 * GB, int(10 * GB) - sum(manager.resident(n) for n in manager.loaded())
+    )
+    assert manager.relieve_pressure(now) == ["SAM2", "LFM2.5-VL ONNX"]
 
 
 def test_the_slow_model_goes_first_when_the_others_cannot_free_enough() -> None:

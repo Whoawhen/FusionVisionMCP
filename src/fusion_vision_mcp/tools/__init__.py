@@ -54,7 +54,7 @@ class _PresentableResults:
                     value = presentable(fn(*a, **kw))
                 except _EXPLAINED as exc:
                     logger.info("%s failed", fn.__name__, exc_info=True)
-                    raise ToolError(str(exc)) from exc
+                    raise ToolError(install_advice(exc) or str(exc)) from exc
                 except ImportError as exc:
                     advice = install_advice(exc)
                     if advice is None:

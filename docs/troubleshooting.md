@@ -32,6 +32,10 @@ client's config, then repeat the `uv sync` command above: it puts the CPU build 
 **`ImportError: libGL.so.1` on Linux.** Versions up to 0.9.4 installed an OpenCV build that needs a desktop graphics
 library, so `ocr` and `caption` failed on servers without one. Update, then repeat the `uv sync` command.
 
+**`DLL load failed` or `WinError 126` on Windows.** The Microsoft Visual C++ Redistributable is missing, and PyTorch,
+ONNX Runtime and the OCR engine all need it. Install
+[the x64 version](https://aka.ms/vs/17/release/vc_redist.x64.exe), then restart your client.
+
 **`--extra cu130` installed, but the server runs on CPU.** Your driver must support CUDA 13. Check with `nvidia-smi`.
 `--device cuda` pins the server to the GPU instead of auto-detecting.
 

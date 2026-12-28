@@ -1,6 +1,8 @@
 """The `fusion-vision-mcp` command: its options, and starting the server."""
 
+import io
 import logging
+import sys
 import threading
 from typing import Final, Literal
 
@@ -334,6 +336,10 @@ def main(
         logger.info(f"Loaded models are kept under a {memory_budget:g} GB budget")
     logger.info(access.current().describe())
     if transport == "stdio":
+        # The SDK sends stray prints to stderr while it serves, but a buffered one would come out after it hands stdout
+        # back at shutdown, and reach the client as a broken message.
+        if isinstance(sys.stdout, io.TextIOWrapper):
+            sys.stdout.reconfigure(line_buffering=True)
         s.run()
     else:
         if host not in LOOPBACK_HOSTS:

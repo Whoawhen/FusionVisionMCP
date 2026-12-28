@@ -645,6 +645,10 @@ class MemoryManager:
         - free RAM under `MEMORY_WATCH_TIGHT_FRACTION` of the total: models idle
           `MEMORY_WATCH_TIGHT_IDLE_S` or longer, until that fraction is free again. This is
           the idle timer running faster while memory is tight.
+
+        Every tier releases `SLOW_RELOAD_MODELS` last. Under the two critical tiers they also stay once
+        `MEMORY_WATCH_CRITICAL_GB` is free again: the rest of the way to the target is a margin, and not worth a
+        minute's reload in the middle of a count.
         """
         now = time.monotonic() if now is None else now
         if paging is not None:
@@ -667,10 +671,13 @@ class MemoryManager:
                 0,
                 f"paging: {self._burst_peak.value:.0f} {self._burst_peak.unit} {now - self._burst_at:.0f}s ago",
             )
+        critical, target = int(MEMORY_WATCH_CRITICAL_GB * GB), int(MEMORY_WATCH_TARGET_GB * GB)
         released: list[str] = []
         while tier is not None:
             min_idle_s, field, floor, why = tier
-            name = self._release_one(exclude=None, min_idle_s=min_idle_s, now=now)
+            free = getattr(status, field)
+            spare_slow = floor == target and free is not None and free >= critical
+            name = self._release_one(exclude=None, min_idle_s=min_idle_s, now=now, missing=0, spare_slow=spare_slow)
             if name is None:
                 break
             released.append(name)
@@ -711,11 +718,13 @@ class MemoryManager:
         min_idle_s: float = 0.0,
         now: float | None = None,
         missing: int | None = None,
+        spare_slow: bool = False,
     ) -> str | None:
         """Release the least recently used idle model; its name, or None if none could go.
 
         With `missing`, the bytes a load or call is short of, a model in `SLOW_RELOAD_MODELS` goes last when the others
-        can free that much. When they cannot, it has to go anyway, so it goes first and may spare them.
+        can free that much. When they cannot, it has to go anyway, so it goes first and may spare them. The watcher needs
+        no exact amount and passes 0: always last. With `spare_slow`, those models are not released at all.
         """
         now = time.monotonic() if now is None else now
         candidates = [
@@ -727,6 +736,8 @@ class MemoryManager:
             others = [c for c in candidates if c.name not in SLOW_RELOAD_MODELS]
             enough = sum(self.resident(c.name) for c in others) >= missing
             candidates = others + slow if enough else slow + others
+        if spare_slow:
+            candidates = [c for c in candidates if c.name not in SLOW_RELOAD_MODELS]
         for cache in candidates:
             if cache.try_release():
                 return cache.name
