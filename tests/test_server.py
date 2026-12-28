@@ -1486,13 +1486,13 @@ CLIPART_SCENE_FILEPATH = str(TEST_DIR / "clipart_scene.png")
 @pytest.mark.anyio
 async def test_count_objects_auto_routes_clipart_scene_trees(mcp_client_session: ClientSession) -> None:
     """Sprint 5 regression: the tree/house clip-art fixture, called WITHOUT clip_art=true,
-    must route automatically to Florence-2 and return the correct tree count.
+    must take the flat path automatically and return the correct tree count.
 
     The fixture has 2 trees drawn as flat-color triangles.  Without routing, Grounding DINO
     (the previous default) was measured to over-detect on this kind of flat vector art (Sprint 4
     CHANGELOG: 6 instead of 2 trees).  Sprint 5's `choose_count_backend` must detect the
     flat-art nature from pixel statistics (0.050 unique colors/1k px, 87 mean saturation)
-    and automatically select Florence-2, which gets the count exactly right.
+    and select the flat path, which gets the count exactly right.
 
     `verify_silhouette=False` and `consensus=False` are set to avoid loading SAM2 and to
     keep the result focused on the routing decision under test.
@@ -1509,10 +1509,9 @@ async def test_count_objects_auto_routes_clipart_scene_trees(mcp_client_session:
     )
 
     assert not res.is_error
-    # Florence-2 must count the 2 trees correctly
     assert counted["count"] == 2
-    assert counted["detector"] == "florence2"
-    assert counted["scores"] is None  # Florence-2 grounding head carries no per-box confidence
+    assert counted["detector"] is None  # the flat path: LFM3's boxes make the count, so Florence-2 is not run
+    assert counted["scores"] is None
 
 
 @pytest.mark.anyio
@@ -1520,7 +1519,7 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
     """Sprint 5 regression: the house count in the same fixture, also WITHOUT clip_art=true.
 
     The fixture has 3 houses drawn as flat-color rectangles + triangle roofs.  Same routing
-    expectation as the tree test above: automatic Florence-2, count == 3.
+    expectation as the tree test above: the flat path, count == 3.
     """
     res, counted = await _call_tool_json(
         mcp_client_session,
@@ -1534,12 +1533,11 @@ async def test_count_objects_auto_routes_clipart_scene_houses(mcp_client_session
     )
 
     assert not res.is_error
-    # Florence-2 groups the 3 houses into a single envelope box (detector_count 1); since C1 (2026-11-27) LFM3-VL-2B's
-    # own boxes re-make that count, and get the true 3.
-    assert counted["detector_count"] == 1
+    # Florence-2 groups the 3 houses into one envelope box; LFM3-VL-2B's boxes get the true 3, without Florence-2.
+    assert "detector_count" not in counted
     assert counted["count"] == 3
     assert counted["count_basis"] == "lfm3_boxes"
-    assert counted["detector"] == "florence2"
+    assert counted["detector"] is None
 
 
 @pytest.mark.anyio

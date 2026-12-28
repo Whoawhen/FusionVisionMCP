@@ -29,7 +29,9 @@ from fusion_vision_mcp.constants import (
     COUNT_AGREEMENT_BASIS,
     COUNT_AGREEMENT_EXACT,
     COUNT_AGREEMENT_FUSED,
+    COUNT_AGREEMENT_FUSED_ALL,
     COUNT_AGREEMENT_FUSED_BASIS,
+    COUNT_AGREEMENT_ZERO_NOTE,
     COUNT_BOX_THRESHOLD,
     COUNT_CHECK_COUNT,
     COUNT_CHECK_PRESENCE,
@@ -42,6 +44,7 @@ from fusion_vision_mcp.constants import (
     COUNT_RELIABILITY_BASIS,
     COUNT_RELIABILITY_BY_REPORTED,
     COUNT_RELIABILITY_LFM3,
+    COUNT_RELIABILITY_LFM3_ALL,
     COUNT_RELIABILITY_LFM3_BASIS,
     CROWD_RANGE_RUN_UPPER,
     CROWD_RANGE_SAM3_FLOOR,
@@ -775,6 +778,9 @@ def count_agreement(detector_count: int, reply: str) -> dict[str, Any]:
             "note": "LFM's reply held no number, so there is no figure for this count",
         }
     agree = k == detector_count
+    if detector_count == 0:
+        note = COUNT_AGREEMENT_ZERO_NOTE
+        return {"lfm_count": k, "detector_count": detector_count, "agree": agree, "note": note}
     figures = COUNT_AGREEMENT_EXACT["agree" if agree else "disagree"]
     return {
         "lfm_count": k,
@@ -823,6 +829,13 @@ def _detector_agreement(
     result["count_agreement"] = count_agreement(int(result.get("detector_count") or 0), reply)
 
 
+def _count_path(result: dict[str, Any]) -> str | None:
+    """Which figures describe this count: its detector, or the flat path when Florence-2 was left out (None)."""
+    if "detector" in result and result["detector"] is None:
+        return "florence2"
+    return result.get("detector")
+
+
 def fused_count_agreement(
     app: AppContext, image: Image, object_name: str, result: dict[str, Any], reply: str | None = None
 ) -> None:
@@ -830,7 +843,7 @@ def fused_count_agreement(
     `COUNT_AGREEMENT_FUSED`'s figures for the path. Uses `reply` when given (`_early_count_reply`), else the rescue's
     count reply, else one more LFM2.5 call. Metadata only: `count` is never changed. Not added when LFM2.5 cannot
     answer."""
-    detector = result.get("detector")
+    detector = _count_path(result)
     if app.answerer is None or detector not in COUNT_AGREEMENT_FUSED:
         return
     if reply is None:
@@ -847,13 +860,18 @@ def fused_count_agreement(
     if k is None:
         agreement.update(agree=None, note="LFM's reply held no number, so there is no figure for this count")
     else:
-        agree = k == count
-        pct, n = COUNT_AGREEMENT_FUSED[detector]["agree" if agree else "disagree"]
-        agreement.update(
-            agree=agree,
-            exact=[{"pct": pct, "n": n}],
-            basis=COUNT_AGREEMENT_FUSED_BASIS,
-        )
+        agreement["agree"] = k == count
+        if count == 0:
+            agreement["note"] = COUNT_AGREEMENT_ZERO_NOTE
+        else:
+            key = "agree" if k == count else "disagree"
+            pct, n = COUNT_AGREEMENT_FUSED[detector][key]
+            pct_all, n_all = COUNT_AGREEMENT_FUSED_ALL[detector][key]
+            agreement.update(
+                exact=[{"pct": pct, "n": n}],
+                exact_including_absent={"pct": pct_all, "n": n_all},
+                basis=COUNT_AGREEMENT_FUSED_BASIS,
+            )
     result["count_agreement"] = agreement
 
 
@@ -1106,9 +1124,36 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
     result["crop_check"]["count_reliability"] = CROP_CHECK_RELIABILITY_NOTE
     agreement = result.get("count_agreement")
     if isinstance(agreement, dict):
+        for figure in ("exact", "exact_including_absent", "basis"):
+            agreement.pop(figure, None)  # not measured for a count the check lowered
         agreement["note_after_crop_check"] = (
             f"This compares the count before the crop check, which then lowered it from {count} to {new}."
         )
+
+
+def _flat_count(app: AppContext, image: Image, object_name: str, result: dict[str, Any], *, agreement: bool) -> None:
+    """A flat image counted without Florence-2 (`execute_detection(flat_detector=False)`), in place: LFM2.5-VL's presence
+    question, then LFM3's boxes, the same two steps and prompts as after Florence-2's count.
+
+    Florence-2 runs only when LFM3 cannot load or its reply does not parse; its count then stands, as before. There is no
+    `detector_count`, `detector_boxes` or `vetoed_boxes` unless it ran. VisionBench `count_agreement_by_reported.py` gets
+    round 35's 242 of 300 exact counts from the saved replies without Florence-2's.
+    """
+    result["count"] = 1  # provisional, "not ruled out": both steps below leave a 0 alone
+    lfm_flat_check(app, image, object_name, result)
+    result.pop("vetoed_boxes", None)
+    result.pop("detector_count", None)
+    # Asked before LFM3 loads, so a tight-RAM swap does not reload LFM2.5 afterwards.
+    reply = _early_count_reply(app, image, object_name, result) if agreement else None
+    lfm3_box_count(app, image, object_name, result)
+    result.pop("detector_boxes", None)
+    if result["count_basis"] == "detector":
+        found = drop_nested(
+            execute_detection(app, [image], object_name, backend_preference="florence2", drop_group_box=True)[0]
+        )
+        result.update(found, detector_count=int(found["count"]))
+    if agreement and "skipped" not in (result.get("box_check") or {}):
+        fused_count_agreement(app, image, object_name, result, reply)
 
 
 def finish_count(
@@ -1131,6 +1176,9 @@ def finish_count(
     box count after the LFM check, on the paths the gates measured (photos at the defaults; flat images with `lfm_check`);
     `count_image` (the `query_image` cross-check) leaves it off, since C1 was not measured there. `sam3_count` is
     passed on to `crowd_range` (a count SAM 3 is already known to give at its floor)."""
+    if "detector" in result and result["detector"] is None:
+        _flat_count(app, image, object_name, result, agreement=agreement)
+        return
     default = threshold == COUNT_BOX_THRESHOLD and adaptive_threshold
     drop_nested(result)
     candidates = result.pop("candidates_below", None)
@@ -2157,6 +2205,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
             adaptive_threshold=True,
             candidates_floor=COUNT_RANGE_FLOOR,
             drop_group_box=True,
+            flat_detector=getattr(app, "box_counter", None) is None,
         )
         for image, result in zip(images, counts, strict=True):
             count_report(app, image, object_name, result)
@@ -2323,7 +2372,7 @@ def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
     non-default setting carry none. Metadata only: `count` is untouched.
     """
     count = result.get("count")
-    detector = result.get("detector")
+    detector = _count_path(result)
     if not isinstance(count, int) or count < 1:
         return None
     if (result.get("crop_check") or {}).get("boxes_dropped"):
@@ -2331,7 +2380,15 @@ def count_reliability(result: dict[str, Any]) -> dict[str, Any] | None:
     key = "4+" if count >= 4 else str(count)
     if result.get("count_basis") == "lfm3_boxes" and detector in COUNT_RELIABILITY_LFM3:
         pct, n = COUNT_RELIABILITY_LFM3[detector][key]
-        return {"reported": key, "exact_pct": pct, "n": n, "basis": COUNT_RELIABILITY_LFM3_BASIS[detector]}
+        pct_all, n_all = COUNT_RELIABILITY_LFM3_ALL[detector][key]
+        return {
+            "reported": key,
+            "exact_pct": pct,
+            "n": n,
+            "exact_pct_including_absent": pct_all,
+            "n_including_absent": n_all,
+            "basis": COUNT_RELIABILITY_LFM3_BASIS[detector],
+        }
     if detector != "grounding_dino":
         return None
     pct, n = COUNT_RELIABILITY_BY_REPORTED[key]

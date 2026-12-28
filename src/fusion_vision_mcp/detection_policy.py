@@ -38,6 +38,7 @@ def execute_detection(
     locate: bool = False,
     candidates_floor: float | None = None,
     drop_group_box: bool = False,
+    flat_detector: bool = True,
 ) -> list[dict[str, Any]]:
     """Shared detection execution.
 
@@ -55,6 +56,11 @@ def execute_detection(
     VisionBench `flat_count_envelope.py` (2026-10-21): fixture positives exact 0 -> 5 of 10 with all 8
     controls held; phase 11 flat counts 46.6 -> 54.4% exact; fresh round 13 flat counts 47.6 -> 50.8%,
     mean error 1.08 -> 0.84. It cannot tell nested shapes (concentric circles) from a group box.
+
+    `flat_detector=False` (`count_objects` with its model checks on) leaves Florence-2 out when the router picks the flat
+    path: the result is empty with `detector` None, and `analysis.finish_count` counts it. Florence-2 found at least one
+    box on all 652 cached flat queries, so its count never decided anything there. A generic name ("object") still runs
+    it, because the full-frame guard can empty that result.
     """
     if backend_preference == "auto" and len(images) > 1:
         # Each page by its own pixels. Grouped, not one call per page, so a model that is unavailable is tried once.
@@ -73,6 +79,7 @@ def execute_detection(
                     locate=locate,
                     candidates_floor=candidates_floor,
                     drop_group_box=drop_group_box,
+                    flat_detector=flat_detector,
                 )
                 merged.update(zip(group, found, strict=True))
             return [merged[i] for i in range(len(images))]
@@ -102,6 +109,10 @@ def execute_detection(
                 query_policy.suppress_generic_full_frame(object_name, result, img.width, img.height)
                 for img, result in zip(images, results, strict=True)
             ]
+    elif backend == "florence2" and routing_metadata and not flat_detector and not exclude_full_frame:
+        results = [
+            {"count": 0, "bboxes": [], "points": [], "labels": [], "scores": None, "detector": None} for _ in images
+        ]
     elif backend == "florence2":
         # Florence-2's grounding head. We always pass exclude_full_frame based
         # on the query policy, fixing the bug where explicit clip_art=True

@@ -343,8 +343,9 @@ def register(mcp: MCPServer) -> None:
         """Count how many of a named object an image shows. Use this, not `detect_objects`, for "how many".
 
         How far to trust it: exact on 64% of photo counts and 81% of flat-image counts (clip art, charts, screenshots).
-        `count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact 85%
-        (photos) or 91% (flat) of the time; when it differed, 35% or 53%. Re-check a count that disagrees.
+        `count_agreement` is the best guide for one result. When a second model's count agreed, a photo count of 1 or more was
+        exact 85% of the time if the object was there, but 67% once absent look-alikes are included; flat images 94% and 89%.
+        When it differed: photos 37% and 31%, flat 58% and 54%. Re-check a count that disagrees.
 
         - Crowds: report `crowd_range` rather than `count` when it is present; it held the true count for about 80% of crowds.
           If you expect only one or a few objects, its presence suggests `count` is too high.
@@ -355,8 +356,9 @@ def register(mcp: MCPServer) -> None:
 
         Returns per image: `count`; `bboxes`, `points` and `labels` (index-aligned pixels) with `bboxes_norm` (0-1000) and
         `image_size`; `scores`, null when the counting model gives none; `count_basis`, the step that set the count;
-        `detector_count`, the first detector's number, which `possibly_more` and `crowd_range` refer to; `count_agreement`;
-        and `count_reliability`, how often a count of this size was exact. A count of 1 may add `silhouette`, the notches in
+        `detector_count`, the first detector's number, which `possibly_more` and `crowd_range` refer to (usually absent on
+        flat images, where `detector` is null because no detector ran); `count_agreement`; and `count_reliability`, how often
+        a count of this size was exact, with and without absent objects. A count of 1 may add `silhouette`, the notches in
         that region's outline, which can be parts of one object (petals) or merged objects. A `skipped` note means a checking
         model could not load.
 
@@ -375,6 +377,7 @@ def register(mcp: MCPServer) -> None:
                 adaptive_threshold=adaptive_threshold,
                 candidates_floor=COUNT_RANGE_FLOOR,
                 drop_group_box=True,
+                flat_detector=not lfm_check or getattr(app, "box_counter", None) is None,
             )
 
             for image, result in zip(images, results, strict=True):

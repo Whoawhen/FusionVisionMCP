@@ -178,8 +178,15 @@ Counts a named object. Use this for "how many", not `detect_objects`.
 
 **How far to trust it.** Exact on 64% of photo counts and 81% of flat-image counts (clip art, charts, screenshots),
 on images used before. Charts are weaker: 59%, and a wrong count can be far off.
-`count_agreement` is the best guide for one result: when a second model's count agreed, the count was exact 85% of the
-time on photos and 91% on flat images; when it differed, 35% and 53%.
+`count_agreement` is the best guide for one result. How often a count of 1 or more was exact:
+
+| | Photos, object present | Photos, absent ones included | Flat, object present | Flat, absent ones included |
+| --- | --- | --- | --- | --- |
+| Second model agreed | 85% | 67% | 94% | 89% |
+| Second model differed | 37% | 31% | 58% | 54% |
+
+You rarely know whether the object is there, so read both. The absent objects in the photo set were chosen to resemble
+something visible, which makes that column harder than everyday use. A count of 0 carries no such figure.
 
 | Argument | Default | |
 | --- | --- | --- |
@@ -194,7 +201,9 @@ time on photos and 91% on flat images; when it differed, 35% and 53%.
 | `return_annotated` | `false` | Save a copy with the counted boxes drawn, and return its path |
 
 Returns per image: `count`, `bboxes`, `points`, `labels` and `scores` (null when the counting model gives none),
-`count_basis` (the step that set the count), `detector_count`, `count_agreement` and `count_reliability`.
+`count_basis` (the step that set the count), `detector_count`, `count_agreement` and `count_reliability`. On flat images
+no detector runs unless the counting model is unavailable, its reply cannot be read, or the name is as vague as "object",
+so `detector` is null and there is no `detector_count`.
 
 - **Crowds:** report `crowd_range` instead of `count` when it is there. It held the true count for about 80% of crowds. If
   you expect only a few objects, its presence suggests `count` is too high.

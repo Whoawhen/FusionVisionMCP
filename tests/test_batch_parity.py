@@ -43,13 +43,14 @@ def test_count_runs_the_count_objects_steps(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.setattr(analysis, "execute_detection", detect)
     monkeypatch.setattr(analysis, "finish_count", finish)
-    out = analysis._dispatch(object(), "count", [IMG], question="", object_name="cup")  # type: ignore[arg-type]
+    out = analysis._dispatch(SimpleNamespace(box_counter=object()), "count", [IMG], question="", object_name="cup")  # type: ignore[arg-type]
     assert seen["detect"] == {
         "backend_preference": "auto",
         "threshold": COUNT_BOX_THRESHOLD,
         "adaptive_threshold": True,
         "candidates_floor": COUNT_RANGE_FLOOR,
         "drop_group_box": True,
+        "flat_detector": False,  # LFM3 counts flat images, so Florence-2 is left out
     }
     assert seen["finish"]["agreement"] is True and seen["finish"]["box_count"] is True
     assert seen["finish"]["lfm_check"] is True

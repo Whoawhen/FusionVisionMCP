@@ -820,17 +820,22 @@ COUNT_RELIABILITY_BASIS: Final[str] = (
 #: did not replace (0, an unparsed reply, LFM3 unavailable) keeps the round 26 table on photos and none on flat images.
 #: Since 2026-12-27 on OpenVINO's replies (`ov_new`); the ONNX fallback's are `ort_new` in the same file.
 COUNT_RELIABILITY_LFM3: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"1": (84.9, 53), "2": (63.9, 36), "3": (61.1, 18), "4+": (57.1, 35)},
+    "grounding_dino": {"1": (84.0, 50), "2": (72.4, 29), "3": (61.1, 18), "4+": (57.1, 35)},
     "florence2": {"1": (84.8, 79), "2": (93.1, 29), "3": (80.0, 15), "4+": (73.8, 65)},
+}
+#: The same with absent objects included; see `COUNT_AGREEMENT_FUSED_ALL` for the source and the mix.
+COUNT_RELIABILITY_LFM3_ALL: Final[dict[str, dict[str, tuple[float, int]]]] = {
+    "grounding_dino": {"1": (61.8, 68), "2": (58.3, 36), "3": (57.9, 19), "4+": (47.6, 42)},
+    "florence2": {"1": (77.9, 86), "2": (87.1, 31), "3": (80.0, 15), "4+": (70.6, 68)},
 }
 COUNT_RELIABILITY_LFM3_BASIS: Final[dict[str, str]] = {
     "grounding_dino": (
-        "photo counts made by LFM3's boxes, objects that were present, by the count reported; "
-        "4+ pools every count of 4 or more"
+        "photo counts made by LFM3's boxes, by the count reported: `exact_pct` for objects that were present, "
+        "`exact_pct_including_absent` with absent look-alikes mixed in; 4+ pools every count of 4 or more"
     ),
     "florence2": (
-        "flat-image counts made by LFM3's boxes, objects that were present, by the count reported; "
-        "4+ pools every count of 4 or more"
+        "flat-image counts made by LFM3's boxes, by the count reported: `exact_pct` for objects that were present, "
+        "`exact_pct_including_absent` with absent objects mixed in; 4+ pools every count of 4 or more"
     ),
 }
 #: `count_objects`' `count_agreement` (Tool_Assertions_Plan step C2, 2026-11-07): whether LFM2.5-VL's own count
@@ -849,13 +854,21 @@ COUNT_AGREEMENT_EXACT: Final[dict[str, tuple[tuple[float, int], tuple[float, int
 #: Re-scored 2026-12-27 with the same-label box rule (`lfm3_same_label_gate.py`, the same rounds, so images seen before),
 #: on OpenVINO's replies (`ov_new`). The ONNX fallback (`ort_new`) is within 4 points on each.
 COUNT_AGREEMENT_FUSED: Final[dict[str, dict[str, tuple[float, int]]]] = {
-    "grounding_dino": {"agree": (84.7, 98), "disagree": (34.8, 46)},
-    "florence2": {"agree": (90.6, 128), "disagree": (52.8, 72)},
+    "grounding_dino": {"agree": (85.1, 94), "disagree": (36.8, 38)},
+    "florence2": {"agree": (94.3, 123), "disagree": (58.5, 65)},
+}
+#: The same with the pairs whose object is absent (38% of round 33, chosen to resemble something visible; 33% of round
+#: 35), since a caller does not know which case it has. Both tables, and the two below, cover reported counts of 1 or more
+#: that the crop check did not lower: VisionBench `benchmarks/count_agreement_by_reported.py` (2026-12-28, saved replies).
+COUNT_AGREEMENT_FUSED_ALL: Final[dict[str, dict[str, tuple[float, int]]]] = {
+    "grounding_dino": {"agree": (66.7, 120), "disagree": (31.1, 45)},
+    "florence2": {"agree": (89.2, 130), "disagree": (54.3, 70)},
 }
 COUNT_AGREEMENT_FUSED_BASIS: Final[str] = (
-    "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; "
-    "objects that were present"
+    "how often a reported count of 1 or more was exact when a second model (LFM2.5-VL) gave the same count, or a "
+    "different one: `exact` when the object was present, `exact_including_absent` with absent look-alikes mixed in"
 )
+COUNT_AGREEMENT_ZERO_NOTE: Final[str] = "no figure for a count of 0: these were measured on counts of 1 or more"
 COUNT_AGREEMENT_BASIS: Final[str] = (
     "how often the reported count was exact when a second model (LFM2.5-VL) gave the same count, or a different one; two "
     "sets of photo counts, objects that were present"

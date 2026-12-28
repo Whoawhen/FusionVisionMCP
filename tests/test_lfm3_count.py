@@ -193,7 +193,12 @@ def test_count_reliability_follows_the_path_that_made_the_count() -> None:
     from fusion_vision_mcp.analysis import count_reliability
 
     photo = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "lfm3_boxes"})
-    assert photo is not None and photo["exact_pct"] == 84.9 and "LFM3" in photo["basis"]
+    assert (
+        photo is not None
+        and photo["exact_pct"] == 84.0
+        and photo["exact_pct_including_absent"] == 61.8
+        and "LFM3" in photo["basis"]
+    )
     flat = count_reliability({"count": 5, "detector": "florence2", "count_basis": "lfm3_boxes"})
     assert flat is not None and flat["reported"] == "4+" and "flat-image" in flat["basis"]
     today = count_reliability({"count": 1, "detector": "grounding_dino", "count_basis": "detector"})
@@ -233,14 +238,14 @@ def test_flat_agreement_compares_lfm25_with_the_fused_count() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), lfm25)
     agreement = out["count_agreement"]
     assert out["count"] == 3 and agreement["agree"] is True and agreement["reported_count"] == 3
-    assert agreement["exact"] == [{"pct": 90.6, "n": 128}]
+    assert agreement["exact"] == [{"pct": 94.3, "n": 123}]
     assert sum(p.startswith("How many") for p in lfm25.asked) == 1
 
 
 def test_flat_disagreement_carries_the_disagree_figure() -> None:
     out = _finish({**_gd(1), "detector": "florence2"}, _Counter(_THREE), _Lfm25(count="2"))
     assert out["count_agreement"]["agree"] is False
-    assert out["count_agreement"]["exact"][0]["pct"] == 52.8
+    assert out["count_agreement"]["exact"][0]["pct"] == 58.5
 
 
 def test_flat_agreement_is_omitted_when_lfm3_cannot_load() -> None:
@@ -252,7 +257,8 @@ def test_photo_agreement_uses_round_33_against_the_fused_count() -> None:
     result = {**_gd(2), "candidates_below": []}
     out = _finish(result, _Counter(_THREE), _Lfm25(count="three"))
     assert out["count"] == 3 and out["count_agreement"]["agree"] is True
-    assert out["count_agreement"]["exact"] == [{"pct": 84.7, "n": 98}]
+    assert out["count_agreement"]["exact"] == [{"pct": 85.1, "n": 94}]
+    assert out["count_agreement"]["exact_including_absent"] == {"pct": 66.7, "n": 120}
 
 
 def test_photo_falls_back_to_the_detector_comparison_when_lfm3_cannot_load() -> None:
@@ -284,3 +290,79 @@ def test_lfm25_count_is_asked_once_and_before_lfm3(detector: str) -> None:
     assert out["count"] == 3 and out["count_agreement"]["agree"] is True
     assert calls.count("lfm25:How") == 1
     assert calls.index("lfm25:How") < calls.index("lfm3")
+
+
+def test_a_count_of_zero_carries_no_agreement_figure() -> None:
+    """The figures were measured on counts of 1 or more; "exact 85%" beside a 0 would describe something else."""
+    for lfm25 in ("0", "2"):
+        out = _finish({**_gd(1), "detector": "florence2"}, _Counter("[]"), _Lfm25(count=lfm25))
+        agreement = out["count_agreement"]
+        assert out["count"] == 0 and agreement["agree"] is (lfm25 == "0")
+        assert "exact" not in agreement and "exact_including_absent" not in agreement and "note" in agreement
+
+
+# ==== flat images without Florence-2 ==============================================================================
+
+
+class _Florence:
+    def __init__(self) -> None:
+        self.asked = 0
+
+    def detect_objects(self, images: list[Any], name: str, **_: Any) -> list[dict[str, Any]]:
+        self.asked += 1
+        boxes = [[0, 0, 10, 10], [50, 0, 60, 10]]
+        return [{"bboxes": boxes, "points": [[5, 5], [55, 5]], "labels": [name] * 2} for _ in images]
+
+
+def _count_flat(counter: Any, lfm25: Any, name: str = "cat", **kw: Any) -> tuple[dict[str, Any], _Florence]:
+    from fusion_vision_mcp.analysis import count_report
+    from fusion_vision_mcp.detection_policy import execute_detection
+
+    florence = _Florence()
+    app = SimpleNamespace(box_counter=counter, answerer=lfm25, florence2=florence)
+    flat = Image.new("RGB", (1000, 1000), (255, 0, 0))
+    result = execute_detection(
+        app, [flat], name, backend_preference="auto", drop_group_box=True, flat_detector=kw.get("flat_detector", False)
+    )[0]
+    count_report(app, flat, name, result)
+    return result, florence
+
+
+def test_a_flat_count_does_not_run_florence2_and_matches_the_count_with_it() -> None:
+    out, florence = _count_flat(_Counter(_THREE), _Lfm25(count="3"))
+    old, ran = _count_flat(_Counter(_THREE), _Lfm25(count="3"), flat_detector=True)
+    assert florence.asked == 0 and ran.asked == 1
+    for key in ("count", "bboxes", "points", "labels", "scores", "count_basis", "count_agreement", "count_reliability"):
+        assert out[key] == old[key], key
+    assert out["count"] == 3 and out["detector"] is None
+    assert not {"detector_count", "detector_boxes", "vetoed_boxes"} & set(out)
+
+
+def test_a_flat_presence_no_is_zero_without_either_counter() -> None:
+    counter = _Counter(_THREE)
+    out, florence = _count_flat(counter, _Lfm25(count="0", presence="No."))
+    assert out["count"] == 0 and out["bboxes"] == [] and out["count_basis"] == "presence_veto"
+    assert florence.asked == 0 and counter.asked == 0
+
+
+def test_lfm3_finding_nothing_on_a_flat_image_is_zero_without_florence2() -> None:
+    out, florence = _count_flat(_Counter("[]"), _Lfm25())
+    assert out["count"] == 0 and out["count_basis"] == "lfm3_boxes" and florence.asked == 0
+
+
+@pytest.mark.parametrize("counter", [_Counter("Two cats."), _Counter(fail=OSError("gone"))])
+def test_florence2_counts_when_lfm3_cannot(counter: Any) -> None:
+    out, florence = _count_flat(counter, _Lfm25(count="2"))
+    assert florence.asked == 1 and out["detector"] == "florence2"
+    assert out["count"] == 2 == out["detector_count"] == len(out["bboxes"]) and out["count_basis"] == "detector"
+    assert ("count_agreement" in out) is (counter.fail is None)
+
+
+def test_a_flat_count_works_without_lfm25() -> None:
+    out, florence = _count_flat(_Counter(_THREE), None)
+    assert out["count"] == 3 and florence.asked == 0 and "count_agreement" not in out
+
+
+def test_a_vague_name_still_runs_florence2() -> None:
+    """Its full-frame guard can empty that result, which is a 0 no other step gives."""
+    assert _count_flat(_Counter(_THREE), _Lfm25(), name="object")[1].asked == 1

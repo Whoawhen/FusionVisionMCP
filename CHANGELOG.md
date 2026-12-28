@@ -3,6 +3,15 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
+## Unreleased
+
+- **`count_objects` is about 2.5 seconds faster on flat images** (clip art, charts, screenshots) and no longer loads
+  Florence-2 for them, which saves up to 2.9 GB. Its count was always replaced by a better model's. The counts are the same
+  on the 300 benchmark images. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.
+- **The reliability quoted with a count is more honest.** "Exact 85% of the time when the second model agrees" held only
+  when the object was in the photo. `count_agreement` and `count_reliability` now also say how often a count was exact with
+  absent look-alikes included (67% for that case), and a count of 0 no longer carries a figure that did not apply to it.
+
 ## v0.10.0 · 2026-12-28
 
 - **`ocr` and `caption` work on Linux servers without a desktop.** They failed with `ImportError: libGL.so.1`, because
