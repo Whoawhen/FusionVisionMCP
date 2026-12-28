@@ -97,7 +97,9 @@ VQA_COUNT_QUESTION: Final[str] = "How many {name}? Answer with one number."
 #: tool quotes: photos 44.6% -> 54.1% (+9.5, CI +5.2 to +13.9), flat 62.0% -> 78.7% (+16.7, CI +11.7 to +21.7), absent
 #: on flat images 88.0% both. Those used the envelope and nested-box filters; the same-label rule that replaced them
 #: (2026-12-27, `lfm3_same_label_gate.py`, the same replies) gives photos 55.4%, flat 79.3%, absent 88.0%, and
-#: on OpenVINO (`lfm3_openvino`) photos 55.8%, flat 80.7%, absent 88.0%: the figures quoted now. The prompts, budgets, decoding and parser are ported verbatim from VisionBench
+#: on OpenVINO (`lfm3_openvino`) photos 55.8%, flat 80.7%, absent 88.0%: the figures quoted now
+#: (photos 64.1% with the crop check, 148 of 231, reviewed key). The prompts, budgets, decoding and parser are ported
+#: verbatim from VisionBench
 #: `plan_c0_controls.py` and `lfm3_stage0.py` at `d2a30f4`: a paraphrase is a different arm, so any change means a
 #: fresh gate.
 LFM3_ONNX_MODEL: Final[str] = "LiquidAI/LFM3-VL-2B-ONNX"
