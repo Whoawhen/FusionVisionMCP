@@ -3,7 +3,7 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on.
 
-## Unreleased
+## v0.10.0 · 2026-12-28
 
 - **`ocr` and `caption` work on Linux servers without a desktop.** They failed with `ImportError: libGL.so.1`, because
   the OpenCV build installed needed a desktop graphics library. The server now installs the build that doesn't.
@@ -23,8 +23,11 @@ tuned on.
   loads. Many PCs already have it. If it is missing, the error now says so and links to it.
 - A warning printed by a package no longer reaches the client as a broken message when the server stops.
 - **`count_objects` counts overlapping objects better.** Lines of a chart that share one box, or objects drawn over each
-  other, are no longer merged. Exact counts on photos went from 54% to 55% and on charts from 51% to 54%, on images used
-  before. Now and then it counts an object twice.
+  other, are no longer merged. With the faster model below, exact counts on charts went from 51% to 59%, and on all flat
+  images from 79% to 81%, on images used before. Photos are unchanged at 64%. Now and then it counts an object twice, and
+  a wrong count on a chart can be further off than before.
+- The accuracy quoted for photo counts is now 64% instead of 56%. The tool did not improve: the old figure left out its
+  last check.
 - **Counting is about 2 seconds faster per image.** The model that re-counts, LFM3-VL-2B, now runs on Intel's OpenVINO on
   64-bit Intel and AMD computers with Windows or Linux, about 1.6 times as fast as before. Other computers use the same
   model as before. The first count after updating downloads 2.2 GB. The old copy, `models--LiquidAI--LFM3-VL-2B-ONNX` in
