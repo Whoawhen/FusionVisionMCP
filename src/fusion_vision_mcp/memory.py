@@ -61,6 +61,7 @@ from fusion_vision_mcp.constants import (
     MEMORY_WATCH_TIGHT_IDLE_S,
     MODEL_MEMORY_GB,
     MODEL_RESIDENT_GB,
+    SLOW_RELOAD_MODELS,
 )
 
 if TYPE_CHECKING:
@@ -381,6 +382,11 @@ class MemoryManager:
                     self._events.remove(old)
             self._events.append(entry)
 
+    def record_failure(self, model: str, exc: BaseException) -> None:
+        """Note that `model` could not load, with the first line of the reason."""
+        first_line = (str(exc).strip().splitlines() or [""])[0]
+        self.record("load_failed", model, f"{type(exc).__name__}: {first_line}"[:200])
+
     def status(self) -> dict[str, Any]:
         """What is loaded, what it holds, live free memory, running heavy calls and recent events.
 
@@ -405,6 +411,8 @@ class MemoryManager:
             if cache.loaded:
                 row["in_use"] = not cache.idle
                 row["idle_s"] = round(now - cache.last_used)
+            if cache.refused is not None:
+                row["unavailable"] = cache.refused
             models.append(row)
         return {
             "machine": {
@@ -459,7 +467,7 @@ class MemoryManager:
     def loading(self, cache: IdleReleased[Any]) -> Iterator[None]:
         """Bracket one model load: make room first, measure what it took afterwards, and record a failure.
 
-        PP-OCR, EasyOCR and MUSIQ load their weights inside their first call, so their failures do not pass through here.
+        PP-OCR, EasyOCR and MUSIQ load their weights inside their first call, so `IdleProxy` records their failures.
         """
         with self._load_lock:
             need = self.estimate(cache.name)
@@ -469,8 +477,7 @@ class MemoryManager:
             try:
                 yield
             except Exception as exc:
-                first_line = (str(exc).strip().splitlines() or [""])[0]
-                self.record("load_failed", cache.name, f"{type(exc).__name__}: {first_line}"[:200])
+                self.record_failure(cache.name, exc)
                 raise
             after = self._read_process()
             self.record("loaded", cache.name, f"in {time.monotonic() - started:.1f}s")
@@ -523,12 +530,14 @@ class MemoryManager:
                     # Other heavy calls hold memory this one needs; their ends free it.
                     self._calls.wait(self._call_wait_s)
                     continue
-                released = self._release_one(exclude=cache)
+                released = self._release_one(exclude=cache, missing=max(short.values()))
                 if released is not None:
                     logger.info(
                         "Released %s to make room for a %s call (short on %s)", released, cache.name, ", ".join(short)
                     )
-                    self.record("released", released, f"to make room for a {cache.name} call (short on {short[0]})")
+                    self.record(
+                        "released", released, f"to make room for a {cache.name} call (short on {next(iter(short))})"
+                    )
                     continue
                 if "commit" in short:
                     self.record("refused", cache.name, f"call: {status.describe()}")
@@ -545,16 +554,19 @@ class MemoryManager:
             self._reserved[key] = (cache.name, extra)
             return key
 
-    def _shortfalls(self, cache: IdleReleased[Any], need: int, status: MemoryStatus, budget: bool = True) -> list[str]:
-        short = []
+    def _shortfalls(
+        self, cache: IdleReleased[Any], need: int, status: MemoryStatus, budget: bool = True
+    ) -> dict[str, int]:
+        """What `need` does not fit in, and by how many bytes."""
+        short: dict[str, int] = {}
         if status.available_commit is not None and status.available_commit < need + self._reserve:
-            short.append("commit")
+            short["commit"] = need + self._reserve - status.available_commit
         if status.available_ram is not None and status.available_ram < need + self._reserve:
-            short.append("RAM")
+            short["RAM"] = need + self._reserve - status.available_ram
         if budget and self._budget is not None:
             held = sum(self.resident(c.name) for c in self._caches if c.loaded and c is not cache)
             if held + need > self._budget:
-                short.append("budget")
+                short["budget"] = held + need - self._budget
         return short
 
     def _make_room(self, cache: IdleReleased[Any], need: int) -> None:
@@ -565,11 +577,11 @@ class MemoryManager:
             if not short:
                 logger.info("Loading %s (needs about %s; %s)", cache.name, _gb(need), status.describe())
                 return
-            released = self._release_one(exclude=cache)
+            released = self._release_one(exclude=cache, missing=max(short.values()))
             if released is None:
                 break
             logger.info("Released %s to make room for %s (short on %s)", released, cache.name, ", ".join(short))
-            self.record("released", released, f"to make room for loading {cache.name} (short on {short[0]})")
+            self.record("released", released, f"to make room for loading {cache.name} (short on {next(iter(short))})")
 
         still_loaded = ", ".join(self.loaded()) or "nothing"
         if "commit" in short:
@@ -694,14 +706,28 @@ class MemoryManager:
         return None
 
     def _release_one(
-        self, exclude: IdleReleased[Any] | None, min_idle_s: float = 0.0, now: float | None = None
+        self,
+        exclude: IdleReleased[Any] | None,
+        min_idle_s: float = 0.0,
+        now: float | None = None,
+        missing: int | None = None,
     ) -> str | None:
-        """Release the least recently used idle model; its name, or None if none could go."""
+        """Release the least recently used idle model; its name, or None if none could go.
+
+        With `missing`, the bytes a load or call is short of, a model in `SLOW_RELOAD_MODELS` goes last when the others
+        can free that much. When they cannot, it has to go anyway, so it goes first and may spare them.
+        """
         now = time.monotonic() if now is None else now
         candidates = [
             c for c in self._caches if c is not exclude and c.loaded and c.idle and now - c.last_used >= min_idle_s
         ]
-        for cache in sorted(candidates, key=lambda c: c.last_used):
+        candidates.sort(key=lambda c: c.last_used)
+        if missing is not None:
+            slow = [c for c in candidates if c.name in SLOW_RELOAD_MODELS]
+            others = [c for c in candidates if c.name not in SLOW_RELOAD_MODELS]
+            enough = sum(self.resident(c.name) for c in others) >= missing
+            candidates = others + slow if enough else slow + others
+        for cache in candidates:
             if cache.try_release():
                 return cache.name
         return None

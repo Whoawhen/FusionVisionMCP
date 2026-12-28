@@ -40,8 +40,13 @@ class PPOCREngine:
     def _load(self) -> Any:
         if self._engine is None:
             from rapidocr import LangRec, OCRVersion, RapidOCR
+            from rapidocr.utils.download_file import DownloadFileException
 
-            self._engine = RapidOCR(params=engine_params(LangRec.EN, OCRVersion.PPOCRV6))
+            try:
+                self._engine = RapidOCR(params=engine_params(LangRec.EN, OCRVersion.PPOCRV6))
+            except DownloadFileException as exc:
+                # A plain Exception in rapidocr; an OSError is what callers take as "this model is unavailable".
+                raise OSError(f"The OCR model could not be downloaded: {exc}") from exc
         return self._engine
 
     def ocr(self, image: Image, max_new_tokens: int = 256) -> str:

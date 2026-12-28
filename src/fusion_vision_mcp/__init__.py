@@ -110,8 +110,8 @@ async def app_lifespan(
     sets this value.
 
     All models share one MemoryManager. Before a load it releases idle models, least
-    recently used first, when memory or `memory_budget_gb` is short. If that is not
-    enough, the load is refused with a tool error. These checks also apply at 0.
+    recently used first (LFM2.5-VL, the slowest to reload, last if the others free enough),
+    when memory or `memory_budget_gb` is short. If that is not enough, the load is refused with a tool error. These checks also apply at 0.
     """
     vqa: VqaProcessor
     segmenter: Segmenter

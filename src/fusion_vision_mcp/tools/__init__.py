@@ -24,9 +24,9 @@ from fusion_vision_mcp.tools import aesthetics, detection, status, text, vqa
 logger = logging.getLogger(__name__)
 
 #: Failures a caller can act on: a bad argument or refused source, a file or download that can't be read, no memory for a
-#: model. Since mcp 2.4 the client gets the text of a `ToolError` only, so these are passed on as one. A missing optional
-#: package is passed on as `install_advice`. Anything else is a crash: the client learns only that the tool failed, and the
-#: log has the rest.
+#: model. Since mcp 2.4 the client gets the text of a `ToolError` only, so these are passed on as one. A missing or
+#: broken optional package is passed on as `install_advice`. Anything else is a crash: the client learns only that the
+#: tool failed, and the log has the rest.
 _EXPLAINED = (ValueError, OSError, ModelMemoryError)
 
 
@@ -55,7 +55,7 @@ class _PresentableResults:
                 except _EXPLAINED as exc:
                     logger.info("%s failed", fn.__name__, exc_info=True)
                     raise ToolError(str(exc)) from exc
-                except ModuleNotFoundError as exc:
+                except ImportError as exc:
                     advice = install_advice(exc)
                     if advice is None:
                         raise

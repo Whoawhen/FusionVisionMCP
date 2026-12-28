@@ -92,7 +92,8 @@ Describes an image in one paragraph. By default it starts with `Image type: <x>.
 
 **How far to trust it.** It names 73% of the key facts in an image, and about 1 in 8 objects it names is not there. The
 image type is a best guess, right about 7 times in 10. The `Visible text` line is `ocr`'s own reading and is reliable; text
-quoted inside the prose is not, because the captioner misspells names.
+quoted inside the prose is not, because the captioner misspells names. If the OCR engine cannot load, the caption still
+comes back, and that line says the text was not read.
 
 | Argument | Default | |
 | --- | --- | --- |
@@ -100,7 +101,7 @@ quoted inside the prose is not, because the captioner misspells names.
 | `deep` | `false` | A longer description, about 142 words instead of 94, in about 35 s. It names more facts by saying more, and more objects that are not there |
 | `read_text` | `true` | End with the `Visible text` line, up to 400 words. A longer text says how many words were left out; `ocr` returns them all |
 | `image_type` | `true` | Start with the `Image type` line, one of 24 kinds |
-| `verify_text` | `false` | Check text quoted in the prose against `ocr`. Adds `caption_corrected`, `corrections` and `text_regions` |
+| `verify_text` | `false` | Check text quoted in the prose against `ocr`. Adds `caption_corrected`, `corrections` and `text_regions`. Fails if the OCR engine cannot load |
 | `verify_objects` | `false` | Look for each common object the prose names with a detector. On fresh photos an object it could not find was invented 93% of the time. Photos only |
 | `structured` | `false` | Return a dict with `caption`, `caption_model`, `image_type_detail` and, when there is text, `visible_text_info` |
 

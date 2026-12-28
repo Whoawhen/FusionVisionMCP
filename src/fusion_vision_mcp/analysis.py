@@ -1932,6 +1932,9 @@ def visible_text_info(text: str, max_words: int = CAPTION_TEXT_WORDS) -> dict[st
     return {"words_shown": sum(word != "/" for word in shown.split()), "words_omitted": cut}
 
 
+#: `caption`'s text line when the OCR engine could not load. Said rather than dropped: no line means an image has no text.
+CAPTION_TEXT_UNREAD: Final = "Visible text: not read, because the OCR engine could not load (server_status says why)."
+
 #: `caption(structured=true)`'s `caption_model`, by the captioner that wrote the prose.
 CAPTION_MODEL_LFM: Final = "LFM2.5-VL-3B (ONNX)"
 CAPTION_MODEL_LFM_DEEP: Final = "LFM2.5-VL-3B (bf16, deep)"
@@ -1975,11 +1978,17 @@ def caption_parts_with_regions(
     lfm_default = False
     # Moondream2's `deep` (the fallback) reads the text first: a text-heavy page keeps 12 crops (DEEP_CROPS).
     moondream_deep = deep and app.deep_captioner is None
-    pages: list[dict[str, Any]] = (
-        ocr_pages(app, images, sharpened=False, lfm_read=False)
-        if read_text or moondream_deep or regions
-        else [{"text": "", "text_regions": []} for _ in images]
-    )
+    pages: list[dict[str, Any]] = [{"text": "", "text_regions": []} for _ in images]
+    unread = False
+    if read_text or moondream_deep or regions:
+        try:
+            pages = ocr_pages(app, images, sharpened=False, lfm_read=False)
+        except MODEL_UNAVAILABLE as exc:
+            # `verify_text` needs the reading: checked against nothing, every quote would come back as wrong.
+            if regions:
+                raise
+            logger.warning(f"The OCR engine is unavailable ({exc}); caption without the text line")
+            unread = True
     page_texts: list[str] = [page["text"] for page in pages]
     page_regions = [
         [{"text": r["text"], "box": [int(v) for v in r["box"]]} for r in page["text_regions"]] if regions else []
@@ -2022,6 +2031,8 @@ def caption_parts_with_regions(
     # Appended after any verify step, so `verify_text` checks only the prose's own
     # quotes, never the verbatim line.
     lines = [visible_text_line(t) for t in texts] if read_text else [""] * len(captions)
+    if unread and read_text:
+        lines = [CAPTION_TEXT_UNREAD] * len(captions)
     if meta is not None:
         records: list[dict[str, Any]] = []
         for detail, text in zip(type_details, texts, strict=True):

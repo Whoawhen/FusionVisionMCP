@@ -691,6 +691,10 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "DPT-Hybrid": 0.6,  # 2026-12-20: +0.53 GB after load
 }
 
+#: Models released last when making room, if releasing the others frees enough. LFM2.5-VL took 47-66 s to reload on a
+#: 4-core server; the other models `count_objects` uses took 0.2-9 s (clean Debian 12, 16 GB, 2026-12-27).
+SLOW_RELOAD_MODELS: Final[frozenset[str]] = frozenset({"LFM2.5-VL ONNX"})
+
 #: A call adding less than this over the model's resident size is neither checked nor reserved.
 #: CLIP and DINOv2 calls add about 0.1 GB; every other measured model adds 0.4 GB or more.
 CALL_CHECK_MIN_GB: Final[float] = 0.25

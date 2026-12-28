@@ -11,6 +11,13 @@ tuned on.
   fusion-vision-mcp ...`. Without it, `uv run` undid the `--extra cpu` choice, and on Linux downloaded about 2.5 GB of
   NVIDIA libraries when the server first started. If that happened to you, repeat the `uv sync` command from the README
   to remove them.
+- **Counting is much faster on 16 GB computers without access to SAM 3.** Every photo count tried to load it again and
+  released other models to make room, including one that takes about a minute to reload. The server now asks once.
+- **Short of memory, the server keeps the model that is slowest to reload** (LFM2.5-VL, used by `caption`, `query_image`
+  and `count_objects`) when releasing others frees enough.
+- `caption` no longer fails when the OCR engine cannot load: it returns the caption and says the text was not read.
+- When an installed package cannot be loaded, the error says which one and why, and `server_status` lists OCR models that
+  failed to load.
 - **`count_objects` counts overlapping objects better.** Lines of a chart that share one box, or objects drawn over each
   other, are no longer merged. Exact counts on photos went from 54% to 55% and on charts from 51% to 54%, on images used
   before. Now and then it counts an object twice.

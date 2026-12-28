@@ -109,7 +109,8 @@ To enable SAM 3:
 1. Request access at [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) and wait for approval.
 2. Log in on the machine that runs the server: `uvx --from huggingface_hub hf auth login`, or set the
    `HF_TOKEN` environment variable in your MCP client's config.
-3. Restart the server.
+3. Restart the server. It asks for SAM 3 once; if access is refused, it does not ask again until it restarts.
+   `server_status` then shows SAM 3 as `unavailable`.
 
 ## Results that look wrong
 

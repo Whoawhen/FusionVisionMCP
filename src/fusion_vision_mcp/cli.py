@@ -173,8 +173,9 @@ def resolve_memory_mode(memory_mode: str) -> float:
     default=None,
     metavar="GB",
     help=(
-        "Cap on the total size of loaded models, in GB: before a load, the least recently used idle "
-        "models are released to stay under it. Unset by default. Independently of this, idle models are "
+        "Cap on the total size of loaded models, in GB: before a load, idle models are released "
+        "to stay under it, the least recently used first and the slowest to reload last where possible. "
+        "Unset by default. Independently of this, idle models are "
         "always released when a load would not fit in free memory, and a load that cannot fit at all "
         "returns a tool error instead of crashing the server."
     ),

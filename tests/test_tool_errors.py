@@ -93,3 +93,17 @@ async def test_a_missing_extra_says_what_to_install(module: str, extra: str) -> 
     text = str(caught.value)
     assert module.partition(".")[0] in text and extra in text
     assert "uv sync --extra cpu --extra ocr-specialist --extra iqa" in text
+
+
+@pytest.mark.anyio
+async def test_a_package_that_cannot_load_says_why() -> None:
+    mcp = MCPServer("test")
+
+    @_PresentableResults(mcp).tool()
+    def fails() -> dict[str, int]:
+        raise ImportError("libGL.so.1: cannot open shared object file\nmore", name="cv2", path="/x/cv2.abi3.so")
+
+    with pytest.raises(ToolError) as caught:
+        await mcp.call_tool("fails", {})
+    text = str(caught.value)
+    assert "`cv2` is installed but could not be loaded: libGL.so.1: cannot open" in text and "/x/" not in text

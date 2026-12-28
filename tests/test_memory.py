@@ -635,3 +635,100 @@ def test_windows_paging_counter_reads_a_rate() -> None:
     time.sleep(0.2)
     reading = monitor.read()
     assert reading is not None and reading.value >= 0 and reading.unit == "pages out/s"
+
+
+# --- a refused model, and which model to release ------------------------------------------------
+
+
+class GatedRepoError(OSError):
+    """Named like huggingface_hub's error, which is matched by name."""
+
+
+def test_a_model_without_access_is_asked_for_once_and_costs_the_others_nothing() -> None:
+    manager, (small, gated) = setup(["small", "SAM 3"], ram_gb=1.5, commit_gb=None)
+    tries = []
+
+    def refuse() -> Model:
+        tries.append(1)
+        try:
+            raise GatedRepoError("401 Client Error")
+        except GatedRepoError as exc:
+            raise OSError("You are trying to access a gated repo.") from exc
+
+    gated._factory = refuse
+    small.get()
+    with pytest.raises(OSError, match="gated repo"):
+        gated.get()
+    assert not small.loaded  # the one try made room
+
+    small.get()
+    for _ in range(3):
+        with pytest.raises(OSError, match="restart the server"):
+            gated.get()
+
+    assert len(tries) == 1 and small.loaded
+    rows = {m["model"]: m for m in manager.status()["models"]}
+    assert "restart the server" in rows["SAM 3"]["unavailable"] and "unavailable" not in rows["small"]
+
+
+def test_other_load_errors_are_tried_again() -> None:
+    errors: list[Exception] = [OSError("403 Forbidden"), ConnectionError("no network"), ImportError("missing")]
+
+    def load() -> Model:
+        if errors:
+            raise errors.pop(0)
+        return Model()
+
+    cache = IdleReleased(load, timeout=0, name="SAM 3")
+    for _ in range(3):
+        with pytest.raises((OSError, ImportError)):
+            cache.get()
+    assert cache.get().answer() == "ok"
+
+
+def test_a_failure_inside_the_first_call_is_recorded() -> None:
+    manager = MemoryManager(read_status=lambda: MemoryStatus(available_ram=100 * GB, available_commit=None))
+
+    class LoadsLate:
+        def readtext(self) -> None:
+            raise ImportError("libGL.so.1: cannot open shared object file")
+
+    proxy = IdleProxy(IdleReleased(LoadsLate, timeout=0, name="PP-OCRv6", manager=manager))
+    with pytest.raises(ImportError):
+        proxy.readtext()
+    last = manager.status()["recent_events"][-1]
+    assert (last["event"], last["model"]) == ("load_failed", "PP-OCRv6") and "libGL.so.1" in last["detail"]
+
+
+def sized(names: list[str], ram_gb: float) -> tuple[MemoryManager, dict[str, IdleReleased[Model]]]:
+    """Models that hold what `MODEL_RESIDENT_GB` says, with the default reserve."""
+    caches: dict[str, IdleReleased[Model]] = {}
+
+    def status() -> MemoryStatus:
+        held = sum(manager.resident(n) for n, c in caches.items() if c.loaded)
+        return MemoryStatus(int(ram_gb * GB) - held, None)
+
+    manager = MemoryManager(read_status=status, read_process=lambda: None)
+    for name in names:
+        caches[name] = IdleReleased(Model, timeout=0, name=name, manager=manager)
+    return manager, caches
+
+
+FLAT_COUNT = ["Florence-2", "LFM2.5-VL ONNX", "LFM3-VL OpenVINO"]
+
+
+def test_repeated_flat_counts_on_16_gb_keep_the_slowest_model_loaded() -> None:
+    manager, caches = sized(FLAT_COUNT, ram_gb=14.9)
+    for _ in range(3):
+        for name in FLAT_COUNT:
+            IdleProxy(caches[name]).answer()
+    released = [e["model"] for e in manager.status()["recent_events"] if e["event"] == "released"]
+    assert "LFM2.5-VL ONNX" not in released and released
+
+
+def test_the_slow_model_goes_first_when_the_others_cannot_free_enough() -> None:
+    manager, caches = sized([*FLAT_COUNT, "SAM2"], ram_gb=11.3)
+    for name in ("SAM2", "LFM2.5-VL ONNX"):
+        caches[name].get()
+    caches["LFM3-VL OpenVINO"].get()  # SAM2's 0.3 GB would not have been enough
+    assert manager.loaded() == ["LFM3-VL OpenVINO", "SAM2"]

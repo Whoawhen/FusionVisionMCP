@@ -80,6 +80,19 @@ def test_caption_falls_back_to_florence_and_drops_the_type_line(error: Exception
 
 
 @pytest.mark.parametrize("error", ERRORS)
+def test_a_caption_survives_without_ocr_and_says_so(error: Exception) -> None:
+    captioner = SimpleNamespace(caption=lambda images: ["A dog."] * len(images))
+    app: Any = SimpleNamespace(
+        captioner=captioner, deep_captioner=None, ocr_engine=Unavailable(error), aesthetic=Unavailable(error)
+    )
+    captions, lines, _ = analysis.caption_parts(app, [photo(), photo()])
+    assert captions == ["A dog."] * 2 and lines == [analysis.CAPTION_TEXT_UNREAD] * 2
+    assert analysis.caption_parts(app, [photo()], read_text=False)[1] == [""]
+    with pytest.raises(type(error)):  # verify_text: no quote can be checked without the reading
+        analysis.caption_parts_with_regions(app, [photo()], regions=True)
+
+
+@pytest.mark.parametrize("error", ERRORS)
 @pytest.mark.parametrize("mode", ["agree", "aggressive"])
 def test_ocr_keeps_its_text_without_the_table_models(
     error: Exception, mode: str, monkeypatch: pytest.MonkeyPatch

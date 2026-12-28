@@ -98,6 +98,25 @@ def trim_working_set() -> None:
             logger.debug("Could not trim the heap", exc_info=True)
 
 
+def access_refused(exc: BaseException) -> bool:
+    """Whether Hugging Face refused a model because this account has no access to it (a gated repository).
+
+    Transformers wraps that error in an `OSError`, so the errors behind `exc` are checked too. Matched by class name, so
+    nothing is imported. Any other refusal, such as a rate limit or a lost connection, may pass, so it does not count.
+    """
+    seen: set[int] = set()
+    queue: list[BaseException | None] = [exc]
+    while queue:
+        error = queue.pop()
+        if error is None or id(error) in seen:
+            continue
+        seen.add(id(error))
+        if any(cls.__name__ == "GatedRepoError" for cls in type(error).__mro__):
+            return True
+        queue += [error.__cause__, error.__context__]
+    return False
+
+
 class IdleReleased[T]:
     """Builds an object on demand and releases it after a period of inactivity.
 
@@ -105,6 +124,9 @@ class IdleReleased[T]:
     never interrupts a call that is still running: `get()` only marks the object as
     in use, so callers that hold it for the duration of a call must bracket that
     work with `in_use()`. `IdleProxy` does this automatically for method calls.
+
+    A build refused for lack of access (`access_refused`) is not tried again: each try would make the memory manager
+    release other models first, for a load that cannot succeed. Later calls fail at once, until the server restarts.
 
     Args:
         factory: Called to build the object. May be called again after a release.
@@ -127,6 +149,7 @@ class IdleReleased[T]:
         self._name = name
         self._manager = manager
         self._value: T | None = None
+        self._refused: str | None = None
         self._timer: threading.Timer | None = None
         self._lock = threading.RLock()
         self._last_used = 0.0
@@ -143,6 +166,11 @@ class IdleReleased[T]:
         return self._value is not None
 
     @property
+    def refused(self) -> str | None:
+        """Why the object cannot be built until the server restarts, or None."""
+        return self._refused
+
+    @property
     def idle(self) -> bool:
         """No call is running on the object right now."""
         return self._in_flight == 0
@@ -155,13 +183,23 @@ class IdleReleased[T]:
         """Return the object, building it if necessary, and restart the idle countdown."""
         with self._lock:
             if self._value is None:
+                if self._refused is not None:
+                    raise OSError(self._refused)
                 start = time.perf_counter()
-                if self._manager is None:
-                    logger.info("Loading %s", self._name)
-                    self._value = self._factory()
-                else:
-                    with self._manager.loading(self):
+                try:
+                    if self._manager is None:
+                        logger.info("Loading %s", self._name)
                         self._value = self._factory()
+                    else:
+                        with self._manager.loading(self):
+                            self._value = self._factory()
+                except Exception as exc:
+                    if access_refused(exc):
+                        self._refused = (
+                            f"No access to {self._name} on Hugging Face, where it is gated. Get access and log in, then "
+                            "restart the server; it does not try again until then."
+                        )
+                    raise
                 record_timing(event="load", model=self._name, s=round(time.perf_counter() - start, 3))
             self._last_used = time.monotonic()
             self._arm_timer()
@@ -177,6 +215,11 @@ class IdleReleased[T]:
         if self._manager is None:
             return nullcontext()
         return self._manager.calling(self)
+
+    def record_failure(self, exc: BaseException) -> None:
+        """Note for `server_status` that a call failed because the model could not load."""
+        if self._manager is not None:
+            self._manager.record_failure(self._name, exc)
 
     def _enter(self) -> None:
         with self._lock:
@@ -310,6 +353,10 @@ class IdleProxy:
                     begun = time.perf_counter()
                     try:
                         return target(*args, **kwargs)
+                    except (ImportError, OSError) as exc:
+                        # PP-OCR, EasyOCR and MUSIQ load inside their first call, so `loading` did not see this.
+                        cache.record_failure(exc)
+                        raise
                     finally:
                         # wait_s: a reload and the memory manager's reservation; run_s: the call itself.
                         done = time.perf_counter()
