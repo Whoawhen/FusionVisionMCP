@@ -163,3 +163,42 @@ async def test_onnx_counts_where_openvino_is_missing(
     async with app_lifespan(None, *models) as app:  # type: ignore[arg-type]
         assert object.__getattribute__(app.box_counter, "_cache")._name == name
     assert MODEL_MEMORY_GB[name] > MODEL_RESIDENT_GB[name]
+
+
+@pytest.mark.anyio
+async def test_onnx_counts_where_openvino_is_installed_but_broken(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tried once: a reload goes straight to the ONNX copy. `server_status` shows why OpenVINO failed."""
+    import fusion_vision_mcp as pkg
+    from fusion_vision_mcp import lfm3_onnx
+
+    tried: list[str] = []
+
+    def broken() -> Any:
+        tried.append("openvino")
+        raise ImportError("DLL load failed")
+
+    real = pkg.importlib.util.find_spec
+    monkeypatch.setattr(
+        pkg.importlib.util, "find_spec", lambda n, *a: object() if n == "openvino_genai" else real(n, *a)
+    )
+    monkeypatch.setattr(lfm3_openvino, "_import_openvino", broken)
+    monkeypatch.setattr(lfm3_onnx, "Lfm3OnnxBoxCounter", lambda: SimpleNamespace(box_reply=lambda *_: {"answer": "[]"}))
+    models = (DEFAULT_FLORENCE2_MODEL, DEFAULT_MOONDREAM_MODEL, DEFAULT_MOONDREAM_REVISION)
+    async with app_lifespan(None, *models) as app:  # type: ignore[arg-type]
+        for _ in range(2):
+            assert app.box_counter.box_reply(None, "cat") == {"answer": "[]"}
+            app.box_counter.release()  # type: ignore[attr-defined]
+        events = app.memory.status()["recent_events"]
+    assert tried == ["openvino"]
+    assert any(e["event"] == "load_failed" and "DLL load failed" in e["detail"] for e in events)
+
+
+def test_a_failed_download_does_not_fall_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    def offline() -> Any:
+        raise ConnectionError("no network")
+
+    monkeypatch.setattr(lfm3_openvino, "_import_openvino", lambda: (None, None))
+    monkeypatch.setattr(lfm3_openvino, "_download", offline)
+    with pytest.raises(OSError, match="no network") as caught:
+        lfm3_openvino.Lfm3OpenVinoBoxCounter()
+    assert not isinstance(caught.value, lfm3_openvino.OpenVinoLoadError)

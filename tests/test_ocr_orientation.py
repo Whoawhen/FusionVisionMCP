@@ -82,3 +82,40 @@ def test_a_sideways_page_is_read_turned_upright(turn: Transpose) -> None:
     assert y2 - y1 > x2 - x1  # the line runs sideways on the page as sent
     assert out["rotated_degrees"] == (90 if turn is Transpose.ROTATE_90 else 270)
     assert out["image_size"] == [sent.width, sent.height]
+
+
+class _SharpenedOcr(_OrientedOcr):
+    """Its fourth call, the sharpened reading, also finds a fainter line if the page it gets is upright."""
+
+    sharpened_pass = True
+
+    def readtext(self, image: Image.Image) -> list[dict]:
+        found = super().readtext(image)
+        if self.calls == 4 and found[0]["text"].startswith("an upright"):
+            found = [*found, _region("a fainter line", [20, 40, 120, 52])]
+        return found
+
+
+class _Transcriber:
+    def __init__(self) -> None:
+        self.seen: list[Image.Image] = []
+
+    def answer(self, images: list[Image.Image], prompts: list[str], **_: object) -> list[str]:
+        self.seen += images
+        return ["a line only the model read"]
+
+
+@pytest.mark.parametrize("turn", [Transpose.ROTATE_90, Transpose.ROTATE_270])
+def test_the_other_two_readings_get_a_sideways_page_upright(turn: Transpose) -> None:
+    upright = _page((0, 0), (300, 100))
+    sent = upright.transpose(Transpose.ROTATE_270 if turn is Transpose.ROTATE_90 else Transpose.ROTATE_90)
+    app = _App()
+    app.ocr_engine, app.answerer = _SharpenedOcr(), _Transcriber()
+    regions = ocr_pages(app, [sent])[0]["text_regions"]
+    assert [(r["source"], r["text"]) for r in regions] == [
+        ("ocr", "an upright line of text"),
+        ("ocr_sharpened", "a fainter line"),
+        ("lfm", "a line only the model read"),
+    ]
+    assert regions[1]["box"] == _unrotate_box([20, 40, 120, 52], turn, sent.width, sent.height)
+    assert app.answerer.seen[0].size == upright.size

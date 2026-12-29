@@ -83,18 +83,19 @@ def register(mcp: MCPServer) -> None:
         """Read the text in an image or PDF verbatim, in reading order. Use this for any text: documents, screenshots, forms,
         signs, logos, stylized lettering. `query_image` paraphrases instead of transcribing.
 
-        How far to trust it: on clean screens and documents 97% of lines come back exactly, on real photos about 76%. Text
-        the reader is unsure of is dropped, not garbled, so a missing line does not mean no text is there: on blurred photos
-        it finds 62% of key phrases, and small or angled text in busy photos can be missed. Handwriting is not read.
+        How far to trust it: 87% of lines come back exactly on app and web screenshots, 78% on game screens and 70% on real
+        documents; on photos it finds the text a question asks about 73% of the time. Text the reader is unsure of is dropped,
+        not garbled, so a missing line does not mean no text is there: on blurred photos it finds 62% of key phrases, and
+        small or angled text in busy photos can be missed. Handwriting is not read.
 
-        An image with no text returns an empty result, and that is the correct answer. Do not ask another tool to supply text
-        for it: that is how invented text gets in.
+        For an image with no text, an empty result is the correct answer (about 1 in 8 returns a stray character or two). Do
+        not ask another tool to supply text for it: that is how invented text gets in.
 
         Returns one string per page. Side-by-side columns are read one column at a time. Lines found only by a second,
         sharpened reading or by a vision model (`lfm_read`) come at the end, after the page's own text. The vision model's
         lines are its reading rather than a measured span; check one that matters with `caption(region=...)`.
 
-        `detail=true` adds a box and confidence per line. `tables=true` adds tables as cells. About 5-10 s per page.
+        `detail=true` adds a box and confidence per line. `tables=true` adds tables as cells. About 5-20 s per page.
         """
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:

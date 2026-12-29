@@ -209,14 +209,15 @@ a small model's opinion, and each tool's description (which your assistant reads
 
 | | Outputs |
 |---|---|
-| **Most reliable** | The text `ocr` and `caption`'s `Visible text` line return (97% of lines exact on clean pages, 76% on photos); `spatial_relations`' contact (92%) and containment (84%); `measure_framing`'s placement (80-90%) and size (76-82%) |
+| **Most reliable** | The text `ocr` and `caption`'s `Visible text` line return (99% of lines exact on pages we generated, 87% on app and web screenshots, 78% on game screens, 70% on real documents); `spatial_relations`' contact (92%) and containment (84%); `measure_framing`'s placement (80-90%) and size (76-82%) |
 | **Evidence to weigh** | `query_image` answers (about 75-94% right depending on the kind of question; each carries `answer_confidence.probability`, a calibrated chance of being right); `classify_image` (at probability 0.5 or more, about 83% right on everyday photos); caption prose; `detect_objects`' first box (the others are candidates); `count_objects` counts (use `crowd_range` for crowds); `masks=true` outlines (0.80-0.81 overlap with COCO's); `score_aesthetics` rankings |
 | **Don't rely on it alone** | Whether something is present at all, from any one tool (21-42% false "yes" on absent objects; `verify_presence=true` narrows this but doesn't prove it); a *missing* line of blurred or tiny text; handwriting; absolute aesthetic verdicts |
 
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on
 `query_image` answers, `count_reliability` and `count_agreement` on counts, `trust` on each detected box.
 
-An empty `ocr` result on an image with no text is the correct answer, not a failure.
+An empty `ocr` result on an image with no text is the correct answer, not a failure. About 1 in 8 such images returns a
+stray character or two instead.
 
 The figures for each tool, and its known limits: [README_DETAILED.md](README_DETAILED.md).
 
@@ -242,7 +243,7 @@ released or refused anything. `--memory-budget GB` caps the total.
 server with its own copy of the models. `--transport streamable-http` runs one server they all share:
 see [docs/shared_server.md](docs/shared_server.md).
 
-Typical times on a laptop CPU, once loaded: `ocr` 5-10 s, `caption` about 14 s (`deep=true` about 35 s), `query_image`
+Typical times on a laptop CPU, once loaded: `ocr` 5-20 s, `caption` about 14 s (`deep=true` about 35 s), `query_image`
 about 5 s, `detect_objects` about 7 s, `count_objects` about 20 s.
 
 All command-line options: [README_DETAILED.md#options](README_DETAILED.md#options).
@@ -265,7 +266,7 @@ to measure contact.
 | **SAM 3** (Meta) | `detect_objects`, crowd ranges and presence checks |
 | **Grounding DINO** (IDEA-Research) | `count_objects` on photos, `spatial_relations` |
 | **SAM2** (Meta) | Masks for `spatial_relations`, `segment`, and every `masks=true` |
-| **Florence-2** (Microsoft) | `dense_region_caption`, counting on flat images, `process`, and fallbacks |
+| **Florence-2** (Microsoft) | `dense_region_caption`, `process`, and fallbacks (flat images in `count_objects` among them) |
 | **Moondream2** | `measure_framing`'s subject naming |
 | **CLIP + LAION aesthetic head** | `score_aesthetics`, `classify_image`, `caption`'s image-type line |
 | **DINOv2** (Meta) | The AI-defect probe in `query_image(structured_analysis=true)` |

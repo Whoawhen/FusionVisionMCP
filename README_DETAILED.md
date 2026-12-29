@@ -38,7 +38,7 @@ Three habits follow from them:
 - **No tool proves that something is present or absent.** Small vision models and detectors both report things that are not
   there.
 - **An empty `ocr` result on an image with no text is correct.** Asking another tool to supply the text is how invented
-  text gets in.
+  text gets in. About 1 in 8 images with no text returns a stray character or two instead.
 - **Results carry their own reliability.** Look for `answer_confidence`, `kind_reliability`, `count_agreement`,
   `count_reliability` and `trust`.
 
@@ -46,7 +46,7 @@ Three habits follow from them:
 
 | Tool | Answers | Time per image |
 | --- | --- | --- |
-| [`ocr`](#ocr) | What does the text say? | 5-10 s |
+| [`ocr`](#ocr) | What does the text say? | 5-20 s |
 | [`caption`](#caption) | What does this show? | 14 s |
 | [`query_image`](#query_image) | A specific question | 5 s |
 | [`classify_image`](#classify_image) | Which of these labels fits? | under 1 s |
@@ -66,9 +66,10 @@ Three habits follow from them:
 
 Reads the text in an image verbatim, in reading order. Side-by-side columns are read one at a time.
 
-**How far to trust it.** On clean screens and documents 97% of lines come back exactly; on real photos about 76%. Text the
-reader is unsure of is dropped, not garbled, so a missing line does not mean there is no text. On blurred photos it finds
-62% of key phrases. Small or angled text in busy photos can be missed, and handwriting is not read.
+**How far to trust it.** Pages we generated come back with 99% of lines exact. Real images are harder: 87% of lines on app and
+web screenshots, 78% on game screens and 70% on documents. On photos it finds the text a question asks about 73% of the
+time, and on blurred photos 62% of key phrases. Text the reader is unsure of is dropped, not garbled, so a missing line does
+not mean there is no text. Small or angled text in busy photos can be missed, and handwriting is not read.
 
 | Argument | Default | |
 | --- | --- | --- |

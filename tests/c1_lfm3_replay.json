@@ -26,8 +26,8 @@
     "h": 960,
     "answer": "[{\"bbox_2d\": [0, 0], \"label\": \"dot\"}]",
     "shipped": 1,
-    "box_count": 0,
-    "fused": 0
+    "box_count": null,
+    "fused": 1
   },
   {
     "set": "f35",

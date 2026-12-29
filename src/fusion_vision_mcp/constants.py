@@ -672,7 +672,10 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     "Grounding DINO": 2.1,
     "DINOv2": 1.4,
     "EasyOCR": 1.7,
-    "PP-OCRv6": 0.5,
+    # Was 0.5, one page. Whole-process peaks since the 1-3 px strip skip (2026-12-28): 1.21 GB over 42 pages (VisionBench
+    # `ocr_sliver_skip.py`), 1.40 over 40 others (`ocr_medium_clean.py mem A`). The worst pages, with strips of 4-7 px,
+    # reach 2.85: rare, so not reserved for every load.
+    "PP-OCRv6": 1.4,
     "ImageQuality": 0.2,
     "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
     "Heron": 0.9,  # VisionBench `model_memory.py --one Heron`, 2026-12-18: peak commit +0.82 GB

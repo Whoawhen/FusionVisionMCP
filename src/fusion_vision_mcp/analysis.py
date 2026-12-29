@@ -998,7 +998,7 @@ def lfm3_box_count(app: AppContext, image: Image, object_name: str, result: dict
     }
     result["box_check"] = check
     if not parsed["parse_ok"]:
-        check["note"] = "the reply held no box list, so the count before it stands"
+        check["note"] = "the reply held no usable box list, so the count before it stands"
         return
     boxes = [list(b) for b in parsed["filtered_bboxes"]]
     count = fuse_count(shipped, len(boxes))
@@ -1600,11 +1600,16 @@ def ocr_pages(
     for image in images:
         first, degrees = _read_upright_turn(app, image)
         regions = [{**r, "source": "ocr"} for r in first]
+        # The other two readings get the page the way up the first one read it.
+        turn = next((t for t, d in _TURN_DEGREES.items() if d == degrees), None)
+        upright = image if turn is None else image.transpose(turn)
         if sharpened:
-            sharp = _sharpened_extra(app, image, "\n".join(r["text"] for r in regions))
+            sharp = _sharpened_extra(app, upright, "\n".join(r["text"] for r in regions))
+            if turn is not None:
+                sharp = [{**r, "box": _unrotate_box(r["box"], turn, image.width, image.height)} for r in sharp]
             regions += [{**r, "source": "ocr_sharpened"} for r in sharp]
         if lfm_read:
-            regions += _lfm_extra(app, image, "\n".join(r["text"] for r in regions))
+            regions += _lfm_extra(app, upright, "\n".join(r["text"] for r in regions))
         page: dict[str, Any] = {
             "text": "\n".join(r["text"] for r in regions),
             "text_regions": regions,

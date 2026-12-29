@@ -54,6 +54,13 @@ def _same_label_duplicates(bboxes: list[list[int]], labels: list[str]) -> set[in
     return set(range(len(bboxes))) - set(kept)
 
 
+def _says_none(item: Any) -> bool:
+    """Whether a reply entry is the all-zero box LFM3 gives for "there is none"."""
+    if isinstance(item, dict):
+        item = item.get("bbox_2d") or item.get("box_2d") or item.get("bbox") or item.get("box")
+    return bool(item == [0, 0, 0, 0])
+
+
 def parse_norm_boxes(
     raw_text: str,
     width: int,
@@ -61,18 +68,23 @@ def parse_norm_boxes(
     *,
     coord_order: str = "xyxy",
 ) -> dict[str, Any]:
-    """Parse normalized [0, 1000] JSON boxes -> pixel boxes, and those left without same-label duplicates."""
+    """Parse normalized [0, 1000] JSON boxes -> pixel boxes, and those left without same-label duplicates.
+
+    A list whose entries are all unusable (two coordinates, no width) is not a count of 0: `parse_ok` is False, as for a
+    reply without a list. An empty list or an all-zero box is LFM3 saying there is none, and stays 0.
+    """
+    unreadable = {
+        "parse_ok": False,
+        "raw_count": 0,
+        "filtered_count": 0,
+        "raw_bboxes": [],
+        "filtered_bboxes": [],
+        "labels": [],
+        "duplicates_dropped": 0,
+    }
     arr, ok = extract_json_array(raw_text)
     if not ok or arr is None:
-        return {
-            "parse_ok": False,
-            "raw_count": 0,
-            "filtered_count": 0,
-            "raw_bboxes": [],
-            "filtered_bboxes": [],
-            "labels": [],
-            "duplicates_dropped": 0,
-        }
+        return unreadable
 
     raw_bboxes: list[list[int]] = []
     labels: list[str] = []
@@ -104,6 +116,9 @@ def parse_norm_boxes(
             continue
         raw_bboxes.append([px1, py1, px2, py2])
         labels.append(label)
+
+    if not raw_bboxes and arr and arr != [0, 0, 0, 0] and not any(_says_none(item) for item in arr):
+        return unreadable
 
     duplicates = _same_label_duplicates(raw_bboxes, labels)
     filtered = [b for i, b in enumerate(raw_bboxes) if i not in duplicates]

@@ -1,21 +1,31 @@
 # Changelog
 
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
-tuned on.
+tuned on, unless an entry says otherwise.
 
 ## Unreleased
 
 - **`count_objects` is about 2.5 seconds faster on flat images** (clip art, charts, screenshots) and no longer loads
   Florence-2 for them, which saves up to 2.9 GB. Its count was always replaced by a better model's. The counts are the same
-  on the 300 benchmark images. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.
+  on the 300 benchmark images, all used before. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.
 - **The reliability quoted with a count is more honest.** "Exact 85% of the time when the second model agrees" held only
   when the object was in the photo. `count_agreement` and `count_reliability` now also say how often a count was exact with
   absent look-alikes included (67% for that case), and a count of 0 no longer carries a figure that did not apply to it.
-- **`ocr` takes about half as long to find and read the text on pages with columns** (49% less on 60 such pages, with
-  accuracy and reading order level). It used to enlarge every column strip far more than the page needed. The second
+- **`ocr` takes about half as long to find and read the text on pages with columns** (49% less on 60 such pages, all used
+  before, with accuracy and reading order level). It used to enlarge every column strip far more than the page needed. The second
   reading by LFM2.5-VL is unchanged, so a whole `ocr` call gains less. Pages without columns are read as before.
 - **`ocr` no longer needs 5 GB on some pages with columns.** A strip 1 to 3 pixels thin was enlarged to as much as 36
-  megapixels; it is now skipped, because no text that small can be read. The highest use on the test pages is now 2.9 GB.
+  megapixels; it is now skipped, because no text that small can be read. The highest use on the test pages, all used
+  before, is now 2.9 GB.
+- **A page sent sideways gets all of `ocr`'s readings the right way up.** Only the first was; the sharpened reading and
+  LFM2.5-VL's still read the page sideways.
+- **`count_objects` no longer reports 0 when the re-counting model listed objects but gave boxes that cannot be used.** It
+  keeps the count it had before, or on a flat image counts with Florence-2. Two of 300 flat benchmark images did this.
+- **If OpenVINO is installed but cannot load, counting uses the ONNX copy of the same model** instead of skipping the
+  re-count. The first time, that downloads the ONNX copy.
+- The memory check before `ocr` loads now allows for 1.4 GB instead of 0.5 GB, which is what ordinary pages really use.
+- The figures quoted for `ocr` now say which images they come from. "97% on clean pages" was measured on pages we
+  generated, and "76% on photos" on real documents, screenshots, game screens, charts and signs, not everyday photos.
 
 ## v0.10.0 · 2026-12-28
 

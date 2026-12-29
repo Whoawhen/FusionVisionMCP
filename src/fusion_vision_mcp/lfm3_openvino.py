@@ -1,7 +1,7 @@
 """LiquidAI LFM3-VL-2B on OpenVINO (Intel's int8 export, CPU): `count_objects`' box count since 2026-12-27.
 
 The same model, prompts and decoding as `lfm3_onnx`, about 1.6 times as fast; `lfm3_onnx` stays the fallback where
-OpenVINO is not installed. Ported from the overnight gate's runner, and measured as VisionBench
+OpenVINO is not installed or cannot load (`OpenVinoLoadError`). Ported from the overnight gate's runner, and measured as VisionBench
 `benchmarks/lfm3_same_label_gate.py` and `benchmarks/ov_lfm3_round40.py` record: exactly these calls, so a change here
 needs a new measurement. That includes `start_chat`, which OpenVINO GenAI has deprecated: `ChatHistory` sends the same
 prompt but samples differently (2 of 4 replies changed), so `pyproject.toml` caps the version instead.
@@ -45,6 +45,13 @@ _MIN_PIXELS = 65536
 
 _THINK_ON = "enable_thinking | default(true)"
 _THINK_OFF = "enable_thinking | default(false)"
+
+
+class OpenVinoLoadError(OSError):
+    """OpenVINO is installed but cannot run this model here (a missing DLL, an unsupported processor).
+
+    A failed download is not one: the ONNX copy would have to be downloaded too.
+    """
 
 
 def fit_image_tokens(image: Image, max_tokens: int) -> Image:
@@ -94,15 +101,18 @@ class Lfm3OpenVinoBoxCounter:
     """LFM3-VL-2B (OpenVINO, int8) on CPU, asked for boxes of one named object (`box_reply`)."""
 
     def __init__(self) -> None:
-        self._ov, genai = _import_openvino()
+        try:
+            self._ov, genai = _import_openvino()
+        except (ImportError, OSError, RuntimeError) as exc:
+            raise OpenVinoLoadError(f"OpenVINO could not start: {exc}") from exc
         root = _download()
         template = (root / "chat_template.jinja").read_text(encoding="utf-8")
         if _THINK_ON not in template:
-            raise OSError(f"{LFM3_OPENVINO_MODEL}: the chat template has no thinking switch to turn off")
+            raise OpenVinoLoadError(f"{LFM3_OPENVINO_MODEL}: the chat template has no thinking switch to turn off")
         try:
             self._pipe = genai.VLMPipeline(str(root), "CPU")
         except RuntimeError as exc:  # openvino's only error type; OSError is what callers treat as "cannot load"
-            raise OSError(f"OpenVINO could not load {LFM3_OPENVINO_MODEL}: {exc}") from exc
+            raise OpenVinoLoadError(f"OpenVINO could not load {LFM3_OPENVINO_MODEL}: {exc}") from exc
         self._pipe.get_tokenizer().set_chat_template(template.replace(_THINK_ON, _THINK_OFF))
         # The pipeline holds one conversation at a time, and tool calls run on several threads.
         self._lock = threading.Lock()

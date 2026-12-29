@@ -146,10 +146,21 @@ async def app_lifespan(
 
         return Lfm3OnnxBoxCounter()
 
-    def _make_lfm3_openvino() -> "Lfm3OpenVinoBoxCounter":
-        from fusion_vision_mcp.lfm3_openvino import Lfm3OpenVinoBoxCounter
+    openvino_broken = False
 
-        return Lfm3OpenVinoBoxCounter()
+    def _make_lfm3_openvino() -> "Lfm3OpenVinoBoxCounter | Lfm3OnnxBoxCounter":
+        """The OpenVINO copy, or the ONNX one (4.5 GB at peak against 4.7) once OpenVINO has failed to load here."""
+        nonlocal openvino_broken
+        from fusion_vision_mcp.lfm3_openvino import Lfm3OpenVinoBoxCounter, OpenVinoLoadError
+
+        if not openvino_broken:
+            try:
+                return Lfm3OpenVinoBoxCounter()
+            except OpenVinoLoadError as exc:
+                openvino_broken = True
+                logger.warning("%s; count_objects uses the ONNX copy of LFM3-VL instead", exc)
+                memory.record_failure("LFM3-VL OpenVINO", exc)
+        return _make_lfm3_onnx()
 
     def _make_table_transformer() -> "TableTransformer":
         from fusion_vision_mcp.tables import TableTransformer

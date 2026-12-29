@@ -23,7 +23,8 @@ _REPLAY = Path(__file__).parent / "c1_lfm3_replay.json"
 def test_replay_matches_the_gates_cached_counts() -> None:
     """25 cached LFM3 replies from VisionBench rounds 33 (photos) and 35 (flat), picked to cover a parse failure,
     overlapping boxes, a 36-box crowd, zeros and LFM3-says-none. The full sets (231 + 300) are re-scored by VisionBench
-    `lfm3_same_label_gate.py`; this fixture keeps a slice of that."""
+    `lfm3_same_label_gate.py`; this fixture keeps a slice of that. One reply (`dot`, a box of two
+    coordinates) counted 0 in the gates and has been unreadable since 2026-12-29."""
     rows = json.loads(_REPLAY.read_text(encoding="utf-8"))
     assert len(rows) >= 20 and any(r["box_count"] is None for r in rows) and any(r["shipped"] == 0 for r in rows)
     for r in rows:
@@ -52,6 +53,25 @@ def test_no_array_is_a_parse_failure_and_an_empty_array_is_zero() -> None:
 def test_inverted_and_empty_boxes_are_dropped() -> None:
     raw = json.dumps([{"bbox_2d": [500, 500, 400, 600]}, {"bbox_2d": [10, 10, 10, 50]}, {"bbox_2d": [0, 0, 100, 100]}])
     assert parse_norm_boxes(raw, 100, 100)["filtered_bboxes"] == [[0, 0, 10, 10]]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '[{"bbox_2d": [0, 0], "label": "dot"}]',
+        '[{"bbox_2d": [-0.14, 0.78, -0.14, 0.94], "label": "1st W"}, {"bbox_2d": [-0.14, 0.44, -0.14, 0.66], "label": "2nd W"}]',
+    ],
+)
+def test_a_list_of_only_unusable_boxes_is_unreadable_not_zero(raw: str) -> None:
+    """Both are saved replies whose images held the objects (true counts 1 and 2)."""
+    out = parse_norm_boxes(raw, 1000, 1000)
+    assert out["parse_ok"] is False and out["filtered_count"] == 0
+
+
+@pytest.mark.parametrize("raw", ['[{"bbox_2d": [0, 0, 0, 0], "label": "cat"}]', "[[0, 0, 0, 0]]", "[0, 0, 0, 0]", "[]"])
+def test_an_all_zero_box_still_means_none(raw: str) -> None:
+    out = parse_norm_boxes(raw, 1000, 1000)
+    assert out["parse_ok"] and out["filtered_count"] == 0
 
 
 def _boxes(*items: tuple[list[int], str]) -> str:
@@ -350,7 +370,9 @@ def test_lfm3_finding_nothing_on_a_flat_image_is_zero_without_florence2() -> Non
     assert out["count"] == 0 and out["count_basis"] == "lfm3_boxes" and florence.asked == 0
 
 
-@pytest.mark.parametrize("counter", [_Counter("Two cats."), _Counter(fail=OSError("gone"))])
+@pytest.mark.parametrize(
+    "counter", [_Counter("Two cats."), _Counter('[{"bbox_2d": [0, 0]}]'), _Counter(fail=OSError("gone"))]
+)
 def test_florence2_counts_when_lfm3_cannot(counter: Any) -> None:
     out, florence = _count_flat(counter, _Lfm25(count="2"))
     assert florence.asked == 1 and out["detector"] == "florence2"

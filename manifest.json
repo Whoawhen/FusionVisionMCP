@@ -73,7 +73,7 @@
   "tools": [
     {
       "name": "ocr",
-      "description": "Read the text in an image or PDF verbatim, in reading order. On clean screens and documents 97% of lines come back exactly, on real photos about 76%; unsure text is dropped, and an image with no text returns nothing."
+      "description": "Read the text in an image or PDF verbatim, in reading order. On app and web screenshots 87% of lines come back exactly, on real documents 70%; unsure text is dropped, and an image with no text usually returns nothing."
     },
     {
       "name": "caption",
