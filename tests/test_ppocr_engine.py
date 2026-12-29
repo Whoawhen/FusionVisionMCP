@@ -150,6 +150,28 @@ def test_a_strip_is_enlarged_no_more_than_its_page(
     assert engine.text_det is detector and detector.limit_side_len == 736
 
 
+def test_a_strip_too_thin_for_text_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A 1207x3 strip was enlarged to 36 megapixels and took 5 GB (VisionBench ocr_sliver_skip_3px.py)."""
+    from fusion_vision_mcp.ppocr_engine import PPOCREngine
+
+    engine = PPOCREngine()
+    reads: list[tuple[int, ...]] = []
+
+    def fake(img: Any) -> Any:
+        reads.append(img.shape[:2])
+        return SimpleNamespace(boxes=None, txts=None, scores=None)
+
+    monkeypatch.setattr(engine, "_load", lambda: fake)
+    monkeypatch.setattr("fusion_vision_mcp.ppocr_engine._at_page_scale", lambda loaded, page_size: loaded)
+    page = (1207, 720)
+    assert engine.readtext(Image.new("RGB", (1207, 3)), page_size=page) == []
+    assert engine.readtext(Image.new("RGB", (3, 720)), page_size=page) == []
+    assert reads == []
+    engine.readtext(Image.new("RGB", (1207, 4)), page_size=page)
+    engine.readtext(Image.new("RGB", (1207, 3)))  # an image read on its own is not a strip
+    assert reads == [(4, 1207), (3, 1207)]
+
+
 def test_only_strips_of_a_split_page_are_read_at_page_scale(monkeypatch: pytest.MonkeyPatch) -> None:
     from fusion_vision_mcp import analysis
 

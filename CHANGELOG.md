@@ -14,6 +14,8 @@ tuned on.
 - **`ocr` takes about half as long to find and read the text on pages with columns** (49% less on 60 such pages, with
   accuracy and reading order level). It used to enlarge every column strip far more than the page needed. The second
   reading by LFM2.5-VL is unchanged, so a whole `ocr` call gains less. Pages without columns are read as before.
+- **`ocr` no longer needs 5 GB on some pages with columns.** A strip 1 to 3 pixels thin was enlarged to as much as 36
+  megapixels; it is now skipped, because no text that small can be read. The highest use on the test pages is now 2.9 GB.
 
 ## v0.10.0 · 2026-12-28
 

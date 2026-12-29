@@ -19,7 +19,12 @@ from typing import Any
 import numpy as np
 from PIL.Image import Image
 
-from fusion_vision_mcp.constants import OCR_DET_BOX_THRESHOLD, OCR_MIN_CONFIDENCE, OCR_ZONE_MIN_SIDE
+from fusion_vision_mcp.constants import (
+    OCR_DET_BOX_THRESHOLD,
+    OCR_MIN_CONFIDENCE,
+    OCR_ZONE_MIN_READABLE,
+    OCR_ZONE_MIN_SIDE,
+)
 
 
 class PPOCREngine:
@@ -58,7 +63,8 @@ class PPOCREngine:
         """Spans as `{text, confidence, box}`, box = [x1, y1, x2, y2] in image pixels.
 
         `page_size` is the (width, height) of the page `image` is a strip of; the strip is then read at the scale the
-        whole page would be (`OCR_ZONE_MIN_SIDE`). Leave it out for an image read on its own.
+        whole page would be (`OCR_ZONE_MIN_SIDE`), or not at all if it is too thin to hold text
+        (`OCR_ZONE_MIN_READABLE`). Leave it out for an image read on its own.
 
         RapidOCR rounds the detector's input to multiples of 32 and raises when a side
         rounds to 0, which a sliver zone from `layout.reading_blocks` does (a 2048x11 top
@@ -67,6 +73,8 @@ class PPOCREngine:
         """
         from rapidocr.utils.process_img import ResizeImgError
 
+        if page_size is not None and min(image.size) < OCR_ZONE_MIN_READABLE:
+            return []
         engine = self._load()
         if page_size is not None:
             engine = _at_page_scale(engine, page_size)

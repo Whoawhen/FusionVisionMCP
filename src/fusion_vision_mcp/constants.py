@@ -244,6 +244,11 @@ OCR_MIN_CONFIDENCE: Final[float] = 0.75
 #: scored split pages): 49% less PP-OCR time, recall 71.66 -> 72.11 (CI -1.04..2.33), reading order level.
 OCR_ZONE_MIN_SIDE: Final[int] = 256
 
+#: A strip with a side under this many pixels is not read. RapidOCR enlarges any image until its short side is 30 px, so a
+#: 1207x3 strip became 36 megapixels and 5 GB. Not higher: text 5 to 7 px tall is readable once enlarged (VisionBench
+#: `ocr_sliver_skip.py`, `ocr_sliver_skip_3px.py`, 2026-12-28).
+OCR_ZONE_MIN_READABLE: Final[int] = 4
+
 #: `ocr` reads every page a second time after an unsharp mask (PIL, this radius and percent, threshold 0) and
 #: appends the spans it finds that the first reading lacks, when their lower-case alphanumerics number at least
 #: OCR_SHARPEN_MIN_CHARS and are not already in the first reading's. PP-OCRv6 only. VisionBench blur plan
