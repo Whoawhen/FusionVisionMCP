@@ -26,8 +26,9 @@ class SpecialistOCR(Protocol):
 
     def ocr(self, image: PILImage, max_new_tokens: int = 256) -> str: ...
 
-    def readtext(self, image: PILImage) -> list[dict[str, Any]]:
-        """Spans with their boxes and confidences: {text, confidence, box}[].
+    def readtext(self, image: PILImage, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
+        """Spans with their boxes and confidences: {text, confidence, box}[]. `page_size` is the size of the page `image`
+        is a strip of, for an engine that scales by it (PP-OCRv6; EasyOCR ignores it).
 
         Part of the contract, not an extra: the `ocr` tool's `detail=true` payload and
         `query_image`'s text-hallucination check both call this, and typing the field as

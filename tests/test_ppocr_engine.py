@@ -1,6 +1,11 @@
 """PP-OCRv6 span conversion, engine routing and the sharpened second reading."""
 
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
 import pytest
+from PIL import Image
 
 from fusion_vision_mcp import app_lifespan
 from fusion_vision_mcp.constants import OCR_MIN_CONFIDENCE
@@ -108,6 +113,62 @@ def test_sliver_crop_reads_as_no_text() -> None:
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
 
     assert PPOCREngine().readtext(Image.new("RGB", (2048, 11), "white")) == []
+
+
+class _RecordingDetector:
+    """RapidOCR's detector, reduced to the limit it would enlarge an image to."""
+
+    def __init__(self) -> None:
+        self.limit_side_len = 736
+        self.limits: list[int] = []
+
+    def __call__(self, img: Any) -> None:
+        self.limits.append(self.limit_side_len)
+
+
+@pytest.mark.parametrize(
+    ("page_size", "strip", "limit"),
+    [
+        ((1280, 1600), (1280, 370), 370),  # the page is not enlarged, so neither is the strip
+        ((1280, 1600), (1280, 100), 256),  # the floor
+        ((400, 1000), (400, 200), 368),  # the page would be enlarged 1.84x
+        ((400, 1000), (400, 900), 736),  # never past RapidOCR's own limit
+        ((1000, 4000), (1000, 400), 588),  # RapidOCR first shrinks the page to 2000 px: 500 -> 736 is 1.472x
+    ],
+)
+def test_a_strip_is_enlarged_no_more_than_its_page(
+    page_size: tuple[int, int], strip: tuple[int, int], limit: int
+) -> None:
+    from fusion_vision_mcp.ppocr_engine import _at_page_scale
+
+    detector = _RecordingDetector()
+    engine = SimpleNamespace(max_side_len=2000, text_det=detector)
+    scaled = _at_page_scale(engine, page_size)
+    scaled.text_det(np.zeros((strip[1], strip[0], 3), np.uint8))
+    assert detector.limits == [limit]
+    # Other reads, including one running at the same time, keep the shipped limit.
+    assert engine.text_det is detector and detector.limit_side_len == 736
+
+
+def test_only_strips_of_a_split_page_are_read_at_page_scale(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fusion_vision_mcp import analysis
+
+    asked: list[Any] = []
+
+    class _Engine:
+        def readtext(self, image: Image.Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
+            asked.append(page_size)
+            return [{"text": "\u2103", "confidence": 0.9, "box": [1, 2, 3, 4]}]
+
+    page = Image.new("RGB", (100, 80))
+    app: Any = SimpleNamespace(ocr_engine=analysis._AsciiMappedEngine(_Engine()))
+    analysis._read_page(app, page)
+    assert asked == [None]
+    halves = [(page.crop((0, 0, 100, 40)), 0, 0), (page.crop((0, 40, 100, 80)), 0, 40)]
+    monkeypatch.setattr(analysis.layout, "reading_blocks", lambda image: halves)
+    regions = analysis._read_page(app, page)
+    assert asked == [None, (100, 80), (100, 80)]
+    assert [r["box"] for r in regions] == [[1, 2, 3, 4], [1, 42, 3, 44]] and regions[0]["text"] == "\u00b0C"
 
 
 class _FakeEngine:

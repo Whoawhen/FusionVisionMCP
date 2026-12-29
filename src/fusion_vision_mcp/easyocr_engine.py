@@ -52,7 +52,7 @@ class EasyOCREngine:
         results = self.readtext(image)
         return "\n".join(r["text"] for r in results)
 
-    def readtext(self, image: Image) -> list[dict[str, Any]]:
+    def readtext(self, image: Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
         """
         Extracts text, bounding boxes, and confidence scores.
         """

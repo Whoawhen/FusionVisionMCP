@@ -1453,8 +1453,10 @@ _SIDEWAYS_MIN_CHARS: Final[int] = 3
 def _read_page(app: AppContext, image: Image) -> list[dict[str, Any]]:
     """One page's regions in reading order, boxes in page coordinates."""
     regions: list[dict[str, Any]] = []
-    for crop, left, top in layout.reading_blocks(image):
-        for region in app.ocr_engine.readtext(crop):
+    blocks = layout.reading_blocks(image)
+    strip: dict[str, Any] = {"page_size": image.size} if len(blocks) > 1 else {}
+    for crop, left, top in blocks:
+        for region in app.ocr_engine.readtext(crop, **strip):
             x1, y1, x2, y2 = region["box"]
             box = [x1 + left, y1 + top, x2 + left, y2 + top]
             regions.append({"text": region["text"], "confidence": region["confidence"], "box": box})
@@ -1526,8 +1528,9 @@ class _AsciiMappedEngine:
     def __init__(self, engine: Any) -> None:
         self._engine = engine
 
-    def readtext(self, image: Image) -> list[dict[str, Any]]:
-        return ascii_mapped_spans(self._engine.readtext(image))
+    def readtext(self, image: Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
+        strip: dict[str, Any] = {} if page_size is None else {"page_size": page_size}
+        return ascii_mapped_spans(self._engine.readtext(image, **strip))
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._engine, name)

@@ -238,6 +238,12 @@ DEFAULT_SAM2_MODEL: Final[str] = "facebook/sam2.1-hiera-small"
 #: Calibrated for PP-OCRv6 only: EasyOCR's scores run lower and mean something different.
 OCR_MIN_CONFIDENCE: Final[float] = 0.75
 
+#: On a page `layout.reading_blocks` cuts into strips, PP-OCRv6's detector enlarges a strip no more than it would the whole
+#: page, but to at least this many pixels on its short side (so rounding to multiples of 32 does not distort a thin strip).
+#: Each strip used to be enlarged to 736 px, up to 22x a whole-page read. VisionBench `ocr_one_pass.py` (2026-12-28, 150
+#: scored split pages): 49% less PP-OCR time, recall 71.66 -> 72.11 (CI -1.04..2.33), reading order level.
+OCR_ZONE_MIN_SIDE: Final[int] = 256
+
 #: `ocr` reads every page a second time after an unsharp mask (PIL, this radius and percent, threshold 0) and
 #: appends the spans it finds that the first reading lacks, when their lower-case alphanumerics number at least
 #: OCR_SHARPEN_MIN_CHARS and are not already in the first reading's. PP-OCRv6 only. VisionBench blur plan

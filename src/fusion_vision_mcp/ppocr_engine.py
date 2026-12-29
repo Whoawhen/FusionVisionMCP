@@ -12,13 +12,14 @@ Chinese/English and drops the spaces between English words ("Thisisasingleparagr
 No torch: RapidOCR runs on ONNX Runtime and is imported only on first use.
 """
 
+import copy
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
 from PIL.Image import Image
 
-from fusion_vision_mcp.constants import OCR_DET_BOX_THRESHOLD, OCR_MIN_CONFIDENCE
+from fusion_vision_mcp.constants import OCR_DET_BOX_THRESHOLD, OCR_MIN_CONFIDENCE, OCR_ZONE_MIN_SIDE
 
 
 class PPOCREngine:
@@ -53,8 +54,11 @@ class PPOCREngine:
         """Verbatim text as one string, for the `SpecialistOCR` protocol."""
         return "\n".join(region["text"] for region in self.readtext(image))
 
-    def readtext(self, image: Image) -> list[dict[str, Any]]:
+    def readtext(self, image: Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
         """Spans as `{text, confidence, box}`, box = [x1, y1, x2, y2] in image pixels.
+
+        `page_size` is the (width, height) of the page `image` is a strip of; the strip is then read at the scale the
+        whole page would be (`OCR_ZONE_MIN_SIDE`). Leave it out for an image read on its own.
 
         RapidOCR rounds the detector's input to multiples of 32 and raises when a side
         rounds to 0, which a sliver zone from `layout.reading_blocks` does (a 2048x11 top
@@ -64,11 +68,34 @@ class PPOCREngine:
         from rapidocr.utils.process_img import ResizeImgError
 
         engine = self._load()
+        if page_size is not None:
+            engine = _at_page_scale(engine, page_size)
         try:
             result = engine(np.array(image.convert("RGB")))
         except ResizeImgError:
             return []
         return spans(result.boxes, result.txts, result.scores, self.min_confidence)
+
+
+def _at_page_scale(engine: Any, page_size: tuple[int, int]) -> Any:
+    """A copy of `engine`, sharing its loaded models, whose detector reads a strip at its page's scale."""
+    short = min(page_size) * min(1.0, engine.max_side_len / max(page_size))
+    engine = copy.copy(engine)
+    engine.text_det = _PageScaleDetector(engine.text_det, max(1.0, engine.text_det.limit_side_len / short))
+    return engine
+
+
+class _PageScaleDetector:
+    """RapidOCR's detector with its enlarging limit set per strip. Works on a copy: other reads keep the shipped limit."""
+
+    def __init__(self, detector: Any, page_scale: float) -> None:
+        self._detector, self._page_scale = detector, page_scale
+
+    def __call__(self, img: Any) -> Any:
+        detector = copy.copy(self._detector)
+        wanted = max(OCR_ZONE_MIN_SIDE, min(img.shape[:2]) * self._page_scale)
+        detector.limit_side_len = int(min(detector.limit_side_len, wanted))
+        return detector(img)
 
 
 def engine_params(lang: Any, version: Any) -> dict[str, Any]:

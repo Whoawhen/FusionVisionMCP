@@ -11,6 +11,9 @@ tuned on.
 - **The reliability quoted with a count is more honest.** "Exact 85% of the time when the second model agrees" held only
   when the object was in the photo. `count_agreement` and `count_reliability` now also say how often a count was exact with
   absent look-alikes included (67% for that case), and a count of 0 no longer carries a figure that did not apply to it.
+- **`ocr` takes about half as long to find and read the text on pages with columns** (49% less on 60 such pages, with
+  accuracy and reading order level). It used to enlarge every column strip far more than the page needed. The second
+  reading by LFM2.5-VL is unchanged, so a whole `ocr` call gains less. Pages without columns are read as before.
 
 ## v0.10.0 · 2026-12-28
 
