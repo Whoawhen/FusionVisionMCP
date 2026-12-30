@@ -55,6 +55,21 @@ def test_inverted_and_empty_boxes_are_dropped() -> None:
     assert parse_norm_boxes(raw, 100, 100)["filtered_bboxes"] == [[0, 0, 10, 10]]
 
 
+def test_one_object_without_the_outer_brackets_is_one_box() -> None:
+    out = parse_norm_boxes('{"bbox_2d": [100, 100, 500, 500], "label": "cat"}', 1000, 1000)
+    assert out["parse_ok"] and out["filtered_bboxes"] == [[100, 100, 500, 500]]
+    assert parse_norm_boxes('{"bbox_2d": [0, 0, 0, 0], "label": "cat"}', 1000, 1000)["parse_ok"]  # still "none"
+    prose = "Let me look at each one.\n\n[720, 348, 888, 701] - yes, a dress."  # 48 saved replies read like this
+    assert parse_norm_boxes(prose, 1000, 1000)["parse_ok"] is False
+
+
+@pytest.mark.parametrize("bad", ["NaN", "Infinity", "-Infinity"])
+def test_a_coordinate_that_is_no_number_drops_its_box(bad: str) -> None:
+    boxes = f'[{{"bbox_2d": [{bad}, 0, 50, 50], "label": "cat"}}, {{"bbox_2d": [0, 0, 50, 50], "label": "cat"}}]'
+    assert parse_norm_boxes(boxes, 1000, 1000)["filtered_count"] == 1
+    assert parse_norm_boxes(f"[[{bad}, 0, 50, 50]]", 1000, 1000)["parse_ok"] is False
+
+
 @pytest.mark.parametrize(
     "raw",
     [

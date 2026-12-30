@@ -11,6 +11,7 @@ code: change it and the figures in `constants` no longer describe it.
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any
 
@@ -38,6 +39,18 @@ def extract_json_array(raw_text: str) -> tuple[list[Any] | None, bool]:
     if not isinstance(parsed, list):
         return None, False
     return parsed, True
+
+
+def _lone_object(raw_text: str) -> dict[str, Any] | None:
+    """The reply when it is one box entry without the outer brackets and nothing else.
+
+    Strict on purpose: replies that reason in prose also hold a lone list of four numbers, and those are not a count.
+    """
+    try:
+        parsed = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def _same_label_duplicates(bboxes: list[list[int]], labels: list[str]) -> set[int]:
@@ -85,6 +98,8 @@ def parse_norm_boxes(
     arr, ok = extract_json_array(raw_text)
     if not ok or arr is None:
         return unreadable
+    if (alone := _lone_object(raw_text)) is not None:
+        arr = [alone]
 
     raw_bboxes: list[list[int]] = []
     labels: list[str] = []
@@ -103,6 +118,8 @@ def parse_norm_boxes(
         try:
             a, b, c, d = (float(v) for v in coords)
         except (TypeError, ValueError):
+            continue
+        if not all(map(math.isfinite, (a, b, c, d))):  # `json` reads NaN and Infinity
             continue
         if coord_order == "yxyx":
             y1n, x1n, y2n, x2n = a, b, c, d

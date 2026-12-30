@@ -701,6 +701,46 @@ def test_a_failure_inside_the_first_call_is_recorded() -> None:
     assert manager.loaded() == []  # `server_status` said it was loaded
 
 
+def test_an_error_after_a_call_has_worked_is_not_a_failed_load() -> None:
+    """`server_status` blamed loading for any `OSError` in a call, such as an image that could not be read."""
+    manager = MemoryManager(read_status=lambda: MemoryStatus(available_ram=100 * GB, available_commit=None))
+
+    class Reads:
+        def readtext(self, path: str) -> str:
+            if path == "bad":
+                raise OSError("cannot identify image file")
+            return "ok"
+
+    cache = IdleReleased(Reads, timeout=0, name="PP-OCRv6", manager=manager)
+    proxy = IdleProxy(cache)
+    assert proxy.readtext("good") == "ok"
+    with pytest.raises(OSError, match="cannot identify"):
+        proxy.readtext("bad")
+    assert [e["event"] for e in manager.status()["recent_events"]] == ["loaded"]
+    cache.release()
+    with pytest.raises(OSError, match="cannot identify"):
+        proxy.readtext("bad")  # the first call of a new copy may be the one that loads
+    assert manager.status()["recent_events"][-1]["event"] == "load_failed"
+
+
+def test_another_models_refusal_being_handled_does_not_count_as_this_ones() -> None:
+    """Python links an error raised inside an `except` block to the one being handled there."""
+    errors: list[Exception] = [ConnectionError("no network")]
+
+    def load() -> Model:
+        if errors:
+            raise errors.pop()
+        return Model()
+
+    fallback = IdleReleased(load, timeout=0, name="Grounding DINO")
+    try:
+        raise GatedRepoError("401 Client Error")
+    except GatedRepoError:
+        with pytest.raises(ConnectionError):
+            fallback.get()
+    assert fallback.refused is None and fallback.get().answer() == "ok"
+
+
 def sized(names: list[str], ram_gb: float) -> tuple[MemoryManager, dict[str, IdleReleased[Model]]]:
     """Models that hold what `MODEL_RESIDENT_GB` says, with the default reserve."""
     caches: dict[str, IdleReleased[Model]] = {}

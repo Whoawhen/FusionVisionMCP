@@ -98,13 +98,15 @@ def trim_working_set() -> None:
             logger.debug("Could not trim the heap", exc_info=True)
 
 
-def access_refused(exc: BaseException) -> bool:
+def access_refused(exc: BaseException, handling: BaseException | None = None) -> bool:
     """Whether Hugging Face refused a model because this account has no access to it (a gated repository).
 
     Transformers wraps that error in an `OSError`, so the errors behind `exc` are checked too. Matched by class name, so
     nothing is imported. Any other refusal, such as a rate limit or a lost connection, may pass, so it does not count.
+    `handling` is an error that was already being handled when the load began: Python links it behind `exc`, but it is
+    another model's.
     """
-    seen: set[int] = set()
+    seen: set[int] = {id(handling)}
     queue: list[BaseException | None] = [exc]
     while queue:
         error = queue.pop()
@@ -150,6 +152,8 @@ class IdleReleased[T]:
         self._manager = manager
         self._value: T | None = None
         self._refused: str | None = None
+        #: A call on the loaded object has finished, so it is loaded; `IdleProxy` sets it.
+        self.answered = False
         self._timer: threading.Timer | None = None
         self._lock = threading.RLock()
         self._last_used = 0.0
@@ -186,6 +190,7 @@ class IdleReleased[T]:
                 if self._refused is not None:
                     raise OSError(self._refused)
                 start = time.perf_counter()
+                handling = sys.exception()
                 try:
                     if self._manager is None:
                         logger.info("Loading %s", self._name)
@@ -194,12 +199,13 @@ class IdleReleased[T]:
                         with self._manager.loading(self):
                             self._value = self._factory()
                 except Exception as exc:
-                    if access_refused(exc):
+                    if access_refused(exc, handling):
                         self._refused = (
                             f"No access to {self._name} on Hugging Face, where it is gated. Get access and log in, then "
                             "restart the server; it does not try again until then."
                         )
                     raise
+                self.answered = False
                 record_timing(event="load", model=self._name, s=round(time.perf_counter() - start, 3))
             self._last_used = time.monotonic()
             self._arm_timer()
@@ -360,11 +366,16 @@ class IdleProxy:
                 with cache.calling():
                     begun = time.perf_counter()
                     try:
-                        return target(*args, **kwargs)
+                        result = target(*args, **kwargs)
                     except (ImportError, OSError) as exc:
-                        # PP-OCR, EasyOCR and MUSIQ load inside their first call, so `loading` did not see this.
-                        cache.record_failure(exc)
+                        # PP-OCR, EasyOCR and MUSIQ load inside their first call, so `loading` did not see this. Once a
+                        # call has worked the model is loaded, and the error is about something else, such as the image.
+                        if not cache.answered:
+                            cache.record_failure(exc)
                         raise
+                    else:
+                        cache.answered = True
+                        return result
                     finally:
                         # wait_s: a reload and the memory manager's reservation; run_s: the call itself.
                         done = time.perf_counter()

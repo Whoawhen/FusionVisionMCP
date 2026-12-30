@@ -293,7 +293,7 @@ def register(mcp: MCPServer) -> None:
                 description=(
                     "Photo detector's score floor. The default, 0.425, was tuned for exact counts on real photos. "
                     "Raise it (e.g. 0.5) when look-alike distractors are being counted; raising it can also drop "
-                    "real objects. Any other value turns off the model checks described under `lfm_check`."
+                    "real objects. Any other value turns off the model checks (`lfm_check`) on photos."
                 ),
             ),
         ] = COUNT_BOX_THRESHOLD,
@@ -304,7 +304,7 @@ def register(mcp: MCPServer) -> None:
                     "Default true: raise the score floor when there is a clear gap between strong and weak "
                     "detections, which removes clutter in textured scenes. It can drop a real but weaker second "
                     "object; set false if one seems to be missing. False also turns off the model checks "
-                    "described under `lfm_check`."
+                    "(`lfm_check`) on photos."
                 )
             ),
         ] = True,

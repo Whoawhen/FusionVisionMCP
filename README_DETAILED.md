@@ -193,8 +193,8 @@ something visible, which makes that column harder than everyday use. A count of 
 | --- | --- | --- |
 | `object_name` | required | A short noun phrase |
 | `lfm_check` | `true` | Two vision models check the detector's count. The figures above describe this. `false` gives the detector's own count, faster and less accurate |
-| `threshold` | `0.425` | The photo detector's score floor. Raise it when look-alikes are counted. Any other value turns off the model checks |
-| `adaptive_threshold` | `true` | Raise the floor when strong and weak detections are clearly apart. `false` also turns off the model checks |
+| `threshold` | `0.425` | The photo detector's score floor. Raise it when look-alikes are counted. Any other value turns off the model checks on photos |
+| `adaptive_threshold` | `true` | Raise the floor when strong and weak detections are clearly apart. `false` also turns off the model checks on photos |
 | `clip_art` | `false` | Count with the flat-image detector even if the image was taken for a photo |
 | `verify_silhouette` | `true` | When one region is found, measure the notches in its outline as `silhouette`. It never changes `count` |
 | `vqa_estimate` | `false` | Also ask a vision model, as `estimates.vqa` |

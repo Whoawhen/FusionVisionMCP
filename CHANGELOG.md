@@ -27,6 +27,9 @@ tuned on, unless an entry says otherwise.
   keeps the count it had before, or on a flat image counts with Florence-2. Two of 300 flat benchmark images did this.
 - **If OpenVINO is installed but cannot load, counting uses the ONNX copy of the same model** instead of skipping the
   re-count. The first time, that downloads the ONNX copy.
+- **`server_status` no longer calls an unreadable image a failed model load** once the model has answered a call.
+- The descriptions of `count_objects`' `threshold` and `adaptive_threshold` now say that they turn off the model checks on
+  photos only. On flat images they change nothing.
 - The memory check before `ocr` loads now allows for 1.4 GB instead of 0.5 GB, which is what ordinary pages really use.
 - The figures quoted for `ocr` now say which images they come from. "97% on clean pages" was measured on pages we
   generated, and "76% on photos" on real documents, screenshots, game screens, charts and signs, not everyday photos.
