@@ -171,6 +171,8 @@ COUNT_CROP_CHECK_CLIP_PROMPTS: Final[tuple[str, str, str]] = ("a {name}", "a {al
 #: fixed before the run, 2026-12-03): look-alike absent counted 0 went 55.7 -> 72.9% (+17.2, CI 12.0 to 22.4) on 192
 #: photos, present 1-2 exact 93.2 -> 92.4% (one of 118 sent to 0). Shipped source matched the gate on 71 of 71 photos
 #: (`wave1_p2_src_parity.py`), adding a median 14.8 s where it did not fire (SAM 3) and 12.4 s where it did.
+#: Since 2026-12-29 the crop check runs first and SAM 3 is asked only when a box would go: the same counts, and on round 48's
+#: 143 such photos SAM 3 would run on 30, taking the median photo from 19.3 to 11.7 s (from saved timings).
 COUNT_P2_SCORE_TRIGGER: Final[float] = 0.55
 
 #: `caption(region=...)`: the caller's box is widened by this share of its width and height on each side, to at

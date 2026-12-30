@@ -119,7 +119,7 @@ from fusion_vision_mcp.install_advice import install_advice
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.memory import MODEL_UNAVAILABLE
-from fusion_vision_mcp.protocols import Answerer, AppContext, Processor
+from fusion_vision_mcp.protocols import Answerer, AppContext, InstanceDetector, Processor
 from fusion_vision_mcp.textmatch import repair_replacement_chars
 from fusion_vision_mcp.vqa_confidence import answer_confidences
 
@@ -1026,38 +1026,38 @@ def _parse_denial(reply: str) -> tuple[bool, str]:
     return True, alt if alt else "different object"
 
 
-def _agreeing_trigger(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> dict[str, Any] | None:
-    """P2's trigger on an agreeing Grounding DINO count of 1 or 2: why the crop check should run, or None.
+def _score_trigger(result: dict[str, Any]) -> dict[str, Any]:
+    """The score half of P2's trigger on an agreeing Grounding DINO count of 1 or 2: `trigger` is set when it fires.
 
     The score is the highest Grounding DINO score among the counted boxes: `detector_boxes.scores` when C1 replaced
-    them, else `scores` (an empty list scores 0.0, as the gate's `max(scores or [0.0])`; None means unknown and skips the
-    score half). Under `COUNT_P2_SCORE_TRIGGER` fires without asking SAM 3; otherwise SAM 3 at `LOCATE_BOX_THRESHOLD`
-    is asked and fires on 0. SAM 3 unavailable: only the score half applies. Gate: VisionBench `wave1_p2_gate.py`.
+    them, else `scores` (an empty list scores 0.0, as the gate's `max(scores or [0.0])`; None means unknown and never
+    fires). Gate: VisionBench `wave1_p2_gate.py`.
     """
     held = result.get("detector_boxes")
     scores = held.get("scores") if isinstance(held, dict) else result.get("scores")
-    why: dict[str, Any] = {}
-    if scores is not None:
-        why["gd_max"] = round(max((float(s) for s in scores), default=0.0), 4)
-        if why["gd_max"] < COUNT_P2_SCORE_TRIGGER:
-            return {"trigger": "agreeing_low_score", **why}
-    locator = getattr(app, "locator", None)
-    if locator is None:
-        return None
+    if scores is None:
+        return {}
+    best = round(max((float(s) for s in scores), default=0.0), 4)
+    return {"trigger": "agreeing_low_score", "gd_max": best} if best < COUNT_P2_SCORE_TRIGGER else {"gd_max": best}
+
+
+def _sam3_boxes_nothing(locator: InstanceDetector, image: Image, object_name: str) -> bool:
+    """The other half of P2's trigger: SAM 3 finds no `object_name` at `LOCATE_BOX_THRESHOLD`. False when it cannot load."""
     try:
-        sam3 = int(locator.detect_objects([image], object_name, threshold=LOCATE_BOX_THRESHOLD)[0]["count"])
+        return int(locator.detect_objects([image], object_name, threshold=LOCATE_BOX_THRESHOLD)[0]["count"]) == 0
     except MODEL_UNAVAILABLE as exc:
-        logger.warning(f"SAM 3 unavailable ({exc}); count_objects' P2 trigger uses the score only")
-        return None
-    return {"trigger": "agreeing_sam3_zero", **why, "sam3_count": 0} if sam3 == 0 else None
+        logger.warning(f"SAM 3 unavailable ({exc}); count_objects keeps the count")
+        return False
 
 
 def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str, Any]) -> None:
     """C3 (COUNT_CROP_CHECK_TEMPLATE): drop boxes a crop check denies from a doubtful photo count of 1 or 2, in place.
 
     Runs only when Grounding DINO's path made the count and the count is 1 or 2, and either `count_agreement.agree` is
-    False (C3, `trigger: "disputed"`) or it is True and P2's trigger fires (`_agreeing_trigger`: a low Grounding DINO
-    score, or SAM 3 boxing nothing). Each box is cropped and LFM3-VL-2B asked whether it is `object_name`; only on an
+    False (C3, `trigger: "disputed"`) or it is True and P2's trigger fires (a low Grounding DINO score, or SAM 3 boxing
+    nothing). SAM 3 is the slow half (about 8 s on CPU against about 1 s for the check), so it is asked last, and only when
+    the check would drop a box: the count is the same as asking it first, and a check that drops nothing or that SAM 3
+    overrules is not recorded. Each box is cropped and LFM3-VL-2B asked whether it is `object_name`; only on an
     explicit "NO: <other>" does CLIP vote, and the box is dropped when CLIP rates `object_name` below the other name or "something else". `count`
     becomes the boxes kept (never more than before), with `bboxes`, `points`, `labels` and any `scores` cut to match;
     `crop_check` records every reply. `count_agreement` and `count_basis` still describe the count before this step.
@@ -1071,8 +1071,9 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
         return
     if counter is None:
         return
-    why = _agreeing_trigger(app, image, object_name, result) if agree else {"trigger": "disputed"}
-    if why is None:
+    why = _score_trigger(result) if agree else {"trigger": "disputed"}
+    needs_sam3, locator = "trigger" not in why, getattr(app, "locator", None)
+    if needs_sam3 and locator is None:
         return
     boxes = list(result.get("bboxes") or [])
     checks: list[dict[str, Any]] = []
@@ -1107,6 +1108,10 @@ def crop_check(app: AppContext, image: Image, object_name: str, result: dict[str
         checks.append(rec)
         if not dropped:
             keep.append(i)
+    if needs_sam3:
+        if locator is None or len(keep) == len(boxes) or not _sam3_boxes_nothing(locator, image, object_name):
+            return
+        why = {"trigger": "agreeing_sam3_zero", **why, "sam3_count": 0}
     result["crop_check"] = {"model": "LFM3-VL-2B + CLIP", **why, "boxes": checks, "count_before": count}
     if len(keep) == len(boxes):
         return

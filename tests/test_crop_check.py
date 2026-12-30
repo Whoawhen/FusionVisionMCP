@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from fusion_vision_mcp.analysis import _parse_denial, crop_check
-from fusion_vision_mcp.constants import COUNT_CROP_CHECK_TEMPLATE
+from fusion_vision_mcp.constants import COUNT_CROP_CHECK_TEMPLATE, COUNT_P2_SCORE_TRIGGER
 from fusion_vision_mcp.memory import ModelMemoryError
 
 _REPLAY = Path(__file__).parent / "c3_crop_check_replay.json"
@@ -98,7 +98,9 @@ def test_replay_matches_gate_3() -> None:
 
 def test_replay_matches_the_p2_gate() -> None:
     """P2 (2026-12-04): all 51 rows VisionBench `wave1_p2_gate.py` fired on (round 40) and 30 it checked and left.
-    Each fires, and lands on the gate's count, from its cached Grounding DINO score, SAM 3 count and replies."""
+    Each lands on the gate's count from its cached Grounding DINO score, SAM 3 count and replies. The 30 the gate left were
+    never asked about, so they get a denial CLIP backs: SAM 3 found the object there, and must overrule it. SAM 3 is
+    asked exactly when the score did not fire and a box would go."""
     rows = json.loads(_P2_REPLAY.read_text(encoding="utf-8"))
     assert sum(r["fired"] for r in rows) == 51 and sum(r["p2_count"] < r["count"] for r in rows) == 34
     for r in rows:
@@ -112,12 +114,15 @@ def test_replay_matches_the_p2_gate() -> None:
             "detector_boxes": {"bboxes": [], "scores": [r["gd_max"]]},
             "count_agreement": {"agree": True},
         }
-        counter = _Counter([b["reply"] for b in r["boxes"]])
-        clip = _Clip([b["probs"] for b in r["boxes"] if b["probs"] is not None])
-        app = SimpleNamespace(box_counter=counter, aesthetic=clip, locator=_Locator(r["sam3_count"]))
+        cached = r["boxes"] if r["fired"] else [{"reply": "NO: decoy", "probs": [0.1, 0.8, 0.1]}] * len(boxes)
+        clip = _Clip([b["probs"] for b in cached if b["probs"] is not None])
+        locator = _Locator(r["sam3_count"])
+        app = SimpleNamespace(box_counter=_Counter([b["reply"] for b in cached]), aesthetic=clip, locator=locator)
         crop_check(app, Image.new("RGB", (r["w"], r["h"])), r["name"], result)  # type: ignore[arg-type]
-        assert bool(counter.asked) == r["fired"], r["uid"]
         assert result["count"] == r["p2_count"] == len(result["bboxes"]), r["uid"]
+        by_score, lowered = r["gd_max"] < COUNT_P2_SCORE_TRIGGER, r["p2_count"] < r["count"]
+        assert bool(locator.asked) == (not by_score and (lowered or not r["fired"])), r["uid"]
+        assert ("crop_check" in result) == (by_score or lowered), r["uid"]
 
 
 # ==== the rule ====================================================================================================
@@ -148,20 +153,31 @@ def test_p2_a_low_grounding_dino_score_fires_without_sam3() -> None:
 def test_p2_the_score_is_the_best_counted_box_before_c1_or_after() -> None:
     for after_c1 in (True, False):
         locator = _Locator(2)
-        out = _run_p2(_agreeing(2, [0.9, 0.3], after_c1=after_c1), locator, [])
-        assert "crop_check" not in out and locator.asked == [("dog", 0.125)], after_c1
+        clip = _Clip([[0.1, 0.8, 0.1]] * 2)
+        out = _run_p2(_agreeing(2, [0.9, 0.3], after_c1=after_c1), locator, ["NO: wolf"] * 2, clip)
+        assert out == _agreeing(2, [0.9, 0.3], after_c1=after_c1), after_c1  # SAM 3 boxes it, so the count stands
+        assert locator.asked == [("dog", 0.125)], after_c1
 
 
-def test_p2_sam3_boxing_nothing_fires() -> None:
-    out = _run_p2(_agreeing(1, [0.8]), _Locator(0), ["YES"])
-    assert out["count"] == 1
-    assert out["crop_check"]["trigger"] == "agreeing_sam3_zero" and out["crop_check"]["sam3_count"] == 0
+def test_p2_sam3_boxing_nothing_lets_the_check_drop_the_box() -> None:
+    out = _run_p2(_agreeing(1, [0.8]), _Locator(0), ["NO: wolf"], _Clip([[0.1, 0.8, 0.1]]))
+    assert out["count"] == 0
+    check = out["crop_check"]
+    assert (check["trigger"], check["gd_max"], check["sam3_count"]) == ("agreeing_sam3_zero", 0.8, 0)
+
+
+def test_p2_sam3_is_not_asked_when_no_box_would_go() -> None:
+    """SAM 3 takes about 8 s on CPU and could not change these counts (2026-12-29)."""
+    for replies, clip in ((["YES"], _Clip([])), (["NO: wolf"], _Clip([[0.6, 0.3, 0.1]]))):
+        locator = _Locator(0)
+        out = _run_p2(_agreeing(1, [0.8]), locator, replies, clip)
+        assert out == _agreeing(1, [0.8]) and locator.asked == []
 
 
 @pytest.mark.parametrize("exc", [OSError("gated"), ImportError("no torch"), ModelMemoryError("short")])
 def test_p2_sam3_unavailable_leaves_the_count(exc: BaseException) -> None:
     before = _agreeing(1, [0.8])
-    out = _run_p2(_agreeing(1, [0.8]), _Locator(0, fail=exc), ["NO: cat"])
+    out = _run_p2(_agreeing(1, [0.8]), _Locator(0, fail=exc), ["NO: cat"], _Clip([[0.1, 0.8, 0.1]]))
     assert out == before
 
 
