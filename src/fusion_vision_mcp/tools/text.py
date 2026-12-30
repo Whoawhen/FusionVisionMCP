@@ -88,7 +88,7 @@ def register(mcp: MCPServer) -> None:
         not garbled, so a missing line does not mean no text is there: on blurred photos it finds 62% of key phrases, and
         small or angled text in busy photos can be missed. Handwriting is not read.
 
-        For an image with no text, an empty result is the correct answer (about 1 in 8 returns a stray character or two). Do
+        For an image with no text, an empty result is the correct answer (about 1 in 11 returns a stray character or two). Do
         not ask another tool to supply text for it: that is how invented text gets in.
 
         Returns one string per page. Side-by-side columns are read one column at a time. Lines found only by a second,

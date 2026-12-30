@@ -216,7 +216,7 @@ a small model's opinion, and each tool's description (which your assistant reads
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on
 `query_image` answers, `count_reliability` and `count_agreement` on counts, `trust` on each detected box.
 
-An empty `ocr` result on an image with no text is the correct answer, not a failure. About 1 in 8 such images returns a
+An empty `ocr` result on an image with no text is the correct answer, not a failure. About 1 in 11 such images returns a
 stray character or two instead.
 
 The figures for each tool, and its known limits: [README_DETAILED.md](README_DETAILED.md).

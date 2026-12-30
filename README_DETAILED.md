@@ -38,7 +38,7 @@ Three habits follow from them:
 - **No tool proves that something is present or absent.** Small vision models and detectors both report things that are not
   there.
 - **An empty `ocr` result on an image with no text is correct.** Asking another tool to supply the text is how invented
-  text gets in. About 1 in 8 images with no text returns a stray character or two instead.
+  text gets in. About 1 in 11 images with no text returns a stray character or two instead.
 - **Results carry their own reliability.** Look for `answer_confidence`, `kind_reliability`, `count_agreement`,
   `count_reliability` and `trust`.
 
