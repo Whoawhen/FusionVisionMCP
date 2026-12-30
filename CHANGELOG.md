@@ -10,8 +10,8 @@ tuned on, unless an entry says otherwise.
   on the 300 benchmark images, all used before. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.
 - **`count_objects` is faster on most photos where it finds one or two objects,** with the same counts. The slowest model,
   SAM 3, now runs only when its answer could change the count: on 30 of 259 benchmark photos instead of 143. Going by the times
-  saved from that run, the typical one of those 143 takes about 12 seconds instead of 19. About one in five of them takes 1 to
-  4 seconds longer, because both checks run. `crop_check` is no longer listed when SAM 3 found nothing but no box was dropped.
+  saved from that run, the typical one of those 143 takes about 12 seconds instead of 19. About one in five of them takes up
+  to 7 seconds longer, because both checks run. `crop_check` is no longer listed when SAM 3 found nothing but no box was dropped.
 - **The reliability quoted with a count is more honest.** "Exact 85% of the time when the second model agrees" held only
   when the object was in the photo. `count_agreement` and `count_reliability` now also say how often a count was exact with
   absent look-alikes included (67% for that case), and a count of 0 no longer carries a figure that did not apply to it.
