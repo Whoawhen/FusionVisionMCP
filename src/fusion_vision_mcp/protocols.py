@@ -230,8 +230,8 @@ class AppContext:
     # Both always provided by `app_lifespan` as lazy IdleProxies, never None.
     # `ocr_specialist` is EasyOCR, kept only for structured_analysis's gibberish check:
     # its 0.20 confidence threshold is calibrated to EasyOCR's scores. `ocr_engine` backs
-    # the `ocr` tool and caption verification: PP-OCRv6 English, or EasyOCR again when
-    # the server is started with non-English --ocr-languages.
+    # the `ocr` tool, caption's text line, `query_image`'s OCR context and table cells: PP-OCRv6 (small),
+    # or EasyOCR again for --ocr-languages PP-OCRv6 lacks.
     ocr_specialist: SpecialistOCR
     ocr_engine: SpecialistOCR
     iqa: Any | None = None
@@ -268,3 +268,6 @@ class AppContext:
     # DPT-Hybrid, `estimate_depth`'s model (Track N item 4; Depth Anything V2 Small 2026-12-20 to 12-21). None in tests and hand-built contexts, where
     # `estimate_depth` reports that depth is unavailable.
     depth: DepthEstimator | None = None
+    # PP-OCRv6's medium models: `ocr`'s second try on a page where `ocr_engine` found no text (2026-12-30, VisionBench
+    # round 50). None off English, in tests and in hand-built contexts, where such a page stays empty.
+    ocr_large_engine: SpecialistOCR | None = None

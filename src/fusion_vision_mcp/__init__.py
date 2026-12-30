@@ -220,6 +220,11 @@ async def app_lifespan(
 
         return PPOCREngine(english_pipeline=english_ocr)
 
+    def _make_ppocr_large() -> "PPOCREngine":
+        from fusion_vision_mcp.ppocr_engine import PPOCREngine
+
+        return PPOCREngine(large=True)
+
     def _make_image_quality() -> "ImageQuality":
         from fusion_vision_mcp.image_quality import ImageQuality
 
@@ -270,6 +275,10 @@ async def app_lifespan(
         ocr_engine = cast(SpecialistOCR, _lazy(_make_ppocr, "PP-OCRv6"))
     else:
         ocr_engine = ocr_specialist
+    # Loaded by the `ocr` tool (and batch "ocr" and `query_image`'s cross-check, which must match it), and only on a page
+    # where `ocr_engine` found no text.
+    # English only: the medium models were not measured on anything else.
+    ocr_large_engine = cast(SpecialistOCR, _lazy(_make_ppocr_large, "PP-OCRv6 medium")) if english_ocr else None
 
     # `find_spec` answers "is onnxruntime installed?" without importing it, so the
     # optional [iqa] extra stays genuinely optional and genuinely lazy.
@@ -331,6 +340,7 @@ async def app_lifespan(
             layout_finder=layout_finder,
             matter=matter,
             depth=depth,
+            ocr_large_engine=ocr_large_engine,
         )
     finally:
         memory.stop_watcher()

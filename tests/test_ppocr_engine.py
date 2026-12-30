@@ -71,6 +71,10 @@ async def test_ocr_reads_with_ppocr_in_every_language_it_covers(
         assert (app.ocr_engine is app.ocr_specialist) is on_easyocr
         if english_pipeline is not None:
             assert app.ocr_engine.sharpened_pass is english_pipeline  # type: ignore[attr-defined]
+        # The medium models read for `ocr` in English only.
+        assert (app.ocr_large_engine is not None) is bool(english_pipeline)
+        if app.ocr_large_engine is not None:
+            assert app.ocr_large_engine.large and not app.ocr_engine.large  # type: ignore[attr-defined]
 
 
 def test_ppocr_languages_match_both_libraries() -> None:
@@ -93,9 +97,87 @@ def test_detector_uses_the_photo_tuned_box_threshold() -> None:
     # rendered-page and text-free controls unchanged.
     from fusion_vision_mcp.ppocr_engine import engine_params
 
-    params = engine_params("en", "v6")
+    params = engine_params("en", "v6", "size")
     assert params["Det.box_thresh"] == 0.4
     assert params["Rec.lang_type"] == "en" and params["Rec.ocr_version"] == "v6"
+
+
+def test_both_models_are_the_size_asked_for() -> None:
+    from fusion_vision_mcp.ppocr_engine import engine_params
+
+    params = engine_params("en", "v6", "size")
+    assert params["Det.model_type"] == params["Rec.model_type"] == "size"
+
+
+def _line(text: str) -> dict[str, Any]:
+    return {"text": text, "confidence": 0.9, "box": [0, 0, 9, 9]}
+
+
+@pytest.mark.parametrize(
+    ("read", "kept"),
+    [
+        (["A"], []),
+        (["7", "-", "x."], []),
+        (["\u56de"], []),  # one lone CJK character
+        (["Exit", "\u56de", "A"], ["Exit", "A"]),
+        (["\u51fa\u53e3", "\u4e94"], ["\u51fa\u53e3", "\u4e94"]),  # a page that is in Chinese keeps all of it
+        (["\u0412\u0445\u043e\u0434"], ["\u0412\u0445\u043e\u0434"]),
+        (["42"], ["42"]),
+    ],
+)
+def test_stray_characters_are_dropped_and_real_text_is_not(read: list[str], kept: list[str]) -> None:
+    from fusion_vision_mcp.analysis import _drop_stray
+
+    assert [r["text"] for r in _drop_stray([_line(t) for t in read])] == kept
+
+
+class _Reader:
+    sharpened_pass = True
+
+    def __init__(self, *texts: str, error: Exception | None = None) -> None:
+        self.texts, self.error, self.calls = texts, error, 0
+
+    def readtext(self, image: object) -> list[dict[str, Any]]:
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return [_line(t) for t in self.texts]
+
+
+@pytest.mark.parametrize(
+    ("small", "large", "text"),
+    [
+        (["Exit"], ["EXIT ONLY"], "Exit"),  # the small models found text: the large ones never run
+        (["\u51fa\u53e3"], ["x1"], "\u51fa\u53e3"),
+        ([], ["Exit"], "Exit"),
+        (["A"], ["Exit"], "Exit"),  # a stray character is not text
+        (["A"], ["7"], ""),
+    ],
+)
+def test_the_large_engine_reads_only_a_page_without_text(small: list[str], large: list[str], text: str) -> None:
+    from fusion_vision_mcp.analysis import ocr_pages
+
+    first, second = _Reader(*small), _Reader(*large)
+    app: Any = SimpleNamespace(ocr_engine=first, ocr_large_engine=second, answerer=None)
+    assert ocr_pages(app, [Image.new("RGB", (64, 64))], ascii_map=True)[0]["text"] == text
+    assert (second.calls == 0) is (text != "" and text == "\n".join(small))
+
+
+def test_caption_and_vqa_never_use_the_large_engine() -> None:
+    """Their figures were measured with the small models alone."""
+    from fusion_vision_mcp.analysis import ocr_pages
+
+    app: Any = SimpleNamespace(ocr_engine=_Reader(), ocr_large_engine=_Reader("Exit"), answerer=None)
+    assert ocr_pages(app, [Image.new("RGB", (64, 64))], sharpened=False, lfm_read=False)[0]["text"] == ""
+
+
+def test_a_large_engine_that_cannot_load_leaves_the_small_reading() -> None:
+    from fusion_vision_mcp.analysis import ocr_pages
+
+    app: Any = SimpleNamespace(
+        ocr_engine=_Reader("A"), ocr_large_engine=_Reader(error=OSError("no network")), answerer=None
+    )
+    assert ocr_pages(app, [Image.new("RGB", (64, 64))], ascii_map=True)[0]["text"] == "A"
 
 
 def test_line_classifier_is_off() -> None:
@@ -103,7 +185,7 @@ def test_line_classifier_is_off() -> None:
     # gained 40 table cells for 1 lost on fresh sets (VisionBench ocr_cls_confirm.py, 2026-12-18).
     from fusion_vision_mcp.ppocr_engine import engine_params
 
-    assert engine_params("en", "v6")["Global.use_cls"] is False
+    assert engine_params("en", "v6", "size")["Global.use_cls"] is False
 
 
 def test_sliver_crop_reads_as_no_text() -> None:
@@ -191,6 +273,50 @@ def test_only_strips_of_a_split_page_are_read_at_page_scale(monkeypatch: pytest.
     regions = analysis._read_page(app, page)
     assert asked == [None, (100, 80), (100, 80)]
     assert [r["box"] for r in regions] == [[1, 2, 3, 4], [1, 42, 3, 44]] and regions[0]["text"] == "\u00b0C"
+
+
+class _BoxDetector(_RecordingDetector):
+    """Finds one box covering all it is shown."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.shapes: list[tuple[int, int]] = []
+
+    def __call__(self, img: Any) -> Any:
+        super().__call__(img)
+        self.shapes.append(img.shape[:2])
+        h, w = img.shape[:2]
+        return SimpleNamespace(img=img, boxes=np.array([[[0, 0], [w, 0], [w, h], [0, h]]], np.float32))
+
+
+@pytest.mark.parametrize(
+    "size",
+    [
+        (1600, 1200),
+        (2000, 2000),
+        (2000, 250),  # the most an ordinary page is enlarged: 5888x736
+        (9600, 2400),  # a 1920x6 strip, as RapidOCR pads it
+        (30, 9600),  # a column strip: small, but enlarging it to 256 px wide would make 21 megapixels
+    ],
+)
+def test_the_large_detector_is_never_shown_more_than_the_cap(size: tuple[int, int]) -> None:
+    from fusion_vision_mcp.constants import OCR_LARGE_MAX_PIXELS
+    from fusion_vision_mcp.ppocr_engine import _at_page_scale, _CappedDetector
+
+    (width, height), detector = size, _BoxDetector()
+    page = np.zeros((height, width, 3), np.uint8)
+    # A whole page, and a strip read at its page's scale: the two limits combine.
+    strip = _at_page_scale(
+        SimpleNamespace(max_side_len=2000, text_det=_CappedDetector(detector)), (2000, 2000)
+    ).text_det
+    for read in (_CappedDetector(detector), strip):
+        found = read(page)
+        (h, w), limit = detector.shapes[-1], detector.limits[-1]
+        assert h * w * max(1.0, limit / min(h, w)) ** 2 <= OCR_LARGE_MAX_PIXELS
+        assert found.img is page and np.allclose(found.boxes[0][2], (width, height))
+    if width * height * max(1.0, 736 / min(size)) ** 2 <= OCR_LARGE_MAX_PIXELS:
+        assert detector.limits[0] == 736 and detector.shapes[0] == (height, width)  # an ordinary page is left alone
+    assert detector.limit_side_len == 736
 
 
 class _FakeEngine:

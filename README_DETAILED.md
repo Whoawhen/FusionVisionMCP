@@ -38,7 +38,7 @@ Three habits follow from them:
 - **No tool proves that something is present or absent.** Small vision models and detectors both report things that are not
   there.
 - **An empty `ocr` result on an image with no text is correct.** Asking another tool to supply the text is how invented
-  text gets in. About 1 in 11 images with no text returns a stray character or two instead.
+  text gets in. About 1 in 17 images with no text returns a stray word or number instead.
 - **Results carry their own reliability.** Look for `answer_confidence`, `kind_reliability`, `count_agreement`,
   `count_reliability` and `trust`.
 
@@ -67,20 +67,23 @@ Three habits follow from them:
 Reads the text in an image verbatim, in reading order. Side-by-side columns are read one at a time.
 
 **How far to trust it.** Pages we generated come back with 99% of lines exact. Real images are harder: 87% of lines on app and
-web screenshots, 78% on game screens and 70% on documents. On photos it finds the text a question asks about 73% of the
-time, and on blurred photos 62% of key phrases. Text the reader is unsure of is dropped, not garbled, so a missing line does
+web screenshots, 78% on game screens and 70% on documents. On photos it finds the text a question asks about 78% of the
+time, and on blurred photos 70% of key phrases. Text the reader is unsure of is dropped, not garbled, so a missing line does
 not mean there is no text. Small or angled text in busy photos can be missed, and handwriting is not read.
 
 | Argument | Default | |
 | --- | --- | --- |
 | `detail` | `false` | Return a dict per page: `text`, `text_regions` (`text`, `confidence`, `box` and `source` for each line) and `image_size`; `rotated_degrees` when a sideways page was turned |
-| `lfm_read` | `true` | On a page with text, a vision model also transcribes it, and lines the OCR missed are added at the end. It finds more on blurred pages (52% to 62% of key phrases) and photos, for about 5 s more. Those lines are its reading: they have no box |
+| `lfm_read` | `true` | On a page with text, a vision model also transcribes it, and lines the OCR missed are added at the end. It finds more on blurred pages (54% to 70% of key phrases) and photos, for about 5 s more. Those lines are its reading: they have no box |
 | `tables` | `false` | Also return tables as cells, boxes and Markdown. `true` returns few but dependable tables; `"aggressive"` finds more and is right about half the time |
 
 **Tables.** With `true`, a table is returned only where two readers agree on its rows and columns. On clean rendered pages
 all 59 tables it returned were right, and on real documents 5 of 6, but it finds only about 1 real table in 8 and never a
 partly ruled one. `"aggressive"` found 63% of real tables, and about half of those it returned were right; on clean rendered pages 91
 of 93 were right. An empty `tables` does not mean there is no table.
+
+**When nothing is found.** The page is read again with larger models (139 MB, downloaded the first time). They find text on some
+photos that looked empty, and make an image without text take about 7 seconds. This works for English only.
 
 **Other languages.** `--ocr-languages` sets them. Most Latin-script languages, Chinese and Japanese use the same engine as
 English. Any other (Korean, Russian, Greek, Arabic, Hindi and so on) switches `ocr` to EasyOCR. The second readings and

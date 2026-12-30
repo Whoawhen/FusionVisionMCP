@@ -216,8 +216,8 @@ a small model's opinion, and each tool's description (which your assistant reads
 The outputs carry their own figures, so an assistant can read them rather than guess: `kind_reliability` on
 `query_image` answers, `count_reliability` and `count_agreement` on counts, `trust` on each detected box.
 
-An empty `ocr` result on an image with no text is the correct answer, not a failure. About 1 in 11 such images returns a
-stray character or two instead.
+An empty `ocr` result on an image with no text is the correct answer, not a failure. About 1 in 17 such images returns a
+stray word or number instead.
 
 The figures for each tool, and its known limits: [README_DETAILED.md](README_DETAILED.md).
 
@@ -261,7 +261,7 @@ to measure contact.
 |---|---|
 | **LFM2.5-VL-3B** (Liquid AI) | `caption`, `query_image`, the second reading in `ocr`, count checks |
 | **LFM3-VL-2B** (Liquid AI) | Re-counting `count_objects` results from its own boxes |
-| **PP-OCRv6** (via RapidOCR) | `ocr` (English and the other languages it covers), and the `Visible text` line in `caption` |
+| **PP-OCRv6** (via RapidOCR) | `ocr` (English and the other languages it covers), and the `Visible text` line in `caption`. Larger models read again when `ocr` finds no text |
 | **EasyOCR** | `ocr` in languages PP-OCRv6 lacks (Korean, Cyrillic, Greek, ...), and the AI-image gibberish check |
 | **SAM 3** (Meta) | `detect_objects`, crowd ranges and presence checks |
 | **Grounding DINO** (IDEA-Research) | `count_objects` on photos, `spatial_relations` |

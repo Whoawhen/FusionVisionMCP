@@ -76,6 +76,7 @@ from fusion_vision_mcp.constants import (
     OCR_SHARPEN_MIN_CHARS,
     OCR_SHARPEN_PERCENT,
     OCR_SHARPEN_RADIUS,
+    OCR_STRAY_MIN_CHARS,
     QUERY_KIND_RELIABILITY,
     QUERY_KIND_REPORTED,
     QUERY_NONE_ANSWER_BASIS,
@@ -1553,11 +1554,12 @@ class _AsciiMappedAnswerer:
 
 
 class _AsciiMappedApp:
-    """`app` with its OCR engine and answerer mapped, exactly as VisionBench `ocr_ascii_map_gate.py` wrapped them."""
+    """`app` with its OCR engine and answerer mapped, exactly as VisionBench `ocr_ascii_map_gate.py` wrapped them. The
+    engine is `engine`, or `app`'s own."""
 
-    def __init__(self, app: Any) -> None:
+    def __init__(self, app: Any, engine: Any = None) -> None:
         self._app = app
-        self.ocr_engine = _AsciiMappedEngine(app.ocr_engine)
+        self.ocr_engine = _AsciiMappedEngine(app.ocr_engine if engine is None else engine)
         answerer = getattr(app, "answerer", None)
         self.answerer = None if answerer is None else _AsciiMappedAnswerer(answerer)
 
@@ -1597,22 +1599,23 @@ def ocr_pages(
     on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged.
 
     `ascii_map=True` (the `ocr` tool, batch "ocr" and `query_image`'s cross-check) maps both readings and LFM's reply
-    through `OCR_ASCII_MAP` before they are merged, on an engine that sets `sharpened_pass` (PP-OCRv6 English) only.
+    through `OCR_ASCII_MAP` before they are merged, on an engine that sets `sharpened_pass` (PP-OCRv6 English) only. The
+    same three read a page again with `app.ocr_large_engine` when `app.ocr_engine` found no text on it (`_has_text`).
     """
+    large_app: AppContext | None = None
     if ascii_map and getattr(app.ocr_engine, "sharpened_pass", False):
+        if (large := getattr(app, "ocr_large_engine", None)) is not None:
+            large_app = cast(AppContext, _AsciiMappedApp(app, large))
         app = cast(AppContext, _AsciiMappedApp(app))
     pages: list[dict[str, Any]] = []
     for image in images:
-        first, degrees = _read_upright_turn(app, image)
-        regions = [{**r, "source": "ocr"} for r in first]
-        # The other two readings get the page the way up the first one read it.
-        turn = next((t for t, d in _TURN_DEGREES.items() if d == degrees), None)
-        upright = image if turn is None else image.transpose(turn)
-        if sharpened:
-            sharp = _sharpened_extra(app, upright, "\n".join(r["text"] for r in regions))
-            if turn is not None:
-                sharp = [{**r, "box": _unrotate_box(r["box"], turn, image.width, image.height)} for r in sharp]
-            regions += [{**r, "source": "ocr_sharpened"} for r in sharp]
+        regions, degrees, upright = _read_spans(app, image, sharpened)
+        if large_app is not None and not _has_text(regions):
+            try:
+                found, degrees, upright = _read_spans(large_app, image, sharpened)
+                regions = _drop_stray(found)
+            except MODEL_UNAVAILABLE as exc:
+                logger.warning(f"PP-OCRv6 medium unavailable ({exc}); ocr returns the small models' reading alone")
         if lfm_read:
             regions += _lfm_extra(app, upright, "\n".join(r["text"] for r in regions))
         page: dict[str, Any] = {
@@ -1624,6 +1627,38 @@ def ocr_pages(
             page["rotated_degrees"] = degrees
         pages.append(page)
     return pages
+
+
+def _read_spans(app: AppContext, image: Image, sharpened: bool) -> tuple[list[dict[str, Any]], int, Image]:
+    """`app.ocr_engine`'s spans on one page (the first reading, then what the sharpened one adds), the turn it was read
+    at, and the page that way up."""
+    first, degrees = _read_upright_turn(app, image)
+    regions = [{**r, "source": "ocr"} for r in first]
+    # The later readings get the page the way up the first one read it.
+    turn = next((t for t, d in _TURN_DEGREES.items() if d == degrees), None)
+    upright = image if turn is None else image.transpose(turn)
+    if sharpened:
+        sharp = _sharpened_extra(app, upright, "\n".join(r["text"] for r in regions))
+        if turn is not None:
+            sharp = [{**r, "box": _unrotate_box(r["box"], turn, image.width, image.height)} for r in sharp]
+        regions += [{**r, "source": "ocr_sharpened"} for r in sharp]
+    return regions, degrees, upright
+
+
+def _has_text(regions: list[dict[str, Any]]) -> bool:
+    """Whether some line has 2+ letters or digits, in any script (see OCR_STRAY_MIN_CHARS)."""
+    return any(sum(map(str.isalnum, r["text"])) >= OCR_STRAY_MIN_CHARS for r in regions)
+
+
+def _is_cjk(char: str) -> bool:
+    return "\u3040" <= char <= "\u30ff" or "\u3400" <= char <= "\u9fff" or "\uac00" <= char <= "\ud7af"
+
+
+def _drop_stray(regions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`regions` without what the medium OCR models invent on images with no text (see OCR_STRAY_MIN_CHARS)."""
+    if not any(sum(map(_is_cjk, r["text"])) >= OCR_STRAY_MIN_CHARS for r in regions):
+        regions = [r for r in regions if not (len(t := r["text"].strip()) == 1 and _is_cjk(t))]
+    return regions if _has_text(regions) else []
 
 
 def _alnum(text: str) -> str:

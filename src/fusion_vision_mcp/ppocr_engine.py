@@ -9,18 +9,23 @@ EasyOCR's confidence scores.
 The English recognizer is chosen explicitly: RapidOCR's default PP-OCRv4 model is
 Chinese/English and drops the spaces between English words ("Thisisasingleparagraph").
 
+Two sizes, two engines: the small models read everything, and the medium ones (`large=True`) read again, for the
+`ocr` tool only, a page the small ones found no text on.
+
 No torch: RapidOCR runs on ONNX Runtime and is imported only on first use.
 """
 
 import copy
+import math
 from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
-from PIL.Image import Image
+from PIL.Image import Image, fromarray
 
 from fusion_vision_mcp.constants import (
     OCR_DET_BOX_THRESHOLD,
+    OCR_LARGE_MAX_PIXELS,
     OCR_MIN_CONFIDENCE,
     OCR_ZONE_MIN_READABLE,
     OCR_ZONE_MIN_SIDE,
@@ -31,10 +36,16 @@ class PPOCREngine:
     """`english_pipeline=False` is the engine for a server started with other `--ocr-languages` that PP-OCRv6 covers
     (`constants.PPOCR_V6_LANGUAGES`). The reading is the same model's (its recognizer is multilingual), but the
     passes measured on English only stay off, as they were on EasyOCR: no sharpened or LFM second reading, no
-    `query_image` CJK-noise filter, no tables. NEXT_GEN M-N6 measured this engine's own reading."""
+    `query_image` CJK-noise filter, no tables. NEXT_GEN M-N6 measured this engine's own reading.
 
-    def __init__(self, min_confidence: float = OCR_MIN_CONFIDENCE, english_pipeline: bool = True) -> None:
+    `large=True` reads with the medium detector and recognizer instead of the small ones: `AppContext.ocr_large_engine`,
+    the `ocr` tool's. They also put stray characters on images without text, so `analysis.ocr_pages` drops those."""
+
+    def __init__(
+        self, min_confidence: float = OCR_MIN_CONFIDENCE, english_pipeline: bool = True, large: bool = False
+    ) -> None:
         self.min_confidence = min_confidence
+        self.large = large
         #: `analysis.ocr_pages` adds the sharpened (OCR_SHARPEN_RADIUS) and LFM second readings for an engine with this
         #: set, `query_image` cleans CJK noise from its reading, and `tables` reads with it.
         self.sharpened_pass = english_pipeline
@@ -45,11 +56,12 @@ class PPOCREngine:
 
     def _load(self) -> Any:
         if self._engine is None:
-            from rapidocr import LangRec, OCRVersion, RapidOCR
+            from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
             from rapidocr.utils.download_file import DownloadFileException
 
             try:
-                self._engine = RapidOCR(params=engine_params(LangRec.EN, OCRVersion.PPOCRV6))
+                size = ModelType.MEDIUM if self.large else ModelType.SMALL
+                self._engine = RapidOCR(params=engine_params(LangRec.EN, OCRVersion.PPOCRV6, size))
             except DownloadFileException as exc:
                 # A plain Exception in rapidocr; an OSError is what callers take as "this model is unavailable".
                 raise OSError(f"The OCR model could not be downloaded: {exc}") from exc
@@ -76,6 +88,8 @@ class PPOCREngine:
         if page_size is not None and min(image.size) < OCR_ZONE_MIN_READABLE:
             return []
         engine = self._load()
+        if self.large:
+            engine = _with_detector(engine, _CappedDetector(engine.text_det))
         if page_size is not None:
             engine = _at_page_scale(engine, page_size)
         try:
@@ -85,12 +99,18 @@ class PPOCREngine:
         return spans(result.boxes, result.txts, result.scores, self.min_confidence)
 
 
-def _at_page_scale(engine: Any, page_size: tuple[int, int]) -> Any:
-    """A copy of `engine`, sharing its loaded models, whose detector reads a strip at its page's scale."""
-    short = min(page_size) * min(1.0, engine.max_side_len / max(page_size))
+def _with_detector(engine: Any, detector: Any) -> Any:
+    """A copy of `engine`, sharing its loaded models, that finds text with `detector`."""
     engine = copy.copy(engine)
-    engine.text_det = _PageScaleDetector(engine.text_det, max(1.0, engine.text_det.limit_side_len / short))
+    engine.text_det = detector
     return engine
+
+
+def _at_page_scale(engine: Any, page_size: tuple[int, int]) -> Any:
+    """`engine` with a detector that reads a strip at its page's scale."""
+    short = min(page_size) * min(1.0, engine.max_side_len / max(page_size))
+    page_scale = max(1.0, engine.text_det.limit_side_len / short)
+    return _with_detector(engine, _PageScaleDetector(engine.text_det, page_scale))
 
 
 class _PageScaleDetector:
@@ -106,8 +126,32 @@ class _PageScaleDetector:
         return detector(img)
 
 
-def engine_params(lang: Any, version: Any) -> dict[str, Any]:
-    """RapidOCR settings: the English PP-OCRv6 recognizer, a detector tuned for photos, no line classifier.
+class _CappedDetector:
+    """The medium detector, looking at no more than `OCR_LARGE_MAX_PIXELS`: a larger image is shrunk for it and the boxes
+    scaled back, so the recognizer still reads the full-size pixels. Also works on a copy."""
+
+    def __init__(self, detector: Any) -> None:
+        self._detector = detector
+        self.limit_side_len = detector.limit_side_len
+
+    def __call__(self, img: Any) -> Any:
+        height, width = img.shape[:2]
+        room = math.sqrt(OCR_LARGE_MAX_PIXELS / (height * width))
+        detector = copy.copy(self._detector)
+        detector.limit_side_len = int(min(self.limit_side_len, min(height, width) * room))
+        if room >= 1:
+            return detector(img)
+        size = int(width * room), int(height * room)
+        found = detector(np.array(fromarray(img).resize(size)))
+        if found.boxes is not None:
+            found.img = img
+            found.boxes = (found.boxes * [width / size[0], height / size[1]]).astype(np.float32)
+        return found
+
+
+def engine_params(lang: Any, version: Any, size: Any) -> dict[str, Any]:
+    """RapidOCR settings: the English PP-OCRv6 recognizer, a detector tuned for photos, no line classifier, and both
+    models in `size` (RapidOCR's `ModelType`).
 
     The 180-degree line classifier (`Global.use_cls`, on by RapidOCR's default) turned upright lines over and read
     them backwards, mostly numbers ("1996" -> "9661"). Off since 2026-12-18 (VisionBench `ocr_cls_confirm.py`, fresh
@@ -118,6 +162,8 @@ def engine_params(lang: Any, version: Any) -> dict[str, Any]:
     return {
         "Rec.lang_type": lang,
         "Rec.ocr_version": version,
+        "Det.model_type": size,
+        "Rec.model_type": size,
         "Det.box_thresh": OCR_DET_BOX_THRESHOLD,
         "Global.use_cls": False,
     }

@@ -284,6 +284,20 @@ OCR_LFM_MAX_NEW_TOKENS: Final[int] = 512
 OCR_LFM_MIN_CHARS: Final[int] = 2
 OCR_LFM_NO_TEXT: Final[str] = r"^(none|no text|there is no text|the image does not contain)"
 
+#: A page where no line the small PP-OCRv6 models read has this many letters or digits, in any script, is read again with
+#: the medium ones (`AppContext.ocr_large_engine`, since 2026-12-30). `analysis._drop_stray` then removes what those invent on
+#: images without text: a lone CJK character, unless some line has two, and everything when no line passes this same test.
+#: VisionBench `ocr_round50.py`, version F (rules pushed before any reading, 1,065 images, against the small models alone):
+#: photos 63.8 -> 66.7% of words and phrases (+3.0, CI 1.8 to 4.4; 49 won, 2 lost), photos blurred by us 36.7 -> 41.7%, no-text
+#: photos returning text 5 -> 3 of 150. It runs on 8% of photos with text, 0 of 118 screens and documents, and nearly every
+#: image without text. Reading every page with the medium models found more (70.3%) but lost 170 words and took twice as long.
+OCR_STRAY_MIN_CHARS: Final[int] = 2
+#: The medium detector takes about 0.26 GB per megapixel (the small one 0.13), and RapidOCR enlarges a thin strip until it is
+#: 30 px high and then pads it to a quarter of its width: a 1920x6 strip becomes 23 megapixels, about 6 GB. It is shown no more
+#: than this. No ordinary page gets there (at most 2000x2000, or 5888x736 for one 8 times as wide as high): only strips
+#: more than about 140 times as long as thick do. VisionBench `ocr_large_cap.py`.
+OCR_LARGE_MAX_PIXELS: Final[int] = 4_400_000
+
 #: The `ocr` tool's ASCII-artifact map (`str.translate`): forms PP-OCRv6's Chinese-trained English reader returns where a
 #: Latin page shows the plain characters. ℃ / ℉ -> °C / °F, full-width ASCII forms and the ideographic space -> ASCII,
 #: Latin ligatures -> letters; superscripts, subscripts, fractions, ordinals, ™ and "…" are left alone (full NFKC would
@@ -678,6 +692,9 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # `ocr_sliver_skip.py`), 1.40 over 40 others (`ocr_medium_clean.py mem A`). The worst pages, with strips of 4-7 px,
     # reach 2.85: rare, so not reserved for every load.
     "PP-OCRv6": 1.4,
+    # Whole-process peaks: 2.12 GB over the same 40 pages (`ocr_medium_clean.py mem C2`), 2.36 over the 16 with the thinnest
+    # strips, once `OCR_LARGE_MAX_PIXELS` is in place (`ocr_large_cap.py`).
+    "PP-OCRv6 medium": 2.4,
     "ImageQuality": 0.2,
     "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
     "Heron": 0.9,  # VisionBench `model_memory.py --one Heron`, 2026-12-18: peak commit +0.82 GB

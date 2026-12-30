@@ -5,6 +5,15 @@ tuned on, unless an entry says otherwise.
 
 ## Unreleased
 
+- **`ocr` finds text on photos where it used to find nothing.** When its usual models see no text, larger ones now read the page
+  again. On 647 new photos it found 67% of the text instead of 64%, and on 150 photos we blurred 42% instead of 37%. On the
+  new photos 49 words and phrases were gained and 2 lost.
+  - Photos with text are read as before about nine times in ten, and all 118 new screenshots, documents, game screens and
+    charts were.
+  - An image without text takes longer: about 7 seconds instead of 2 on a laptop. Fewer of them return a stray character: 3 of 150
+    new ones instead of 5. An image whose only text is one letter or digit can now come back empty.
+  - The larger models are a 139 MB download the first time they are needed, and use up to 2.4 GB while they read.
+  - `caption`, `query_image`'s own text reading, table cells and other `--ocr-languages` do not use them.
 - **`count_objects` is about 2.5 seconds faster on flat images** (clip art, charts, screenshots) and no longer loads
   Florence-2 for them, which saves up to 2.9 GB. Its count was always replaced by a better model's. The counts are the same
   on the 300 benchmark images, all used before. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.

@@ -59,7 +59,7 @@ def register(mcp: MCPServer) -> None:
                 description=(
                     "Default true: on a page where text was read, a vision model (LFM2.5-VL-3B) also transcribes "
                     "it, and lines the OCR missed are added at the end. Finds more on blurred pages (key phrases "
-                    "52% -> 62%) and photos (57% -> 69%) for about 5 s a page. Set false for speed, or when every "
+                    "54% -> 70%) and photos (61% -> 78%) for about 5 s a page. Set false for speed, or when every "
                     "line must have a box."
                 )
             ),
@@ -84,18 +84,19 @@ def register(mcp: MCPServer) -> None:
         signs, logos, stylized lettering. `query_image` paraphrases instead of transcribing.
 
         How far to trust it: 87% of lines come back exactly on app and web screenshots, 78% on game screens and 70% on real
-        documents; on photos it finds the text a question asks about 73% of the time. Text the reader is unsure of is dropped,
-        not garbled, so a missing line does not mean no text is there: on blurred photos it finds 62% of key phrases, and
+        documents; on photos it finds the text a question asks about 78% of the time. Text the reader is unsure of is dropped,
+        not garbled, so a missing line does not mean no text is there: on blurred photos it finds 70% of key phrases, and
         small or angled text in busy photos can be missed. Handwriting is not read.
 
-        For an image with no text, an empty result is the correct answer (about 1 in 11 returns a stray character or two). Do
+        For an image with no text, an empty result is the correct answer (about 1 in 17 returns a stray word or number). Do
         not ask another tool to supply text for it: that is how invented text gets in.
 
         Returns one string per page. Side-by-side columns are read one column at a time. Lines found only by a second,
         sharpened reading or by a vision model (`lfm_read`) come at the end, after the page's own text. The vision model's
         lines are its reading rather than a measured span; check one that matters with `caption(region=...)`.
 
-        `detail=true` adds a box and confidence per line. `tables=true` adds tables as cells. About 5-20 s per page.
+        `detail=true` adds a box and confidence per line. `tables=true` adds tables as cells. About 5-20 s per page. A page where a first
+        look finds no text is read again by larger models, so an image without text takes about 7 s.
         """
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
