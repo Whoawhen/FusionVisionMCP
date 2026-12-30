@@ -356,6 +356,60 @@ def test_sharpened_pass_is_skipped_for_engines_without_the_flag() -> None:
     assert _sharpened_extra(SimpleNamespace(ocr_engine=engine), Image.new("RGB", (64, 64)), "") == []  # type: ignore[arg-type]
 
 
+def _span(text: str, box: list[int]) -> dict[str, object]:
+    return {"text": text, "confidence": 0.9, "box": box}
+
+
+@pytest.mark.parametrize(
+    ("text", "box", "expected"),
+    [
+        ("Normal text", [2, 1, 100, 11], {"respells": "Nomal text"}),
+        (
+            "Total due: 5,990.68",
+            [0, 40, 150, 50],
+            {"respells": "Total due: 5,990.66"},
+        ),  # one line the first reading split
+        ("Normal text", [0, 80, 100, 90], {}),  # alike, somewhere else on the page
+        ("Something else", [0, 0, 100, 10], {}),  # the same place, other words
+        ("Through The Never", [0, 20, 200, 30], {}),  # adds to a short line: new text, not another spelling
+    ],
+)
+def test_a_sharpened_line_says_which_line_it_respells(text: str, box: list[int], expected: dict[str, str]) -> None:
+    from fusion_vision_mcp.analysis import _respelled
+
+    first = [
+        _span("Nomal text", [0, 0, 100, 10]),
+        _span("The", [0, 20, 30, 30]),
+        _span("Total", [0, 40, 40, 50]),
+        _span("due: 5,990.66", [45, 40, 150, 50]),
+        _span("", [0, 80, 100, 90]),
+    ]
+    assert _respelled(_span(text, box), first) == expected
+
+
+def test_ocr_marks_a_respelled_line_and_keeps_both() -> None:
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from fusion_vision_mcp.analysis import ocr_pages
+
+    class TwoReadings:
+        sharpened_pass = True
+
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def readtext(self, image: object) -> list[dict[str, object]]:
+            self.calls += 1
+            return [_span("Nomal text" if self.calls == 1 else "Normal text", [0, 0, 60, 10])]
+
+    app = SimpleNamespace(ocr_engine=TwoReadings(), answerer=None)
+    page = ocr_pages(app, [Image.new("RGB", (64, 64))], lfm_read=False)[0]  # type: ignore[arg-type]
+    assert page["text"] == "Nomal text\nNormal text"
+    assert [r.get("respells") for r in page["text_regions"]] == [None, "Nomal text"]
+
+
 def _blurred_fixture(name: str, sigma: int) -> "object":
     from pathlib import Path
 

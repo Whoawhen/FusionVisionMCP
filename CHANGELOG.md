@@ -14,6 +14,9 @@ tuned on, unless an entry says otherwise.
     new ones instead of 5. An image whose only text is one letter or digit can now come back empty.
   - The larger models are a 139 MB download the first time they are needed, and use up to 2.4 GB while they read.
   - `caption`, `query_image`'s own text reading, table cells and other `--ocr-languages` do not use them.
+- **`ocr` says when a line is a second spelling of an earlier one.** Its second, sharpened reading can return a line again in
+  another spelling ("Nomal" and "Normal"). With `detail=true`, that line now has `respells`, the earlier text. Both lines
+  stay, because either can be the right one, and the text itself is unchanged.
 - **`count_objects` is about 2.5 seconds faster on flat images** (clip art, charts, screenshots) and no longer loads
   Florence-2 for them, which saves up to 2.9 GB. Its count was always replaced by a better model's. The counts are the same
   on the 300 benchmark images, all used before. `detector` is now null there, and `detector_count` and `detector_boxes` are left out.

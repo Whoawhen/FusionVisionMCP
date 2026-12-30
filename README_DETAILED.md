@@ -73,9 +73,14 @@ not mean there is no text. Small or angled text in busy photos can be missed, an
 
 | Argument | Default | |
 | --- | --- | --- |
-| `detail` | `false` | Return a dict per page: `text`, `text_regions` (`text`, `confidence`, `box` and `source` for each line) and `image_size`; `rotated_degrees` when a sideways page was turned |
+| `detail` | `false` | Return a dict per page: `text`, `text_regions` (`text`, `confidence`, `box` and `source` for each line) and `image_size`; `rotated_degrees` when a sideways page was turned. `respells`, on a line only the sharpened reading found, gives the earlier line it spells differently |
 | `lfm_read` | `true` | On a page with text, a vision model also transcribes it, and lines the OCR missed are added at the end. It finds more on blurred pages (54% to 70% of key phrases) and photos, for about 5 s more. Those lines are its reading: they have no box |
 | `tables` | `false` | Also return tables as cells, boxes and Markdown. `true` returns few but dependable tables; `"aggressive"` finds more and is right about half the time |
+
+**The same line twice.** English pages are read a second time, sharpened, and on about a third of the benchmark's pages that reading
+spells some lines differently ("Nomal" and "Normal"). Both are returned, the second near the end, because either one may be
+right: keeping only one lost correct text. `detail=true` marks them with `respells`. The vision model's lines can repeat text too, and are not
+marked.
 
 **Tables.** With `true`, a table is returned only where two readers agree on its rows and columns. On clean rendered pages
 all 59 tables it returned were right, and on real documents 5 of 6, but it finds only about 1 real table in 8 and never a

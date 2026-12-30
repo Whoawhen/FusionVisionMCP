@@ -8,6 +8,7 @@ Like `protocols`, this module is on the package's eager import path and must sta
 torch-free -- take constants from `constants`, never from a model wrapper.
 """
 
+import difflib
 import logging
 import math
 import re
@@ -73,6 +74,8 @@ from fusion_vision_mcp.constants import (
     OCR_LFM_MIN_CHARS,
     OCR_LFM_NO_TEXT,
     OCR_LFM_PROMPT,
+    OCR_RESPELL_ALIKE,
+    OCR_RESPELL_OVERLAP,
     OCR_SHARPEN_MIN_CHARS,
     OCR_SHARPEN_PERCENT,
     OCR_SHARPEN_RADIUS,
@@ -1596,7 +1599,8 @@ def ocr_pages(
 
     Each span says which reading found it (`source`: "ocr", "ocr_sharpened" or "lfm"), and each page carries
     `image_size` and, when the page was read turned, `rotated_degrees` (90 or 270, counter-clockwise; boxes are still
-    on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged.
+    on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged. An "ocr_sharpened" span that is another
+    spelling of earlier line(s) in the same place carries their text as `respells`.
 
     `ascii_map=True` (the `ocr` tool, batch "ocr" and `query_image`'s cross-check) maps both readings and LFM's reply
     through `OCR_ASCII_MAP` before they are merged, on an engine that sets `sharpened_pass` (PP-OCRv6 English) only. The
@@ -1641,7 +1645,7 @@ def _read_spans(app: AppContext, image: Image, sharpened: bool) -> tuple[list[di
         sharp = _sharpened_extra(app, upright, "\n".join(r["text"] for r in regions))
         if turn is not None:
             sharp = [{**r, "box": _unrotate_box(r["box"], turn, image.width, image.height)} for r in sharp]
-        regions += [{**r, "source": "ocr_sharpened"} for r in sharp]
+        regions += [{**r, "source": "ocr_sharpened", **_respelled(r, regions)} for r in sharp]
     return regions, degrees, upright
 
 
@@ -1678,6 +1682,24 @@ def _sharpened_extra(app: AppContext, image: Image, text: str) -> list[dict[str,
         if len(key := _alnum(r["text"])) >= OCR_SHARPEN_MIN_CHARS and key not in have
     ]
     return sorted(extra, key=lambda r: (r["box"][1], r["box"][0]))
+
+
+def _respelled(line: dict[str, Any], first: list[dict[str, Any]]) -> dict[str, str]:
+    """`{"respells": text}` when `line` is another spelling of the line(s) of the `first` reading in the same place, else {}
+    (see OCR_RESPELL_ALIKE)."""
+    here = [r for r in first if _shared_of_smaller(line["box"], r["box"]) >= OCR_RESPELL_OVERLAP]
+    have = _alnum("".join(r["text"] for r in here))
+    if (
+        not have
+        or difflib.SequenceMatcher(None, _alnum(line["text"]), have, autojunk=False).ratio() < OCR_RESPELL_ALIKE
+    ):
+        return {}
+    return {"respells": " ".join(r["text"] for r in here)}
+
+
+def _shared_of_smaller(a: Sequence[float], b: Sequence[float]) -> float:
+    """The share of the smaller box that lies inside the other."""
+    return geometry.box_intersection_area(a, b) / max(1, min(geometry.box_area(a), geometry.box_area(b)))
 
 
 _LFM_NO_TEXT_RE: Final = re.compile(OCR_LFM_NO_TEXT)

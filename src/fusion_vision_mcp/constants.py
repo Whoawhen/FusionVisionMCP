@@ -262,6 +262,12 @@ OCR_SHARPEN_RADIUS: Final[float] = 1.5
 OCR_SHARPEN_PERCENT: Final[int] = 220
 OCR_SHARPEN_MIN_CHARS: Final[int] = 3
 
+#: A line the sharpened reading adds is marked `respells` when its box shares at least OCR_RESPELL_OVERLAP of the smaller box
+#: with earlier line(s) and its letters and digits are at least OCR_RESPELL_ALIKE like theirs ("Nomal" / "Normal"). Both
+#: stay: on 699 labelled pages keeping one spelling lost 16 right phrases for 1 won (VisionBench `ocr_repeat_lines.py`).
+OCR_RESPELL_OVERLAP: Final[float] = 0.5
+OCR_RESPELL_ALIKE: Final[float] = 0.8
+
 #: `ocr(lfm_read=true)`, the default: on a page where the reading above found any text, LFM2.5-VL-3B ONNX (the default
 #: caption's model) is asked OCR_LFM_PROMPT (VQA_SEED, at most OCR_LFM_MAX_NEW_TOKENS tokens), and each reply line that
 #: does not match OCR_LFM_NO_TEXT, has OCR_LFM_MIN_CHARS+ lower-case alphanumerics (or is all digits) and whose words
