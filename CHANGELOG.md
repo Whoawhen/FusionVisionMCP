@@ -3,7 +3,7 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on, unless an entry says otherwise.
 
-## Unreleased
+## v0.11.0 · 2026-12-30
 
 - **`ocr` finds text on photos where it used to find nothing.** When its usual models see no text, larger ones now read the page
   again. On 647 new photos it found 67% of the text instead of 64%, and on 150 photos we blurred 42% instead of 37%. On the
