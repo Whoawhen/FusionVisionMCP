@@ -3,6 +3,19 @@
 What changed for people who use the server. Figures are from the project's own benchmark, on images the change was not
 tuned on, unless an entry says otherwise.
 
+## Unreleased
+
+- **`ocr` finds more text: a second reader now reads every line again.** OpenOCRv2 gets the same piece of the image, and where
+  it reads other letters or digits, its line is added after the page's own. On 1,000 new photos `ocr` found 69.7% of the
+  words instead of 67.2%, and on 300 we blurred 37.7% instead of 36.2%: 801 words gained, 1 lost. On screens and documents a
+  person who did not know which was which picked the new line over ours 38 times out of 46.
+  - It adds wrong readings too: about half of the new words match nothing in the photo. Half the pages get one extra line or none,
+    the average is 3, and one page got 99. With `detail=true` an added line has `source: "ocr_second"`, and `respells` is the
+    line it reads another way. The lines `ocr` already returned are unchanged.
+  - On a laptop it takes about 0.6 seconds more on a typical page and up to 3.4 on a page full of text, and about half a GB while it reads. It is an 88 MB
+    download the first time.
+  - `caption`, `query_image`, table cells, pages only the larger models can read and other `--ocr-languages` do not use it.
+
 ## v0.11.0 · 2026-12-30
 
 - **`ocr` finds text on photos where it used to find nothing.** When its usual models see no text, larger ones now read the page

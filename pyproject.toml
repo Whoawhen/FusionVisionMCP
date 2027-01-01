@@ -156,6 +156,7 @@ overrides = [
         "pypdfium2",
         "rapidocr",
         "rapidocr.*",
+        "safetensors.*",
         "transformers.*",
     ], ignore_missing_imports = true },
 ]

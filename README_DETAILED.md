@@ -73,7 +73,7 @@ not mean there is no text. Small or angled text in busy photos can be missed, an
 
 | Argument | Default | |
 | --- | --- | --- |
-| `detail` | `false` | Return a dict per page: `text`, `text_regions` (`text`, `confidence`, `box` and `source` for each line) and `image_size`; `rotated_degrees` when a sideways page was turned. `respells`, on a line only the sharpened reading found, gives the earlier line it spells differently |
+| `detail` | `false` | Return a dict per page: `text`, `text_regions` (`text`, `confidence`, `box` and `source` for each line) and `image_size`; `rotated_degrees` when a sideways page was turned. `respells`, on a line added by the sharpened reading or the second reader (`source: "ocr_second"`), gives the earlier line it reads differently |
 | `lfm_read` | `true` | On a page with text, a vision model also transcribes it, and lines the OCR missed are added at the end. It finds more on blurred pages (54% to 70% of key phrases) and photos, for about 5 s more. Those lines are its reading: they have no box |
 | `tables` | `false` | Also return tables as cells, boxes and Markdown. `true` returns few but dependable tables; `"aggressive"` finds more and is right about half the time |
 
@@ -81,6 +81,11 @@ not mean there is no text. Small or angled text in busy photos can be missed, an
 spells some lines differently ("Nomal" and "Normal"). Both are returned, the second near the end, because either one may be
 right: keeping only one lost correct text. `detail=true` marks them with `respells`. The vision model's lines can repeat text too, and are not
 marked.
+
+**The second reader.** On English pages another model, OpenOCRv2, reads each line again from the same pixels. Where its letters or
+digits differ, its line is added near the end. On 1,000 new photos that found 69.7% of the words instead of 67.2% and lost
+almost none, but only about half of the new words it adds are right, so treat such a line as an alternative and not as more text.
+Most pages get a few or none; a page of small, hard text can get dozens. It is an 88 MB download.
 
 **Tables.** With `true`, a table is returned only where two readers agree on its rows and columns. On clean rendered pages
 all 59 tables it returned were right, and on real documents 5 of 6, but it finds only about 1 real table in 8 and never a
@@ -354,7 +359,7 @@ Add these to the server's arguments in your client's config. `fusion-vision-mcp 
 | `--memory-budget` | none | Cap, in GB, on the total size of loaded models |
 | `--memory-reserve` | `2` | GB every load must leave free for other programs |
 | `--idle-timeout` | none | Old name for `--memory-mode`, in minutes |
-| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps`, for the PyTorch models. These always use the CPU: the ONNX models (default LFM2.5-VL, PP-OCRv6, MUSIQ), LFM3-VL, DPT-Hybrid, ViTMatte, Table Transformer and Heron |
+| `--device` | automatic | `cpu`, `cuda`, `cuda:1` or `mps`, for the PyTorch models. These always use the CPU: the ONNX models (default LFM2.5-VL, PP-OCRv6, OpenOCRv2, MUSIQ), LFM3-VL, DPT-Hybrid, ViTMatte, Table Transformer and Heron |
 
 **Models and languages**
 

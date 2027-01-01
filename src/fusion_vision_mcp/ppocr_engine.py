@@ -71,8 +71,13 @@ class PPOCREngine:
         """Verbatim text as one string, for the `SpecialistOCR` protocol."""
         return "\n".join(region["text"] for region in self.readtext(image))
 
-    def readtext(self, image: Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
+    def readtext(
+        self, image: Image, page_size: tuple[int, int] | None = None, plain: Image | None = None
+    ) -> list[dict[str, Any]]:
         """Spans as `{text, confidence, box}`, box = [x1, y1, x2, y2] in image pixels.
+
+        With `plain`, each span also has `crop`: its line cut out of `plain` and turned upright, as an RGB array, for a
+        second recognizer. `plain` is `image` itself, or the untouched image that `image` is a sharpened copy of.
 
         `page_size` is the (width, height) of the page `image` is a strip of; the strip is then read at the scale the
         whole page would be (`OCR_ZONE_MIN_SIDE`), or not at all if it is too thin to hold text
@@ -92,17 +97,47 @@ class PPOCREngine:
             engine = _with_detector(engine, _CappedDetector(engine.text_det))
         if page_size is not None:
             engine = _at_page_scale(engine, page_size)
+        cutter = None
+        if plain is not None:
+            engine = cutter = _line_cutter(engine, np.array(plain.convert("RGB")))
         try:
             result = engine(np.array(image.convert("RGB")))
         except ResizeImgError:
             return []
-        return spans(result.boxes, result.txts, result.scores, self.min_confidence)
+        crops = None if cutter is None else cutter.crops
+        return spans(result.boxes, result.txts, result.scores, self.min_confidence, crops)
 
 
 def _with_detector(engine: Any, detector: Any) -> Any:
     """A copy of `engine`, sharing its loaded models, that finds text with `detector`."""
     engine = copy.copy(engine)
     engine.text_det = detector
+    return engine
+
+
+def _line_cutter(engine: Any, plain: np.ndarray) -> Any:
+    """A copy of `engine`, sharing its loaded models, that leaves the lines it returns in `crops`, cut out of `plain`."""
+    from rapidocr.utils.process_img import apply_vertical_padding
+
+    engine = copy.copy(engine)
+    cut, recognize = engine.crop_text_regions, engine.recognize_txt
+    engine.crops = []
+
+    def crop_text_regions(img: np.ndarray, boxes: np.ndarray) -> Any:
+        # The boxes are in the pixels of the resized and padded image, so `plain` gets the same treatment.
+        page, done = engine.preprocess_img(plain)
+        page, _ = apply_vertical_padding(page, done, engine.width_height_ratio, engine.min_height)
+        engine.crops = cut(page, boxes)
+        return cut(img, boxes)
+
+    def recognize_txt(img: Any) -> Any:
+        read = recognize(img)
+        # RapidOCR leaves these lines out of its result.
+        shown = [bool(t.strip()) and s >= engine.text_score for t, s in zip(read.txts, read.scores, strict=True)]
+        engine.crops = [crop for crop, keep in zip(engine.crops, shown, strict=True) if keep]
+        return read
+
+    engine.crop_text_regions, engine.recognize_txt = crop_text_regions, recognize_txt
     return engine
 
 
@@ -174,15 +209,16 @@ def spans(
     texts: Sequence[str] | None,
     scores: Sequence[float] | None,
     min_confidence: float,
+    crops: Sequence[np.ndarray] | None = None,
 ) -> list[dict[str, Any]]:
-    """Converts RapidOCR's parallel arrays to spans, dropping those below `min_confidence`.
+    """Converts RapidOCR's parallel arrays to spans, dropping those below `min_confidence`. `crops` has each line's pixels.
 
     RapidOCR returns None for all three when it finds no text at all.
     """
     if boxes is None or texts is None or scores is None:
         return []
     out = []
-    for box, text, score in zip(boxes, texts, scores, strict=True):
+    for i, (box, text, score) in enumerate(zip(boxes, texts, scores, strict=True)):
         if float(score) < min_confidence:
             continue
         xs = [float(point[0]) for point in box]
@@ -192,6 +228,7 @@ def spans(
                 "text": str(text),
                 "confidence": float(score),
                 "box": [int(min(xs)), int(min(ys)), int(max(xs)), int(max(ys))],
+                **({} if crops is None else {"crop": crops[i]}),
             }
         )
     return out

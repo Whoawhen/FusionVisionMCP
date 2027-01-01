@@ -268,6 +268,20 @@ OCR_SHARPEN_MIN_CHARS: Final[int] = 3
 OCR_RESPELL_OVERLAP: Final[float] = 0.5
 OCR_RESPELL_ALIKE: Final[float] = 0.8
 
+#: `ocr` has a second recognizer, OpenOCRv2's CTC one (`second_reader.py`), read every line PP-OCRv6 found, from the same
+#: pixels. A reading at least this sure whose letters or digits differ is added after PP-OCRv6's lines, before LFM2.5's.
+#: Both stay: replacing ours lost more. Not for lines of the medium models. VisionBench `ocr_round51.py` (rules pushed before
+#: any reading, one version, against v0.11.0 with LFM2.5's lines): 1,000 new photos 67.2 -> 69.7% of their words (+2.6, CI 2.1
+#: to 3.1), 300 blurred by us 36.2 -> 37.7%, 801 words won and 1 lost; 51% of the new words it adds are right (LFM2.5's 48%);
+#: on screens and documents a person picked its line over ours on 38 of 46. Median 1 line a page, mean 3, most 99.
+OCR_SECOND_MIN_CONFIDENCE: Final[float] = 0.75
+OCR_SECOND_MODEL: Final[str] = "Yesianrohn/OpenOCRv2"
+OCR_SECOND_REVISION: Final[str] = "e315659c76f611c02b1062e11cc95d4d71aab605"
+OCR_SECOND_THREADS: Final[int] = 12
+#: Lines of one size read at once. 8 took 1.1 GB at its peak and were no faster; 2 took 0.36 GB (VisionBench
+#: `ocr_second_reader_cost.py`).
+OCR_SECOND_BATCH: Final[int] = 2
+
 #: `ocr(lfm_read=true)`, the default: on a page where the reading above found any text, LFM2.5-VL-3B ONNX (the default
 #: caption's model) is asked OCR_LFM_PROMPT (VQA_SEED, at most OCR_LFM_MAX_NEW_TOKENS tokens), and each reply line that
 #: does not match OCR_LFM_NO_TEXT, has OCR_LFM_MIN_CHARS+ lower-case alphanumerics (or is all digits) and whose words
@@ -701,6 +715,9 @@ MODEL_MEMORY_GB: Final[dict[str, float]] = {
     # Whole-process peaks: 2.12 GB over the same 40 pages (`ocr_medium_clean.py mem C2`), 2.36 over the 16 with the thinnest
     # strips, once `OCR_LARGE_MAX_PIXELS` is in place (`ocr_large_cap.py`).
     "PP-OCRv6 medium": 2.4,
+    # VisionBench `ocr_second_reader_parity.py memory` (2027-01-01, Linux, 4 cores): 0.46 GB at the peak, loading included, over
+    # 40 pages with up to 289 lines; 0.35 on Windows with 12 threads.
+    "OpenOCRv2": 0.6,
     "ImageQuality": 0.2,
     "Table Transformer": 1.2,  # detection + structure; VisionBench `tatr_stage0.py`: 1.15 GB whole-process peak
     "Heron": 0.9,  # VisionBench `model_memory.py --one Heron`, 2026-12-18: peak commit +0.82 GB
@@ -728,6 +745,7 @@ MODEL_RESIDENT_GB: Final[dict[str, float]] = {
     "Grounding DINO": 0.8,
     "DINOv2": 1.3,
     "Heron": 0.4,  # 2026-12-18: +0.35 GB after load
+    "OpenOCRv2": 0.3,  # the same run: 0.22 after the last page
     "ViTMatte": 0.2,  # 2026-12-20: +0.14 GB after load
     "DPT-Hybrid": 0.6,  # 2026-12-20: +0.53 GB after load
 }

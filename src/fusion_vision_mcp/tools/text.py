@@ -48,8 +48,9 @@ def register(mcp: MCPServer) -> None:
                 description=(
                     "When true, return a dict per page instead of a string: `text`, `text_regions` ({text, "
                     "confidence, box, source}[]), `image_size`, and `rotated_degrees` when a sideways page was "
-                    "turned. `source` is 'ocr', 'ocr_sharpened' or 'lfm'; an 'lfm' line has no box. `respells`, on an "
-                    "'ocr_sharpened' line, is the earlier text it spells differently. Use it to learn where a phrase is."
+                    "turned. `source` is 'ocr', 'ocr_sharpened', 'ocr_second' or 'lfm'; an 'lfm' line has no box. "
+                    "`respells` is the earlier text a sharpened or second line reads differently. Use it to "
+                    "learn where a phrase is."
                 )
             ),
         ] = False,
@@ -91,17 +92,17 @@ def register(mcp: MCPServer) -> None:
         For an image with no text, an empty result is the correct answer (about 1 in 17 returns a stray word or number). Do
         not ask another tool to supply text for it: that is how invented text gets in.
 
-        Returns one string per page. Side-by-side columns are read one column at a time. Lines found only by a second,
-        sharpened reading or by a vision model (`lfm_read`) come at the end, after the page's own text. They can
-        repeat an earlier line in another spelling, and either one may be right. The vision model's lines are its reading
-        rather than a measured span; check one that matters with `caption(region=...)`.
+        Returns one string per page. Side-by-side columns are read one column at a time. Lines added by a sharpened reading, a
+        second reader and a vision model (`lfm_read`) come at the end, after the page's own text. They can repeat an earlier
+        line in another spelling, and either one may be right; only about half of the new words they add are. The vision
+        model's lines are its reading rather than a measured span; check one that matters with `caption(region=...)`.
 
         `detail=true` adds a box and confidence per line. `tables=true` adds tables as cells. About 5-20 s per page. A page where a first
         look finds no text is read again by larger models, so an image without text takes about 7 s.
         """
         app = ctx.request_context.lifespan_context
         with get_images(src, pages) as images:
-            read = ocr_pages(app, images, lfm_read=lfm_read, ascii_map=True)
+            read = ocr_pages(app, images, lfm_read=lfm_read, ascii_map=True, second_reader=True)
             if not tables:
                 return read if detail else [page["text"] for page in read]
             out = []

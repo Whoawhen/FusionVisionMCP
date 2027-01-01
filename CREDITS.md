@@ -18,6 +18,7 @@ FusionVisionMCP is written and maintained by [Whoawhen](https://github.com/Whoaw
 | [ViTMatte](https://huggingface.co/hustvl/vitmatte-small-composition-1k) | hustvl |
 | [Image quality models](https://huggingface.co/86Cao/IQA-ONNX-Models) | 86Cao |
 | PP-OCRv6 | PaddleOCR |
+| [OpenOCRv2](https://huggingface.co/Yesianrohn/OpenOCRv2) (Apache-2.0; `data/openocrv2_ctc.onnx` is its text reader converted to ONNX, without the weights) | OpenOCR team |
 
 ## Software
 

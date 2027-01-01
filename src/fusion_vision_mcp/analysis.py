@@ -76,6 +76,7 @@ from fusion_vision_mcp.constants import (
     OCR_LFM_PROMPT,
     OCR_RESPELL_ALIKE,
     OCR_RESPELL_OVERLAP,
+    OCR_SECOND_MIN_CONFIDENCE,
     OCR_SHARPEN_MIN_CHARS,
     OCR_SHARPEN_PERCENT,
     OCR_SHARPEN_RADIUS,
@@ -123,7 +124,8 @@ from fusion_vision_mcp.install_advice import install_advice
 from fusion_vision_mcp.lfm3_boxes import fuse_count, parse_norm_boxes
 from fusion_vision_mcp.masks import MASK_FORMAT, rle_encode
 from fusion_vision_mcp.memory import MODEL_UNAVAILABLE
-from fusion_vision_mcp.protocols import Answerer, AppContext, InstanceDetector, Processor
+from fusion_vision_mcp.protocols import Answerer, AppContext, InstanceDetector, LineReader, Processor
+from fusion_vision_mcp.second_reader import same_text
 from fusion_vision_mcp.textmatch import repair_replacement_chars
 from fusion_vision_mcp.vqa_confidence import answer_confidences
 
@@ -1467,8 +1469,7 @@ def _read_page(app: AppContext, image: Image) -> list[dict[str, Any]]:
     for crop, left, top in blocks:
         for region in app.ocr_engine.readtext(crop, **strip):
             x1, y1, x2, y2 = region["box"]
-            box = [x1 + left, y1 + top, x2 + left, y2 + top]
-            regions.append({"text": region["text"], "confidence": region["confidence"], "box": box})
+            regions.append({**region, "box": [x1 + left, y1 + top, x2 + left, y2 + top]})
     return regions
 
 
@@ -1537,9 +1538,24 @@ class _AsciiMappedEngine:
     def __init__(self, engine: Any) -> None:
         self._engine = engine
 
-    def readtext(self, image: Image, page_size: tuple[int, int] | None = None) -> list[dict[str, Any]]:
-        strip: dict[str, Any] = {} if page_size is None else {"page_size": page_size}
-        return ascii_mapped_spans(self._engine.readtext(image, **strip))
+    def readtext(self, image: Image, **how: Any) -> list[dict[str, Any]]:
+        return ascii_mapped_spans(self._engine.readtext(image, **how))
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._engine, name)
+
+
+class _CuttingEngine:
+    """The OCR engine with each span's line as `crop`, for `AppContext.second_reader`: cut from the image read, or from
+    `plain` when that is a sharpened copy of it."""
+
+    cuts_lines = True
+
+    def __init__(self, engine: Any) -> None:
+        self._engine = engine
+
+    def readtext(self, image: Image, plain: Image | None = None, **how: Any) -> list[dict[str, Any]]:
+        return cast(list[dict[str, Any]], self._engine.readtext(image, plain=image if plain is None else plain, **how))
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._engine, name)
@@ -1577,6 +1593,7 @@ def ocr_pages(
     sharpened: bool = True,
     lfm_read: bool = True,
     ascii_map: bool = False,
+    second_reader: bool = False,
 ) -> list[dict[str, Any]]:
     """Transcribe each page with `app.ocr_engine`, splitting side-by-side columns first.
 
@@ -1597,20 +1614,26 @@ def ocr_pages(
 
     `lfm_read=False` skips LFM2.5-VL's transcription (OCR_LFM_PROMPT); the same two callers pass it, for the same reason.
 
-    Each span says which reading found it (`source`: "ocr", "ocr_sharpened" or "lfm"), and each page carries
+    Each span says which reading found it (`source`: "ocr", "ocr_sharpened", "ocr_second" or "lfm"), and each page carries
     `image_size` and, when the page was read turned, `rotated_degrees` (90 or 270, counter-clockwise; boxes are still
     on the page as sent). Output_And_Ingestion_Plan step 12; the text is unchanged. An "ocr_sharpened" span that is another
-    spelling of earlier line(s) in the same place carries their text as `respells`.
+    spelling of earlier line(s) in the same place carries their text as `respells`. An "ocr_second" span always does: it is
+    another recognizer's reading of that one line.
 
     `ascii_map=True` (the `ocr` tool, batch "ocr" and `query_image`'s cross-check) maps both readings and LFM's reply
     through `OCR_ASCII_MAP` before they are merged, on an engine that sets `sharpened_pass` (PP-OCRv6 English) only. The
     same three read a page again with `app.ocr_large_engine` when `app.ocr_engine` found no text on it (`_has_text`).
+
+    `second_reader=True` (the `ocr` tool and batch "ocr", with `ascii_map`) has `app.second_reader` read each line of
+    `app.ocr_engine`'s again and adds the readings that differ (`_second_readings`). Nothing else was measured with it.
     """
     large_app: AppContext | None = None
+    reader: LineReader | None = None
     if ascii_map and getattr(app.ocr_engine, "sharpened_pass", False):
         if (large := getattr(app, "ocr_large_engine", None)) is not None:
             large_app = cast(AppContext, _AsciiMappedApp(app, large))
-        app = cast(AppContext, _AsciiMappedApp(app))
+        reader = getattr(app, "second_reader", None) if second_reader else None
+        app = cast(AppContext, _AsciiMappedApp(app, None if reader is None else _CuttingEngine(app.ocr_engine)))
     pages: list[dict[str, Any]] = []
     for image in images:
         regions, degrees, upright = _read_spans(app, image, sharpened)
@@ -1620,6 +1643,10 @@ def ocr_pages(
                 regions = _drop_stray(found)
             except MODEL_UNAVAILABLE as exc:
                 logger.warning(f"PP-OCRv6 medium unavailable ({exc}); ocr returns the small models' reading alone")
+        elif reader is not None and _has_text(regions):
+            regions += _second_readings(reader, regions)
+        for region in regions:
+            region.pop("crop", None)
         if lfm_read:
             regions += _lfm_extra(app, upright, "\n".join(r["text"] for r in regions))
         page: dict[str, Any] = {
@@ -1649,6 +1676,31 @@ def _read_spans(app: AppContext, image: Image, sharpened: bool) -> tuple[list[di
     return regions, degrees, upright
 
 
+def _second_readings(reader: LineReader, regions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """`reader`'s reading of each region's `crop`, where it is sure enough and its letters or digits differ (see
+    OCR_SECOND_MIN_CONFIDENCE), in the regions' order."""
+    try:
+        readings = reader.read([r["crop"] for r in regions])
+    except MODEL_UNAVAILABLE as exc:
+        logger.warning(f"OpenOCRv2 unavailable ({exc}); ocr returns PP-OCRv6's reading of each line alone")
+        return []
+    extra = []
+    for region, (raw, confidence) in zip(regions, readings, strict=True):
+        text = ascii_map_text(raw)
+        if confidence < OCR_SECOND_MIN_CONFIDENCE or same_text(text, "") or same_text(text, region["text"]):
+            continue
+        extra.append(
+            {
+                "text": text,
+                "confidence": confidence,
+                "box": region["box"],
+                "source": "ocr_second",
+                "respells": region["text"],
+            }
+        )
+    return extra
+
+
 def _has_text(regions: list[dict[str, Any]]) -> bool:
     """Whether some line has 2+ letters or digits, in any script (see OCR_STRAY_MIN_CHARS)."""
     return any(sum(map(str.isalnum, r["text"])) >= OCR_STRAY_MIN_CHARS for r in regions)
@@ -1676,9 +1728,10 @@ def _sharpened_extra(app: AppContext, image: Image, text: str) -> list[dict[str,
         return []
     sharp = image.convert("RGB").filter(ImageFilter.UnsharpMask(OCR_SHARPEN_RADIUS, OCR_SHARPEN_PERCENT, 0))
     have = _alnum(text)
+    plain: dict[str, Any] = {"plain": image} if getattr(app.ocr_engine, "cuts_lines", False) else {}
     extra = [
         r
-        for r in app.ocr_engine.readtext(sharp)
+        for r in app.ocr_engine.readtext(sharp, **plain)
         if len(key := _alnum(r["text"])) >= OCR_SHARPEN_MIN_CHARS and key not in have
     ]
     return sorted(extra, key=lambda r: (r["box"][1], r["box"][0]))
@@ -2234,7 +2287,7 @@ def _dispatch(app: AppContext, operation: str, images: list[Image], *, question:
         return [caption_with_text(*parts) for parts in zip(*caption_parts(app, images), strict=True)]
     if operation == "ocr":
         # Must match the `ocr` tool exactly -- see `ocr_pages`.
-        return [page["text"] for page in ocr_pages(app, images, ascii_map=True)]
+        return [page["text"] for page in ocr_pages(app, images, ascii_map=True, second_reader=True)]
     if operation == "detect":
         # Same policy as the `detect_objects` tool, or a batch returns different boxes.
         detections = execute_detection(

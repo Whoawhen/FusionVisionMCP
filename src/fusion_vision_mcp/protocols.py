@@ -7,6 +7,7 @@ type-checked without the real class ever being imported at module scope -- and l
 `IdleProxy` stand in for one at runtime.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -218,6 +219,14 @@ class CropEmbedder(Protocol):
         ...
 
 
+class LineReader(Protocol):
+    """Reads text lines someone else found."""
+
+    def read(self, lines: Sequence[NDArray[Any]]) -> list[tuple[str, float]]:
+        """Text and confidence of each line, given as upright RGB arrays."""
+        ...
+
+
 @dataclass
 class AppContext:
     """The models and services shared by the tools for the lifetime of the server."""
@@ -271,3 +280,6 @@ class AppContext:
     # PP-OCRv6's medium models: `ocr`'s second try on a page where `ocr_engine` found no text (2026-12-30, VisionBench
     # round 50). None off English, in tests and in hand-built contexts, where such a page stays empty.
     ocr_large_engine: SpecialistOCR | None = None
+    # OpenOCRv2, the `ocr` tool's second reading of each line `ocr_engine` found (2027-01-01, VisionBench round 51). None
+    # off English, in tests and in hand-built contexts, where `ocr` returns `ocr_engine`'s reading of each line alone.
+    second_reader: LineReader | None = None

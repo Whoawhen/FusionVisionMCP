@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     from fusion_vision_mcp.ppocr_engine import PPOCREngine
     from fusion_vision_mcp.sam2 import Sam2
     from fusion_vision_mcp.sam3 import Sam3Detector
+    from fusion_vision_mcp.second_reader import SecondReader
     from fusion_vision_mcp.tables import HeronLayout, TableTransformer
     from fusion_vision_mcp.vitmatte import VitMatte
 
@@ -77,6 +78,7 @@ from fusion_vision_mcp.protocols import (
     DepthEstimator,
     InstanceDetector,
     LayoutFinder,
+    LineReader,
     Matter,
     Processor,
     Segmenter,
@@ -225,6 +227,11 @@ async def app_lifespan(
 
         return PPOCREngine(large=True)
 
+    def _make_second_reader() -> "SecondReader":
+        from fusion_vision_mcp.second_reader import SecondReader
+
+        return SecondReader()
+
     def _make_image_quality() -> "ImageQuality":
         from fusion_vision_mcp.image_quality import ImageQuality
 
@@ -279,6 +286,8 @@ async def app_lifespan(
     # where `ocr_engine` found no text.
     # English only: the medium models were not measured on anything else.
     ocr_large_engine = cast(SpecialistOCR, _lazy(_make_ppocr_large, "PP-OCRv6 medium")) if english_ocr else None
+    # Loaded by the `ocr` tool and batch "ocr", on a page where `ocr_engine` found text. Measured on English only.
+    second_reader = cast(LineReader, _lazy(_make_second_reader, "OpenOCRv2")) if english_ocr else None
 
     # `find_spec` answers "is onnxruntime installed?" without importing it, so the
     # optional [iqa] extra stays genuinely optional and genuinely lazy.
@@ -341,6 +350,7 @@ async def app_lifespan(
             matter=matter,
             depth=depth,
             ocr_large_engine=ocr_large_engine,
+            second_reader=second_reader,
         )
     finally:
         memory.stop_watcher()
